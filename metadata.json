@@ -1,0 +1,8 @@
+{
+  "name": "Relics",
+  "description": "Explore ancient kingdom ruins, unearth lost royal relics, and restore artifacts in the Royal Vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
