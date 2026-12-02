@@ -1,0 +1,505 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             (request.auth.token.email == 'zmalqpgg7777@gmail.com' ||
+              request.auth.token.email == 'zmalqpgg77@gmail.com');
+    }
+
+    function validPastTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidIntList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is int);
+    }
+
+    function isValidPrivateUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 50 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 30 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 300 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 30 &&
+             data.totalPiecesMatched is int && data.totalPiecesMatched >= 0 &&
+             data.totalSpecialsForged is int && data.totalSpecialsForged >= 0 &&
+             data.totalObstaclesBroken is int && data.totalObstaclesBroken >= 0 &&
+             data.totalLevelsWon is int && data.totalLevelsWon >= 0 &&
+             data.dailyStreakDay is int && data.dailyStreakDay >= 1 && data.dailyStreakDay <= 7 &&
+             data.lastDailyClaimEpochDay is int &&
+             data.accountStatus in ['ACTIVE', 'VIP', 'SUSPENDED'] &&
+             data.powerUps is map &&
+             data.levelStars is map &&
+             data.levelBestScores is map &&
+             data.relicLevels is map &&
+             isValidStringList(data.equippedRelicIds, 5) &&
+             isValidStringList(data.unlockedAvatars, 20) &&
+             isValidStringList(data.claimedQuestIds, 50) &&
+             isValidStringList(data.claimedAchievementIds, 50) &&
+             isValidStringList(data.claimedEventIds, 100) &&
+             isValidIntList(data.skippedLevels, 30) &&
+             isValidStringList(data.clearedNightmares, 20) &&
+             (!('clanId' in data) || (data.clanId is string && data.clanId.size() <= 128)) &&
+             (!('clanName' in data) || (data.clanName is string && data.clanName.size() <= 40));
+    }
+
+    function isValidPublicPlayer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 50 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 300 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 30 &&
+             data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 30 &&
+             data.accountStatus in ['ACTIVE', 'VIP', 'SUSPENDED'] &&
+             data.publicVisible is bool && data.publicVisible == true &&
+             (!('clanId' in data) || (data.clanId is string && data.clanId.size() <= 128)) &&
+             (!('clanName' in data) || (data.clanName is string && data.clanName.size() <= 40));
+    }
+
+    function isValidGameConfig(data) {
+      return data.guestMaxLevel is int && data.guestMaxLevel >= 1 && data.guestMaxLevel <= 30 &&
+             data.globalCoinMultiplier is int && data.globalCoinMultiplier >= 1 && data.globalCoinMultiplier <= 5 &&
+             data.announcementAr is string && data.announcementAr.size() <= 180 &&
+             data.announcementEn is string && data.announcementEn.size() <= 180 &&
+             data.seasonTitleAr is string && data.seasonTitleAr.size() >= 1 && data.seasonTitleAr.size() <= 80 &&
+             data.seasonTitleEn is string && data.seasonTitleEn.size() >= 1 && data.seasonTitleEn.size() <= 80 &&
+             data.maintenanceMode is bool;
+    }
+
+    function isValidGameEvent(data) {
+      return data.titleAr is string && data.titleAr.size() >= 2 && data.titleAr.size() <= 80 &&
+             data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 80 &&
+             data.descriptionAr is string && data.descriptionAr.size() <= 200 &&
+             data.descriptionEn is string && data.descriptionEn.size() <= 200 &&
+             data.category in ['DAILY', 'WEEKLY', 'SEASONAL'] &&
+             data.goalKind in ['WIN_LEVELS', 'COLLECT_STARS', 'CLEAR_NIGHTMARES', 'MATCH_PIECES'] &&
+             data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 100000 &&
+             data.rewardCoins is int && data.rewardCoins >= 0 && data.rewardCoins <= 100000 &&
+             data.rewardPowerUp in ['NONE', 'ROYAL_HAMMER', 'SIEGE_BOMB', 'LIGHTNING_SWORD', 'KINGS_SEAL'] &&
+             data.activeFlag is bool &&
+             data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 60;
+    }
+
+    function isValidFriendship(data) {
+      return data.requesterUid is string && data.requesterUid.size() >= 1 && data.requesterUid.size() <= 128 &&
+             data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128 &&
+             data.requesterUid != data.recipientUid &&
+             data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 40 &&
+             data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 40 &&
+             data.requesterAvatarId is string && data.requesterAvatarId.size() <= 50 &&
+             data.recipientAvatarId is string && data.recipientAvatarId.size() <= 50 &&
+             data.status in ['PENDING', 'ACCEPTED'];
+    }
+
+    function isValidClan(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 32 &&
+             data.description is string && data.description.size() <= 160 &&
+             data.emblemId is string && data.emblemId.size() >= 1 && data.emblemId.size() <= 50 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 30 &&
+             data.memberUids[0] is string &&
+             data.memberCount is int && data.memberCount == data.memberUids.size() &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 10000 &&
+             data.openToJoin is bool;
+    }
+
+    function isValidChatMessage(data) {
+      return data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+             data.senderAvatarId is string && data.senderAvatarId.size() >= 1 && data.senderAvatarId.size() <= 50 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 30 &&
+             data.memberUids[0] is string;
+    }
+
+    // 1. Private User Save Profiles (Owner + Verified Admin Only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == userId &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'equippedAvatarId', 'highestUnlockedLevel',
+                         'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
+                         'totalPiecesMatched', 'totalSpecialsForged', 'totalObstaclesBroken',
+                         'totalLevelsWon', 'dailyStreakDay', 'lastDailyClaimEpochDay',
+                         'accountStatus', 'powerUps', 'levelStars', 'levelBestScores',
+                         'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
+                         'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
+                         'skippedLevels', 'clearedNightmares', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'equippedAvatarId', 'highestUnlockedLevel',
+                         'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
+                         'totalPiecesMatched', 'totalSpecialsForged', 'totalObstaclesBroken',
+                         'totalLevelsWon', 'dailyStreakDay', 'lastDailyClaimEpochDay',
+                         'accountStatus', 'powerUps', 'levelStars', 'levelBestScores',
+                         'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
+                         'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
+                         'skippedLevels', 'clearedNightmares', 'clanId', 'clanName',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPrivateUser(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isSignedIn() &&
+                       isValidPrivateUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       validPastTimestamp(incoming().updatedAt) && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'equippedAvatarId', 'highestUnlockedLevel',
+                           'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
+                           'accountStatus', 'powerUps', 'unlockedAvatars', 'claimedEventIds',
+                           'clanId', 'clanName', 'updatedAt'
+                         ])) ||
+                         (isOwner(userId) &&
+                          existing().accountStatus != 'SUSPENDED' &&
+                          incoming().accountStatus == existing().accountStatus &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'displayName', 'equippedAvatarId', 'highestUnlockedLevel',
+                            'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
+                            'totalPiecesMatched', 'totalSpecialsForged', 'totalObstaclesBroken',
+                            'totalLevelsWon', 'dailyStreakDay', 'lastDailyClaimEpochDay',
+                            'powerUps', 'levelStars', 'levelBestScores',
+                            'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
+                            'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
+                            'skippedLevels', 'clearedNightmares', 'clanId', 'clanName', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Public Non-PII Player Leaderboard Cards
+    match /players/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && (isAdmin() || resource.data.publicVisible == true);
+
+      allow create: if isValidId(userId) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == userId &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'equippedAvatarId', 'totalStars',
+                         'bestScore', 'highestUnlockedLevel', 'nightmaresCleared',
+                         'accountStatus', 'publicVisible', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'equippedAvatarId', 'totalStars',
+                         'bestScore', 'highestUnlockedLevel', 'nightmaresCleared',
+                         'accountStatus', 'publicVisible', 'clanId', 'clanName',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPublicPlayer(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isSignedIn() &&
+                       isValidPublicPlayer(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().publicVisible == existing().publicVisible &&
+                       validPastTimestamp(incoming().updatedAt) && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'equippedAvatarId', 'totalStars', 'bestScore',
+                           'highestUnlockedLevel', 'nightmaresCleared', 'accountStatus',
+                           'clanId', 'clanName', 'updatedAt'
+                         ])) ||
+                         (isOwner(userId) &&
+                          existing().accountStatus != 'SUSPENDED' &&
+                          incoming().accountStatus == existing().accountStatus &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'displayName', 'equippedAvatarId', 'totalStars', 'bestScore',
+                            'highestUnlockedLevel', 'nightmaresCleared', 'clanId', 'clanName',
+                            'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Global Developer Configuration
+    match /config/{configId} {
+      allow get: if configId == 'gameSettings' && isSignedIn();
+      allow list: if isAdmin();
+
+      allow create: if configId == 'gameSettings' &&
+                       isAdmin() &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
+                         'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
+                         'maintenanceMode', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
+                         'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
+                         'maintenanceMode', 'updatedAt'
+                       ]) &&
+                       isValidGameConfig(incoming());
+
+      allow update: if configId == 'gameSettings' &&
+                       isAdmin() &&
+                       isValidGameConfig(incoming()) &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
+                         'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
+                         'maintenanceMode', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    // 4. Live Events (Daily / Weekly / Seasonal)
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn();
+      allow list: if isSignedIn() && (isAdmin() || resource.data.activeFlag == true);
+
+      allow create: if isValidId(eventId) &&
+                       isAdmin() &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn',
+                         'category', 'goalKind', 'targetCount', 'rewardCoins',
+                         'rewardPowerUp', 'activeFlag', 'scheduleLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn',
+                         'category', 'goalKind', 'targetCount', 'rewardCoins',
+                         'rewardPowerUp', 'activeFlag', 'scheduleLabel',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGameEvent(incoming());
+
+      allow update: if isValidId(eventId) &&
+                       isAdmin() &&
+                       isValidGameEvent(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn',
+                         'category', 'goalKind', 'targetCount', 'rewardCoins',
+                         'rewardPowerUp', 'activeFlag', 'scheduleLabel', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // 5. Friendships & Requests
+    match /friendships/{friendshipId} {
+      allow get: if isValidId(friendshipId) && isSignedIn() &&
+                    (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isValidId(friendshipId) &&
+                       isSignedIn() &&
+                       isValidFriendship(incoming()) &&
+                       incoming().requesterUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().recipientUid in incoming().memberUids &&
+                       incoming().status == 'PENDING' &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'requesterUid', 'recipientUid', 'memberUids',
+                         'requesterName', 'recipientName', 'requesterAvatarId',
+                         'recipientAvatarId', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'requesterUid', 'recipientUid', 'memberUids',
+                         'requesterName', 'recipientName', 'requesterAvatarId',
+                         'recipientAvatarId', 'status', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isValidId(friendshipId) &&
+                       isSignedIn() &&
+                       isValidFriendship(incoming()) &&
+                       incoming().requesterUid == existing().requesterUid &&
+                       incoming().recipientUid == existing().recipientUid &&
+                       incoming().memberUids == existing().memberUids &&
+                       incoming().createdAt == existing().createdAt &&
+                       validPastTimestamp(incoming().updatedAt) && (
+                         isAdmin() ||
+                         (existing().status == 'PENDING' &&
+                          incoming().status == 'ACCEPTED' &&
+                          existing().recipientUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(friendshipId) && isSignedIn() &&
+                       (request.auth.uid in existing().memberUids || isAdmin());
+    }
+
+    // 6. Direct Friend Chat Messages (Denormalized memberUids, Parent Friendship Gate on Create)
+    match /friendChats/{chatId}/messages/{messageId} {
+      allow get: if isValidId(chatId) && isValidId(messageId) && isSignedIn() &&
+                    (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isValidId(chatId) &&
+                       isValidId(messageId) &&
+                       isSignedIn() &&
+                       isValidChatMessage(incoming()) &&
+                       incoming().senderUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().memberUids.size() == 2 &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       incoming().keys().hasAll([
+                         'senderUid', 'senderName', 'senderAvatarId',
+                         'text', 'memberUids', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'senderUid', 'senderName', 'senderAvatarId',
+                         'text', 'memberUids', 'createdAt'
+                       ]) &&
+                       exists(/databases/$(database)/documents/friendships/$(chatId)) &&
+                       get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'ACCEPTED' &&
+                       request.auth.uid in get(/databases/$(database)/documents/friendships/$(chatId)).data.memberUids;
+
+      allow update: if false;
+      allow delete: if isValidId(chatId) && isValidId(messageId) && isSignedIn() &&
+                       (existing().senderUid == request.auth.uid || isAdmin());
+    }
+
+    // 7. Royal Clans / Groups
+    match /clans/{clanId} {
+      allow get: if isValidId(clanId) && isSignedIn();
+      allow list: if isSignedIn() && (isAdmin() || resource.data.openToJoin == true || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isValidId(clanId) &&
+                       isSignedIn() &&
+                       isValidClan(incoming()) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().memberUids.size() == 1 &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'name', 'description', 'emblemId', 'ownerUid',
+                         'memberUids', 'memberCount', 'totalStars', 'openToJoin',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'name', 'description', 'emblemId', 'ownerUid',
+                         'memberUids', 'memberCount', 'totalStars', 'openToJoin',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isValidId(clanId) &&
+                       isSignedIn() &&
+                       isValidClan(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       validPastTimestamp(incoming().updatedAt) && (
+                         isAdmin() ||
+                         (existing().ownerUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'name', 'description', 'emblemId', 'openToJoin',
+                            'memberUids', 'memberCount', 'totalStars', 'updatedAt'
+                          ])) ||
+                         (existing().openToJoin == true &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().ownerUid == existing().ownerUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'memberCount', 'totalStars', 'updatedAt'
+                          ])) ||
+                         (request.auth.uid in existing().memberUids &&
+                          !(request.auth.uid in incoming().memberUids) &&
+                          request.auth.uid != existing().ownerUid &&
+                          existing().memberUids.hasAll(incoming().memberUids) &&
+                          incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+                          incoming().ownerUid == existing().ownerUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'memberCount', 'totalStars', 'updatedAt'
+                          ])) ||
+                         (request.auth.uid in existing().memberUids &&
+                          incoming().memberUids == existing().memberUids &&
+                          incoming().ownerUid == existing().ownerUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['totalStars', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(clanId) && isSignedIn() &&
+                       (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // 8. Clan Group Chat Messages (Denormalized memberUids, Parent Clan Gate on Create)
+    match /clans/{clanId}/messages/{messageId} {
+      allow get: if isValidId(clanId) && isValidId(messageId) && isSignedIn() &&
+                    (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isValidId(clanId) &&
+                       isValidId(messageId) &&
+                       isSignedIn() &&
+                       isValidChatMessage(incoming()) &&
+                       incoming().senderUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       incoming().keys().hasAll([
+                         'senderUid', 'senderName', 'senderAvatarId',
+                         'text', 'memberUids', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'senderUid', 'senderName', 'senderAvatarId',
+                         'text', 'memberUids', 'createdAt'
+                       ]) &&
+                       exists(/databases/$(database)/documents/clans/$(clanId)) &&
+                       request.auth.uid in get(/databases/$(database)/documents/clans/$(clanId)).data.memberUids;
+
+      allow update: if false;
+      allow delete: if isValidId(clanId) && isValidId(messageId) && isSignedIn() &&
+                       (existing().senderUid == request.auth.uid || isAdmin());
+    }
+  }
+}

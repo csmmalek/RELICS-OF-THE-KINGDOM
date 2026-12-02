@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -74,34 +75,10 @@ fun PauseMenuDialog(
             RoyalDialogHeader(title = strings.pause)
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoyalButton(
-                    text = strings.resume,
-                    onClick = onResume,
-                    style = RoyalButtonStyle.PRIMARY_EMERALD,
-                    icon = Icons.Rounded.PlayArrow,
-                    testTag = "pause_resume_button"
-                )
-                RoyalButton(
-                    text = strings.restart,
-                    onClick = onRestart,
-                    style = RoyalButtonStyle.SECONDARY_SAPPHIRE,
-                    icon = Icons.Rounded.Refresh,
-                    testTag = "pause_restart_button"
-                )
-                RoyalButton(
-                    text = strings.settings,
-                    onClick = onOpenSettings,
-                    style = RoyalButtonStyle.GOLD_REWARD,
-                    icon = Icons.Rounded.Settings,
-                    testTag = "pause_settings_button"
-                )
-                RoyalButton(
-                    text = strings.mainMenu,
-                    onClick = onMainMenu,
-                    style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE,
-                    icon = Icons.Rounded.Home,
-                    testTag = "pause_main_menu_button"
-                )
+                RoyalButton(text = strings.resume, onClick = onResume, style = RoyalButtonStyle.PRIMARY_EMERALD, icon = Icons.Rounded.PlayArrow, testTag = "pause_resume_button")
+                RoyalButton(text = strings.restart, onClick = onRestart, style = RoyalButtonStyle.SECONDARY_SAPPHIRE, icon = Icons.Rounded.Refresh, testTag = "pause_restart_button")
+                RoyalButton(text = strings.settings, onClick = onOpenSettings, style = RoyalButtonStyle.GOLD_REWARD, icon = Icons.Rounded.Settings, testTag = "pause_settings_button")
+                RoyalButton(text = strings.mainMenu, onClick = onMainMenu, style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE, icon = Icons.Rounded.Home, testTag = "pause_main_menu_button")
             }
         }
     }
@@ -125,32 +102,11 @@ fun ConfirmActionDialog(
         ) {
             RoyalDialogHeader(title = title)
             Spacer(Modifier.height(14.dp))
-            Text(
-                text = body,
-                color = WarmIvory,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Text(text = body, color = WarmIvory, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                RoyalButton(
-                    text = cancelText,
-                    onClick = onCancel,
-                    style = RoyalButtonStyle.SECONDARY_SAPPHIRE,
-                    modifier = Modifier.weight(1f),
-                    testTag = "confirm_cancel_button"
-                )
-                RoyalButton(
-                    text = confirmText,
-                    onClick = onConfirm,
-                    style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE,
-                    modifier = Modifier.weight(1f),
-                    testTag = "confirm_accept_button"
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                RoyalButton(text = cancelText, onClick = onCancel, style = RoyalButtonStyle.SECONDARY_SAPPHIRE, modifier = Modifier.weight(1f), testTag = "confirm_cancel_button")
+                RoyalButton(text = confirmText, onClick = onConfirm, style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE, modifier = Modifier.weight(1f), testTag = "confirm_accept_button")
             }
         }
     }
@@ -160,11 +116,14 @@ fun ConfirmActionDialog(
 fun LevelVictoryDialog(
     strings: GameStrings,
     levelState: ActiveLevelState,
+    bestScore: Int,
     onNextLevel: () -> Unit,
+    onReplay: () -> Unit,
     onMainMenu: () -> Unit
 ) {
     val colors = LocalRoyalColors.current
     val hasNext = levelState.level.number < LevelCatalog.levels.size
+    val header = if (levelState.level.isNightmare) strings.kingSavedTitle else strings.levelComplete
 
     RoyalOverlayBackdrop {
         RoyalPanel(
@@ -173,92 +132,54 @@ fun LevelVictoryDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 420.dp)
         ) {
-            RoyalDialogHeader(title = strings.levelComplete)
-            Spacer(Modifier.height(14.dp))
+            RoyalDialogHeader(title = header)
+            Spacer(Modifier.height(12.dp))
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                KingMascotCanvas(mood = KingMood.CHEER, modifier = Modifier.size(84.dp))
-                Spacer(Modifier.height(10.dp))
-                StarRatingRow(stars = levelState.earnedStars, starSize = 40.dp)
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "${strings.score}: ${levelState.score}",
-                    color = colors.goldBright,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                KingMascotCanvas(mood = KingMood.CHEER, modifier = Modifier.size(82.dp))
+                Spacer(Modifier.height(8.dp))
+                StarRatingRow(stars = levelState.earnedStars, starSize = 38.dp)
+                Spacer(Modifier.height(8.dp))
+                Text(text = "${strings.score}: ${levelState.score}", color = colors.goldBright, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(text = "${strings.bestScoreLabel}: ${maxOf(bestScore, levelState.score)}", color = WarmIvory.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
             }
 
-            Spacer(Modifier.height(14.dp))
-
+            Spacer(Modifier.height(12.dp))
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = RoyalNavy,
                 border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.65f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(12.dp)
-                ) {
-                    Text(
-                        text = strings.rewardsEarned,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(10.dp)) {
+                    Text(text = strings.rewardsEarned, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PieceArtwork(
-                                pieceType = PieceType.GOLDEN_CROWN,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            PieceArtwork(pieceType = PieceType.GOLDEN_CROWN, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "+${levelState.coinsEarned} ${strings.coinsLabel}",
-                                color = colors.goldBright,
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Text(text = "+${levelState.coinsEarned} ${strings.coinsLabel}", color = colors.goldBright, style = MaterialTheme.typography.titleSmall)
                         }
                         levelState.bonusPowerUpEarned?.let { pu ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 PowerUpArtwork(powerUpType = pu, modifier = Modifier.size(24.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "+1",
-                                    color = colors.emeraldTop,
-                                    style = MaterialTheme.typography.titleSmall
-                                )
+                                Text(text = "+1", color = colors.emeraldTop, style = MaterialTheme.typography.titleSmall)
                             }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasNext) {
-                    RoyalButton(
-                        text = strings.nextLevel,
-                        onClick = onNextLevel,
-                        style = RoyalButtonStyle.PRIMARY_EMERALD,
-                        icon = Icons.Rounded.PlayArrow,
-                        testTag = "victory_next_button"
-                    )
+                    RoyalButton(text = strings.nextLevel, onClick = onNextLevel, style = RoyalButtonStyle.PRIMARY_EMERALD, icon = Icons.Rounded.PlayArrow, testTag = "victory_next_button")
                 }
-                RoyalButton(
-                    text = strings.mainMenu,
-                    onClick = onMainMenu,
-                    style = RoyalButtonStyle.SECONDARY_SAPPHIRE,
-                    icon = Icons.Rounded.Home,
-                    testTag = "victory_menu_button"
-                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RoyalButton(text = strings.replay, onClick = onReplay, style = RoyalButtonStyle.GOLD_REWARD, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1f), testTag = "victory_replay_button")
+                    RoyalButton(text = strings.mainMenu, onClick = onMainMenu, style = RoyalButtonStyle.SECONDARY_SAPPHIRE, icon = Icons.Rounded.Home, modifier = Modifier.weight(1f), testTag = "victory_menu_button")
+                }
             }
         }
     }
@@ -269,9 +190,12 @@ fun LevelFailedDialog(
     strings: GameStrings,
     levelState: ActiveLevelState,
     onRetry: () -> Unit,
+    onSkipNightmare: (() -> Unit)?,
     onMainMenu: () -> Unit
 ) {
     val colors = LocalRoyalColors.current
+    val header = if (levelState.level.isNightmare) strings.kingDoomedTitle else strings.levelFailed
+    val reason = levelState.failureReason ?: strings.outOfMovesMessage
 
     RoyalOverlayBackdrop {
         RoyalPanel(
@@ -280,43 +204,22 @@ fun LevelFailedDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 400.dp)
         ) {
-            RoyalDialogHeader(title = strings.levelFailed)
-            Spacer(Modifier.height(14.dp))
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            RoyalDialogHeader(title = header)
+            Spacer(Modifier.height(12.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 KingMascotCanvas(mood = KingMood.WORRIED, modifier = Modifier.size(84.dp))
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    text = strings.outOfMovesMessage,
-                    color = WarmIvory,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center
-                )
+                Text(text = reason, color = WarmIvory, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "${strings.score}: ${levelState.score}",
-                    color = colors.goldBright,
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Text(text = "${strings.score}: ${levelState.score}", color = colors.goldBright, style = MaterialTheme.typography.titleLarge)
             }
-            Spacer(Modifier.height(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoyalButton(
-                    text = strings.retry,
-                    onClick = onRetry,
-                    style = RoyalButtonStyle.PRIMARY_EMERALD,
-                    icon = Icons.Rounded.Refresh,
-                    testTag = "defeat_retry_button"
-                )
-                RoyalButton(
-                    text = strings.mainMenu,
-                    onClick = onMainMenu,
-                    style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE,
-                    icon = Icons.Rounded.Home,
-                    testTag = "defeat_menu_button"
-                )
+            Spacer(Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RoyalButton(text = strings.retry, onClick = onRetry, style = RoyalButtonStyle.PRIMARY_EMERALD, icon = Icons.Rounded.Refresh, testTag = "defeat_retry_button")
+                if (onSkipNightmare != null) {
+                    RoyalButton(text = strings.skipNightmare, onClick = onSkipNightmare, style = RoyalButtonStyle.GOLD_REWARD, icon = Icons.Rounded.SkipNext, testTag = "defeat_skip_nightmare_button")
+                }
+                RoyalButton(text = strings.mainMenu, onClick = onMainMenu, style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE, icon = Icons.Rounded.Home, testTag = "defeat_menu_button")
             }
         }
     }
@@ -326,9 +229,15 @@ fun LevelFailedDialog(
 fun SettingsDialog(
     strings: GameStrings,
     settings: GameSettings,
+    isSignedIn: Boolean,
+    isDeveloper: Boolean,
+    userEmail: String?,
     onUpdateSettings: ((GameSettings) -> GameSettings) -> Unit,
     onToggleFeedback: () -> Unit,
     onResetSettings: () -> Unit,
+    onSignInGoogle: () -> Unit,
+    onSignOut: () -> Unit,
+    onOpenDevConsole: () -> Unit,
     onClose: () -> Unit
 ) {
     val colors = LocalRoyalColors.current
@@ -350,187 +259,98 @@ fun SettingsDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                VolumeSliderRow(
-                    label = strings.masterVolume,
-                    value = settings.masterVolume,
-                    onValueChange = { v -> onUpdateSettings { it.copy(masterVolume = v) } }
-                )
-                VolumeSliderRow(
-                    label = strings.musicVolume,
-                    value = settings.musicVolume,
-                    onValueChange = { v -> onUpdateSettings { it.copy(musicVolume = v) } }
-                )
-                VolumeSliderRow(
-                    label = strings.sfxVolume,
-                    value = settings.sfxVolume,
-                    onValueChange = { v -> onUpdateSettings { it.copy(sfxVolume = v) } }
-                )
-
-                ToggleSettingRow(
-                    label = strings.musicToggle,
-                    checked = settings.musicEnabled,
-                    onCheckedChange = { c ->
-                        onToggleFeedback()
-                        onUpdateSettings { it.copy(musicEnabled = c) }
-                    },
-                    testTag = "settings_music_switch"
-                )
-                ToggleSettingRow(
-                    label = strings.sfxToggle,
-                    checked = settings.sfxEnabled,
-                    onCheckedChange = { c ->
-                        onToggleFeedback()
-                        onUpdateSettings { it.copy(sfxEnabled = c) }
-                    },
-                    testTag = "settings_sfx_switch"
-                )
-                ToggleSettingRow(
-                    label = strings.vibrationToggle,
-                    checked = settings.vibrationEnabled,
-                    onCheckedChange = { c ->
-                        onToggleFeedback()
-                        onUpdateSettings { it.copy(vibrationEnabled = c) }
-                    },
-                    testTag = "settings_vibration_switch"
-                )
-
-                // Language Selector (Arabic RTL / English LTR)
-                Text(
-                    text = strings.languageLabel,
-                    color = colors.goldBright,
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = RoyalNavy,
+                    border = BorderStroke(1.2.dp, colors.gold.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    ChoiceChipPill(
-                        label = strings.arabicOption,
-                        selected = settings.language == GameLanguage.ARABIC,
-                        onClick = {
-                            onToggleFeedback()
-                            onUpdateSettings { it.copy(language = GameLanguage.ARABIC) }
-                        },
-                        modifier = Modifier.weight(1f),
-                        testTag = "settings_lang_ar"
-                    )
-                    ChoiceChipPill(
-                        label = strings.englishOption,
-                        selected = settings.language == GameLanguage.ENGLISH,
-                        onClick = {
-                            onToggleFeedback()
-                            onUpdateSettings { it.copy(language = GameLanguage.ENGLISH) }
-                        },
-                        modifier = Modifier.weight(1f),
-                        testTag = "settings_lang_en"
-                    )
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = if (isSignedIn) {
+                                "${strings.linkedGoogleBadge}${if (!userEmail.isNullOrBlank()) ": $userEmail" else ""}"
+                            } else {
+                                strings.guestModeBadge
+                            },
+                            color = if (isSignedIn) colors.emeraldTop else colors.goldBright,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (isSignedIn) {
+                            RoyalButton(
+                                text = strings.signOut,
+                                onClick = onSignOut,
+                                style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE,
+                                testTag = "settings_sign_out_button"
+                            )
+                        } else {
+                            RoyalButton(
+                                text = strings.signInWithGoogle,
+                                onClick = onSignInGoogle,
+                                style = RoyalButtonStyle.PRIMARY_EMERALD,
+                                testTag = "settings_google_signin_button"
+                            )
+                        }
+                        if (isDeveloper) {
+                            RoyalButton(
+                                text = strings.devConsoleButton,
+                                onClick = onOpenDevConsole,
+                                style = RoyalButtonStyle.GOLD_REWARD,
+                                testTag = "settings_dev_console_button"
+                            )
+                        }
+                    }
                 }
 
-                // Graphics Quality Selector
-                Text(
-                    text = strings.graphicsQualityLabel,
-                    color = colors.goldBright,
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ChoiceChipPill(
-                        label = strings.qualityLow,
-                        selected = settings.graphicsQuality == GraphicsQuality.LOW,
-                        onClick = {
-                            onToggleFeedback()
-                            onUpdateSettings { it.copy(graphicsQuality = GraphicsQuality.LOW) }
-                        },
-                        modifier = Modifier.weight(1f),
-                        testTag = "settings_quality_low"
-                    )
-                    ChoiceChipPill(
-                        label = strings.qualityMedium,
-                        selected = settings.graphicsQuality == GraphicsQuality.MEDIUM,
-                        onClick = {
-                            onToggleFeedback()
-                            onUpdateSettings { it.copy(graphicsQuality = GraphicsQuality.MEDIUM) }
-                        },
-                        modifier = Modifier.weight(1f),
-                        testTag = "settings_quality_medium"
-                    )
-                    ChoiceChipPill(
-                        label = strings.qualityHigh,
-                        selected = settings.graphicsQuality == GraphicsQuality.HIGH,
-                        onClick = {
-                            onToggleFeedback()
-                            onUpdateSettings { it.copy(graphicsQuality = GraphicsQuality.HIGH) }
-                        },
-                        modifier = Modifier.weight(1f),
-                        testTag = "settings_quality_high"
-                    )
+                VolumeSliderRow(label = strings.masterVolume, value = settings.masterVolume, onValueChange = { v -> onUpdateSettings { it.copy(masterVolume = v) } })
+                VolumeSliderRow(label = strings.musicVolume, value = settings.musicVolume, onValueChange = { v -> onUpdateSettings { it.copy(musicVolume = v) } })
+                VolumeSliderRow(label = strings.sfxVolume, value = settings.sfxVolume, onValueChange = { v -> onUpdateSettings { it.copy(sfxVolume = v) } })
+
+                ToggleSettingRow(label = strings.musicToggle, checked = settings.musicEnabled, onCheckedChange = { c -> onToggleFeedback(); onUpdateSettings { it.copy(musicEnabled = c) } }, testTag = "settings_music_switch")
+                ToggleSettingRow(label = strings.sfxToggle, checked = settings.sfxEnabled, onCheckedChange = { c -> onToggleFeedback(); onUpdateSettings { it.copy(sfxEnabled = c) } }, testTag = "settings_sfx_switch")
+                ToggleSettingRow(label = strings.vibrationToggle, checked = settings.vibrationEnabled, onCheckedChange = { c -> onToggleFeedback(); onUpdateSettings { it.copy(vibrationEnabled = c) } }, testTag = "settings_vibration_switch")
+
+                Text(text = strings.languageLabel, color = colors.goldBright, style = MaterialTheme.typography.titleSmall)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChipPill(label = strings.arabicOption, selected = settings.language == GameLanguage.ARABIC, onClick = { onToggleFeedback(); onUpdateSettings { it.copy(language = GameLanguage.ARABIC) } }, modifier = Modifier.weight(1f), testTag = "settings_lang_ar")
+                    ChoiceChipPill(label = strings.englishOption, selected = settings.language == GameLanguage.ENGLISH, onClick = { onToggleFeedback(); onUpdateSettings { it.copy(language = GameLanguage.ENGLISH) } }, modifier = Modifier.weight(1f), testTag = "settings_lang_en")
+                }
+
+                Text(text = strings.graphicsQualityLabel, color = colors.goldBright, style = MaterialTheme.typography.titleSmall)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChipPill(label = strings.qualityLow, selected = settings.graphicsQuality == GraphicsQuality.LOW, onClick = { onToggleFeedback(); onUpdateSettings { it.copy(graphicsQuality = GraphicsQuality.LOW) } }, modifier = Modifier.weight(1f), testTag = "settings_quality_low")
+                    ChoiceChipPill(label = strings.qualityMedium, selected = settings.graphicsQuality == GraphicsQuality.MEDIUM, onClick = { onToggleFeedback(); onUpdateSettings { it.copy(graphicsQuality = GraphicsQuality.MEDIUM) } }, modifier = Modifier.weight(1f), testTag = "settings_quality_medium")
+                    ChoiceChipPill(label = strings.qualityHigh, selected = settings.graphicsQuality == GraphicsQuality.HIGH, onClick = { onToggleFeedback(); onUpdateSettings { it.copy(graphicsQuality = GraphicsQuality.HIGH) } }, modifier = Modifier.weight(1f), testTag = "settings_quality_high")
                 }
             }
 
             Spacer(Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                RoyalButton(
-                    text = strings.resetSettings,
-                    onClick = onResetSettings,
-                    style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE,
-                    modifier = Modifier.weight(1f),
-                    testTag = "settings_reset_button"
-                )
-                RoyalButton(
-                    text = strings.backButton,
-                    onClick = onClose,
-                    style = RoyalButtonStyle.PRIMARY_EMERALD,
-                    modifier = Modifier.weight(1f),
-                    testTag = "settings_close_button"
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                RoyalButton(text = strings.resetSettings, onClick = onResetSettings, style = RoyalButtonStyle.CRIMSON_DESTRUCTIVE, modifier = Modifier.weight(1f), testTag = "settings_reset_button")
+                RoyalButton(text = strings.backButton, onClick = onClose, style = RoyalButtonStyle.PRIMARY_EMERALD, modifier = Modifier.weight(1f), testTag = "settings_close_button")
             }
         }
     }
 }
 
 @Composable
-private fun VolumeSliderRow(
-    label: String,
-    value: Float,
-    onValueChange: (Float) -> Unit
-) {
+private fun VolumeSliderRow(label: String, value: Float, onValueChange: (Float) -> Unit) {
     val colors = LocalRoyalColors.current
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(text = label, color = WarmIvory, style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = "${(value * 100).toInt()}%",
-                color = colors.goldBright,
-                style = MaterialTheme.typography.labelLarge
-            )
+            Text(text = "${(value * 100).toInt()}%", color = colors.goldBright, style = MaterialTheme.typography.labelLarge)
         }
         Slider(
             value = value,
             onValueChange = onValueChange,
-            colors = SliderDefaults.colors(
-                thumbColor = colors.goldBright,
-                activeTrackColor = colors.gold,
-                inactiveTrackColor = RoyalMidnight
-            )
+            colors = SliderDefaults.colors(thumbColor = colors.goldBright, activeTrackColor = colors.gold, inactiveTrackColor = RoyalMidnight)
         )
     }
 }
 
 @Composable
-private fun ToggleSettingRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    testTag: String
-) {
+private fun ToggleSettingRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, testTag: String) {
     val colors = LocalRoyalColors.current
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -539,9 +359,7 @@ private fun ToggleSettingRow(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -550,25 +368,14 @@ private fun ToggleSettingRow(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 modifier = Modifier.testTag(testTag),
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = WarmIvory,
-                    checkedTrackColor = colors.emerald,
-                    uncheckedThumbColor = WarmIvory,
-                    uncheckedTrackColor = RoyalCobalt
-                )
+                colors = SwitchDefaults.colors(checkedThumbColor = WarmIvory, checkedTrackColor = colors.emerald, uncheckedThumbColor = WarmIvory, uncheckedTrackColor = RoyalCobalt)
             )
         }
     }
 }
 
 @Composable
-private fun ChoiceChipPill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    testTag: String
-) {
+private fun ChoiceChipPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, testTag: String) {
     val colors = LocalRoyalColors.current
     Surface(
         onClick = onClick,
@@ -577,12 +384,6 @@ private fun ChoiceChipPill(
         border = BorderStroke(1.5.dp, if (selected) colors.emeraldTop else colors.gold.copy(alpha = 0.5f)),
         modifier = modifier.testTag(testTag)
     ) {
-        Text(
-            text = label,
-            color = WarmIvory,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
-        )
+        Text(text = label, color = WarmIvory, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp))
     }
 }

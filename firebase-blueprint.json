@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "UserSaveProfile": {
+      "title": "UserSaveProfile",
+      "description": "Private cloud save state, inventory, progression, and account status for a signed-in player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "equippedAvatarId": { "type": "string" },
+        "highestUnlockedLevel": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "totalStars": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "nightmaresCleared": { "type": "integer" },
+        "totalPiecesMatched": { "type": "integer" },
+        "totalSpecialsForged": { "type": "integer" },
+        "totalObstaclesBroken": { "type": "integer" },
+        "totalLevelsWon": { "type": "integer" },
+        "dailyStreakDay": { "type": "integer" },
+        "lastDailyClaimEpochDay": { "type": "integer" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "VIP", "SUSPENDED"] },
+        "powerUps": { "type": "object" },
+        "levelStars": { "type": "object" },
+        "levelBestScores": { "type": "object" },
+        "relicLevels": { "type": "object" },
+        "equippedRelicIds": { "type": "array" },
+        "unlockedAvatars": { "type": "array" },
+        "claimedQuestIds": { "type": "array" },
+        "claimedAchievementIds": { "type": "array" },
+        "claimedEventIds": { "type": "array" },
+        "skippedLevels": { "type": "array" },
+        "clearedNightmares": { "type": "array" },
+        "clanId": { "type": "string" },
+        "clanName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "displayName", "equippedAvatarId", "highestUnlockedLevel",
+        "coins", "totalStars", "bestScore", "nightmaresCleared",
+        "totalPiecesMatched", "totalSpecialsForged", "totalObstaclesBroken",
+        "totalLevelsWon", "dailyStreakDay", "lastDailyClaimEpochDay",
+        "accountStatus", "powerUps", "levelStars", "levelBestScores",
+        "relicLevels", "equippedRelicIds", "unlockedAvatars",
+        "claimedQuestIds", "claimedAchievementIds", "claimedEventIds",
+        "skippedLevels", "clearedNightmares", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicPlayerCard": {
+      "title": "PublicPlayerCard",
+      "description": "Public leaderboard and social search card containing zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "equippedAvatarId": { "type": "string" },
+        "totalStars": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "highestUnlockedLevel": { "type": "integer" },
+        "nightmaresCleared": { "type": "integer" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "VIP", "SUSPENDED"] },
+        "publicVisible": { "type": "boolean" },
+        "clanId": { "type": "string" },
+        "clanName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "equippedAvatarId", "totalStars",
+        "bestScore", "highestUnlockedLevel", "nightmaresCleared",
+        "accountStatus", "publicVisible", "createdAt", "updatedAt"
+      ]
+    },
+    "GameConfig": {
+      "title": "GameConfig",
+      "description": "Developer-managed global game settings and announcements.",
+      "type": "object",
+      "properties": {
+        "guestMaxLevel": { "type": "integer" },
+        "globalCoinMultiplier": { "type": "integer" },
+        "announcementAr": { "type": "string" },
+        "announcementEn": { "type": "string" },
+        "seasonTitleAr": { "type": "string" },
+        "seasonTitleEn": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "guestMaxLevel", "globalCoinMultiplier", "announcementAr", "announcementEn",
+        "seasonTitleAr", "seasonTitleEn", "maintenanceMode", "updatedAt"
+      ]
+    },
+    "LiveEvent": {
+      "title": "LiveEvent",
+      "description": "Daily, Weekly, or Seasonal event managed from the developer console.",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "descriptionAr": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "category": { "type": "string", "enum": ["DAILY", "WEEKLY", "SEASONAL"] },
+        "goalKind": { "type": "string", "enum": ["WIN_LEVELS", "COLLECT_STARS", "CLEAR_NIGHTMARES", "MATCH_PIECES"] },
+        "targetCount": { "type": "integer" },
+        "rewardCoins": { "type": "integer" },
+        "rewardPowerUp": { "type": "string", "enum": ["NONE", "ROYAL_HAMMER", "SIEGE_BOMB", "LIGHTNING_SWORD", "KINGS_SEAL"] },
+        "activeFlag": { "type": "boolean" },
+        "scheduleLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleAr", "titleEn", "descriptionAr", "descriptionEn", "category",
+        "goalKind", "targetCount", "rewardCoins", "rewardPowerUp", "activeFlag",
+        "scheduleLabel", "createdAt", "updatedAt"
+      ]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Two-player friend connection or pending request.",
+      "type": "object",
+      "properties": {
+        "requesterUid": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "requesterName": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "requesterAvatarId": { "type": "string" },
+        "recipientAvatarId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requesterUid", "recipientUid", "memberUids", "requesterName",
+        "recipientName", "requesterAvatarId", "recipientAvatarId", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Clan": {
+      "title": "Clan",
+      "description": "Royal social guild / group.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "emblemId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberCount": { "type": "integer" },
+        "totalStars": { "type": "integer" },
+        "openToJoin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "description", "emblemId", "ownerUid", "memberUids",
+        "memberCount", "totalStars", "openToJoin", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Direct friend message or clan chat message with denormalized memberUids.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderAvatarId": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderAvatarId", "text", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSaveProfile" },
+      "description": "Owner-private and developer-admin-managed player save profile."
+    },
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PublicPlayerCard" },
+      "description": "Public non-PII player ranking and search card."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/GameConfig" },
+      "description": "Global developer-controlled game settings (doc: gameSettings)."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/LiveEvent" },
+      "description": "Daily, weekly, and seasonal live events controlled by developer."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Friend requests and accepted friendships keyed by sorted pair uid1_uid2."
+    },
+    "/friendChats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Direct friend messages with denormalized memberUids."
+    },
+    "/clans/{clanId}": {
+      "schema": { "$ref": "#/entities/Clan" },
+      "description": "Royal player guilds/groups."
+    },
+    "/clans/{clanId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Group chat messages with denormalized memberUids."
+    }
+  }
+}

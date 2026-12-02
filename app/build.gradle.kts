@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -18,13 +19,24 @@ android {
     }
 
     val customDebugKeystore = file("${rootDir}/debug.keystore")
-    if (customDebugKeystore.exists()) {
-        signingConfigs {
+    val releaseStorePath = System.getenv("RELEASE_STORE_FILE")
+    val hasReleaseEnv = !releaseStorePath.isNullOrBlank() && file(releaseStorePath).exists()
+
+    signingConfigs {
+        if (customDebugKeystore.exists()) {
             create("debugConfig") {
                 storeFile = customDebugKeystore
                 storePassword = "android"
                 keyAlias = "androiddebugkey"
                 keyPassword = "android"
+            }
+        }
+        if (hasReleaseEnv) {
+            create("releaseEnvConfig") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: ""
             }
         }
     }
@@ -36,8 +48,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (customDebugKeystore.exists()) {
-                signingConfig = signingConfigs.getByName("debugConfig")
+            when {
+                hasReleaseEnv -> signingConfig = signingConfigs.getByName("releaseEnvConfig")
+                customDebugKeystore.exists() -> signingConfig = signingConfigs.getByName("debugConfig")
             }
         }
         debug {
@@ -70,6 +83,13 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
