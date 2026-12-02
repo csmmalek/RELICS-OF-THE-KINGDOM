@@ -94,8 +94,9 @@ private fun RelicsGameApp(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    val currentUser by AuthHelper.authStateFlow().collectAsStateWithLifecycle(
-        initialValue = Firebase.auth.currentUser
+    val isFirebaseReady = remember(context) { AuthHelper.isFirebaseConfigured(context) }
+    val currentUser by AuthHelper.authStateFlow(context).collectAsStateWithLifecycle(
+        initialValue = if (isFirebaseReady) Firebase.auth.currentUser else null
     )
     var isSigningIn by remember { mutableStateOf(false) }
 
@@ -211,7 +212,7 @@ private fun RelicsGameApp(
                 isSigningIn = isSigningIn,
                 onTriggerGoogleSignIn = triggerGoogleSignIn,
                 onSignOut = {
-                    AuthHelper.signOut(credentialManager = credentialManager, scope = scope) {
+                    AuthHelper.signOut(context = context, credentialManager = credentialManager, scope = scope) {
                         viewModel.updateAuthStatus(false)
                     }
                 }
