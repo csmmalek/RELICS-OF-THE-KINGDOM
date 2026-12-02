@@ -23,7 +23,9 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36'
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
@@ -91,7 +93,9 @@ jobs:
 
       - name: Set up Android SDK
         if: steps.check_secrets.outputs.configured == 'true'
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36'
 
       - name: Make gradlew executable
         if: steps.check_secrets.outputs.configured == 'true'
