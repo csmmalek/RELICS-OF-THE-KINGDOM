@@ -61,10 +61,10 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: gradle testDebugUnitTest --stacktrace
+        run: gradle testDebugUnitTest --max-workers=2 --stacktrace
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --max-workers=2 --stacktrace
 
       - name: Verify Debug APK exists
         run: |
@@ -149,7 +149,7 @@ jobs:
           fi
           echo "$KEYSTORE_B64" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
           export RELEASE_STORE_FILE="${RUNNER_TEMP}/release.keystore"
-          gradle assembleRelease --stacktrace
+          gradle assembleRelease --max-workers=2 --stacktrace
           test -f app/build/outputs/apk/release/app-release.apk
           rm -f "${RUNNER_TEMP}/release.keystore"
 
