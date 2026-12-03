@@ -16,12 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.cloud.AuthFailure
 import com.example.cloud.AuthHelper
 import com.example.cloud.FirebaseGameRepository
 import com.example.cloud.OnlineViewModel
@@ -36,6 +36,7 @@ import com.example.model.ScreenRoute
 import com.example.ui.GameUiState
 import com.example.ui.GameViewModel
 import com.example.ui.screens.AuthPromptDialog
+import com.example.ui.screens.UpdatePrompt
 import com.example.ui.screens.AvatarPickerDialog
 import com.example.ui.screens.ConfirmActionDialog
 import com.example.ui.screens.DailyRewardsDialog
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val isArabic = uiState.settings.language == GameLanguage.ARABIC
             RelicsTheme(isArabic = isArabic) {
                 RelicsGameApp(uiState = uiState, viewModel = viewModel)
+                UpdatePrompt(uiState.strings)
             }
         }
     }
@@ -92,7 +94,6 @@ private fun RelicsGameApp(
     val strings = uiState.strings
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val isFirebaseReady = remember(context) { AuthHelper.isFirebaseConfigured(context) }
     val currentUser by AuthHelper.authStateFlow(context).collectAsStateWithLifecycle(
@@ -101,13 +102,7 @@ private fun RelicsGameApp(
     var isSigningIn by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        AuthHelper.attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = { viewModel.updateAuthStatus(true) },
-            onUnauthenticated = { viewModel.updateAuthStatus(false) },
-            scope = scope
-        )
+        viewModel.updateAuthStatus(AuthHelper.hasSession(context))
     }
 
     LaunchedEffect(currentUser?.uid) {
@@ -116,25 +111,54 @@ private fun RelicsGameApp(
 
     val isDeveloper = AuthHelper.isDeveloperUser(currentUser)
 
-    val triggerGoogleSignIn: () -> Unit = {
+    fun authMessage(failure: AuthFailure): String = when (failure) {
+        AuthFailure.NOT_CONFIGURED -> strings.authErrNotConfigured
+        AuthFailure.INVALID_EMAIL -> strings.authErrInvalidEmail
+        AuthFailure.WEAK_PASSWORD -> strings.authErrWeakPassword
+        AuthFailure.WRONG_CREDENTIALS -> strings.authErrWrongCredentials
+        AuthFailure.EMAIL_IN_USE -> strings.authErrEmailInUse
+        AuthFailure.NETWORK -> strings.authErrNetwork
+        AuthFailure.GENERIC -> strings.authErrGeneric
+    }
+
+    val submitEmailAuth: (String, String, Boolean) -> Unit = { email, password, createAccount ->
         if (!isSigningIn) {
             isSigningIn = true
             viewModel.setAuthError(null)
-            AuthHelper.onGoogleSignInClicked(
+            AuthHelper.signInWithEmail(
                 context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {
+                email = email,
+                password = password,
+                createAccount = createAccount,
+                scope = scope,
+                onSuccess = {
                     isSigningIn = false
                     viewModel.updateAuthStatus(true)
                 },
-                onAuthError = { msg ->
+                onFailure = { failure ->
                     isSigningIn = false
-                    viewModel.setAuthError(msg)
-                },
-                onAuthCancelled = {
+                    viewModel.setAuthError(authMessage(failure))
+                }
+            )
+        }
+    }
+
+    val requestPasswordReset: (String) -> Unit = { email ->
+        if (!isSigningIn) {
+            isSigningIn = true
+            viewModel.setAuthError(null)
+            AuthHelper.sendPasswordReset(
+                context = context,
+                email = email,
+                scope = scope,
+                onSuccess = {
                     isSigningIn = false
+                    viewModel.setAuthError(strings.passwordResetSent)
                 },
-                scope = scope
+                onFailure = { failure ->
+                    isSigningIn = false
+                    viewModel.setAuthError(authMessage(failure))
+                }
             )
         }
     }
@@ -210,9 +234,10 @@ private fun RelicsGameApp(
                 isDeveloper = isDeveloper,
                 userEmail = user.email,
                 isSigningIn = isSigningIn,
-                onTriggerGoogleSignIn = triggerGoogleSignIn,
+                onEmailAuth = submitEmailAuth,
+                onPasswordReset = requestPasswordReset,
                 onSignOut = {
-                    AuthHelper.signOut(context = context, credentialManager = credentialManager, scope = scope) {
+                    AuthHelper.signOut(context = context) {
                         viewModel.updateAuthStatus(false)
                     }
                 }
@@ -226,7 +251,8 @@ private fun RelicsGameApp(
             isDeveloper = false,
             userEmail = null,
             isSigningIn = isSigningIn,
-            onTriggerGoogleSignIn = triggerGoogleSignIn,
+            onEmailAuth = submitEmailAuth,
+            onPasswordReset = requestPasswordReset,
             onSignOut = {}
         )
     }
@@ -240,7 +266,8 @@ private fun RelicsAppScaffold(
     isDeveloper: Boolean,
     userEmail: String?,
     isSigningIn: Boolean,
-    onTriggerGoogleSignIn: () -> Unit,
+    onEmailAuth: (String, String, Boolean) -> Unit,
+    onPasswordReset: (String) -> Unit,
     onSignOut: () -> Unit
 ) {
     val strings = uiState.strings
@@ -446,10 +473,9 @@ private fun RelicsAppScaffold(
             onUpdateSettings = viewModel::updateSettings,
             onToggleFeedback = viewModel::playSettingsToggleSfx,
             onResetSettings = viewModel::resetSettings,
-            onSignInGoogle = {
+            onSignIn = {
                 viewModel.closeSettings()
                 viewModel.openAuthPrompt()
-                onTriggerGoogleSignIn()
             },
             onSignOut = {
                 viewModel.closeSettings()
@@ -479,7 +505,8 @@ private fun RelicsAppScaffold(
             guestMaxLevel = uiState.guestMaxLevel,
             isSigningIn = isSigningIn,
             errorMessage = uiState.authErrorMessage,
-            onGoogleSignIn = onTriggerGoogleSignIn,
+            onSubmit = onEmailAuth,
+            onForgotPassword = onPasswordReset,
             onContinueGuest = viewModel::dismissAuthPrompt
         )
     }

@@ -45,7 +45,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,10 +74,23 @@ fun AuthPromptDialog(
     guestMaxLevel: Int,
     isSigningIn: Boolean,
     errorMessage: String?,
-    onGoogleSignIn: () -> Unit,
+    onSubmit: (email: String, password: String, createAccount: Boolean) -> Unit,
+    onForgotPassword: (email: String) -> Unit,
     onContinueGuest: () -> Unit
 ) {
     val colors = LocalRoyalColors.current
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var createMode by remember { mutableStateOf(false) }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.goldBright,
+        unfocusedBorderColor = colors.gold.copy(alpha = 0.6f),
+        focusedTextColor = WarmIvory,
+        unfocusedTextColor = WarmIvory,
+        focusedLabelColor = colors.goldBright,
+        unfocusedLabelColor = WarmIvory.copy(alpha = 0.75f),
+        cursorColor = colors.goldBright
+    )
 
     RoyalOverlayBackdrop(onDismiss = if (!isSigningIn) onContinueGuest else null) {
         RoyalPanel(
@@ -83,7 +100,7 @@ fun AuthPromptDialog(
                 .padding(horizontal = 20.dp)
                 .widthIn(max = 430.dp)
         ) {
-            RoyalDialogHeader(title = strings.linkGoogleTitle)
+            RoyalDialogHeader(title = strings.accountTitle)
             Spacer(Modifier.height(12.dp))
 
             Column(
@@ -108,7 +125,7 @@ fun AuthPromptDialog(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = strings.linkGoogleBody,
+                    text = strings.accountBody,
                     color = WarmIvory,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
@@ -133,7 +150,32 @@ fun AuthPromptDialog(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it.take(120) },
+                label = { Text(strings.emailLabel) },
+                singleLine = true,
+                enabled = !isSigningIn,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth().testTag("auth_email_input")
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it.take(64) },
+                label = { Text(strings.passwordLabel) },
+                singleLine = true,
+                enabled = !isSigningIn,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth().testTag("auth_password_input")
+            )
+
+            Spacer(Modifier.height(12.dp))
 
             if (isSigningIn) {
                 Row(
@@ -156,12 +198,36 @@ fun AuthPromptDialog(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     RoyalButton(
-                        text = strings.signInWithGoogle,
-                        onClick = onGoogleSignIn,
+                        text = if (createMode) strings.createAccountButton else strings.signInButton,
+                        onClick = { onSubmit(email, password, createMode) },
                         style = RoyalButtonStyle.PRIMARY_EMERALD,
                         icon = Icons.Rounded.AccountCircle,
-                        testTag = "auth_google_signin_button"
+                        testTag = "auth_email_submit_button"
                     )
+                    Text(
+                        text = if (createMode) strings.switchToSignIn else strings.switchToCreateAccount,
+                        color = colors.goldBright,
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { createMode = !createMode }
+                            .padding(vertical = 6.dp)
+                            .testTag("auth_toggle_mode")
+                    )
+                    if (!createMode) {
+                        Text(
+                            text = strings.forgotPassword,
+                            color = WarmIvory.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onForgotPassword(email) }
+                                .padding(vertical = 4.dp)
+                                .testTag("auth_forgot_password")
+                        )
+                    }
                     RoyalButton(
                         text = strings.continueAsGuest,
                         onClick = onContinueGuest,

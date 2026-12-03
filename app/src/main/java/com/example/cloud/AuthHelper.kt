@@ -1,59 +1,56 @@
 package com.example.cloud
 
-import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.util.Log
-import androidx.credentials.ClearCredentialStateRequest
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
+
+/** أسباب فشل الدخول بالبريد؛ تُترجم إلى نص في الواجهة. */
+enum class AuthFailure {
+    NOT_CONFIGURED,
+    INVALID_EMAIL,
+    WEAK_PASSWORD,
+    WRONG_CREDENTIALS,
+    EMAIL_IN_USE,
+    NETWORK,
+    GENERIC
+}
 
 object AuthHelper {
 
     private const val TAG = "Auth"
+    const val MIN_PASSWORD_LENGTH = 6
 
     private val developerEmails = setOf(
         "zmalqpgg7777@gmail.com",
         "zmalqpgg77@gmail.com"
     )
 
-    fun isFirebaseConfigured(context: Context): Boolean =
-        runCatching { FirebaseApp.getApps(context.applicationContext).isNotEmpty() }
-            .getOrDefault(false)
-
-    @SuppressLint("DiscouragedApi")
-    private fun resolveWebClientId(context: Context): String? {
-        val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-        if (resId == 0) return null
-        return runCatching { context.getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
-    }
-
     fun isDeveloperUser(user: FirebaseUser?): Boolean {
         if (user == null || !user.isEmailVerified) return false
         val email = user.email?.trim()?.lowercase() ?: return false
         return email in developerEmails
     }
+
+    fun isFirebaseConfigured(context: Context): Boolean =
+        runCatching { FirebaseApp.getApps(context.applicationContext).isNotEmpty() }
+            .getOrDefault(false)
 
     fun authStateFlow(context: Context): Flow<FirebaseUser?> {
         if (!isFirebaseConfigured(context)) return flowOf(null)
@@ -67,115 +64,108 @@ object AuthHelper {
         }
     }
 
-    fun attemptAutoSignIn(
+    /** الجلسة السابقة تُستعاد تلقائياً من Firebase؛ نكتفي بمعرفة هل المستخدم مسجّل. */
+    fun hasSession(context: Context): Boolean =
+        isFirebaseConfigured(context) && Firebase.auth.currentUser != null
+
+    fun isValidEmail(email: String): Boolean =
+        android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+
+    /** يسجّل الدخول، أو ينشئ حساباً جديداً إن كان [createAccount] صحيحاً. */
+    fun signInWithEmail(
         context: Context,
-        credentialManager: CredentialManager,
-        onAuthSuccess: () -> Unit,
-        onUnauthenticated: () -> Unit,
-        scope: CoroutineScope
+        email: String,
+        password: String,
+        createAccount: Boolean,
+        scope: CoroutineScope,
+        onSuccess: () -> Unit,
+        onFailure: (AuthFailure) -> Unit
     ) {
         if (!isFirebaseConfigured(context)) {
-            onUnauthenticated()
+            onFailure(AuthFailure.NOT_CONFIGURED)
             return
         }
-        if (Firebase.auth.currentUser != null) {
-            onAuthSuccess()
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) {
+            onFailure(AuthFailure.INVALID_EMAIL)
             return
         }
-        val clientId = resolveWebClientId(context)
-        if (clientId == null) {
-            onUnauthenticated()
+        if (createAccount && password.length < MIN_PASSWORD_LENGTH) {
+            onFailure(AuthFailure.WEAK_PASSWORD)
             return
         }
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(true)
-            .setServerClientId(clientId)
-            .setAutoSelectEnabled(true)
-            .build()
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
-            .build()
+        if (password.isEmpty()) {
+            onFailure(AuthFailure.WRONG_CREDENTIALS)
+            return
+        }
         scope.launch {
             try {
-                val cred = credentialManager.getCredential(context, request).credential
-                if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                    onAuthSuccess()
+                val auth = Firebase.auth
+                if (createAccount) {
+                    val created = auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+                    // رسالة التحقق مفيدة لصلاحيات المطوّر؛ فشلها لا يمنع إنشاء الحساب.
+                    runCatching { created.user?.sendEmailVerification()?.await() }
                 } else {
-                    onUnauthenticated()
+                    auth.signInWithEmailAndPassword(cleanEmail, password).await()
                 }
-            } catch (_: Exception) {
-                onUnauthenticated()
+                onSuccess()
+            } catch (e: Exception) {
+                Log.e(TAG, "Email auth failed", e)
+                onFailure(classify(e))
             }
         }
     }
 
-    fun onGoogleSignInClicked(
+    /** يرسل رسالة استعادة كلمة المرور إلى [email]. */
+    fun sendPasswordReset(
         context: Context,
-        credentialManager: CredentialManager,
-        onAuthSuccess: () -> Unit,
-        onAuthError: (String) -> Unit,
+        email: String,
         scope: CoroutineScope,
-        onAuthCancelled: () -> Unit = {}
+        onSuccess: () -> Unit,
+        onFailure: (AuthFailure) -> Unit
     ) {
         if (!isFirebaseConfigured(context)) {
-            onAuthError("Firebase google-services.json configuration is missing in this build.")
+            onFailure(AuthFailure.NOT_CONFIGURED)
             return
         }
-        val clientId = resolveWebClientId(context)
-        if (clientId == null) {
-            onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) {
+            onFailure(AuthFailure.INVALID_EMAIL)
             return
         }
-        val activityContext = context as? Activity
-        if (activityContext == null) {
-            onAuthError("Activity context required for Google Sign-In")
-            return
-        }
-        val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(signInOption)
-            .build()
         scope.launch {
             try {
-                val cred = credentialManager.getCredential(activityContext, request).credential
-                if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                    onAuthSuccess()
-                } else {
-                    onAuthError("Unexpected credential type")
-                }
-            } catch (e: GetCredentialCancellationException) {
-                Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-                onAuthCancelled()
+                Firebase.auth.sendPasswordResetEmail(cleanEmail).await()
+                onSuccess()
             } catch (e: Exception) {
-                Log.e(TAG, "Google Sign-In failed", e)
-                onAuthError(e.localizedMessage ?: "Sign in failed")
+                Log.e(TAG, "Password reset failed", e)
+                onFailure(classify(e))
             }
         }
+    }
+
+    private fun classify(e: Exception): AuthFailure = when (e) {
+        is FirebaseAuthWeakPasswordException -> AuthFailure.WEAK_PASSWORD
+        is FirebaseAuthUserCollisionException -> AuthFailure.EMAIL_IN_USE
+        is FirebaseAuthInvalidUserException,
+        is FirebaseAuthInvalidCredentialsException -> {
+            if ((e as? FirebaseAuthException)?.errorCode == "ERROR_INVALID_EMAIL") {
+                AuthFailure.INVALID_EMAIL
+            } else {
+                AuthFailure.WRONG_CREDENTIALS
+            }
+        }
+        is FirebaseNetworkException -> AuthFailure.NETWORK
+        else -> AuthFailure.GENERIC
     }
 
     fun signOut(
         context: Context,
-        credentialManager: CredentialManager,
-        scope: CoroutineScope,
         onSignOutComplete: () -> Unit = {}
     ) {
-        scope.launch {
-            withContext(NonCancellable) {
-                try {
-                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
-                } catch (e: Exception) {
-                    Log.w(TAG, "Failed to clear credential state: ${e.message}")
-                } finally {
-                    if (isFirebaseConfigured(context)) {
-                        Firebase.auth.signOut()
-                    }
-                    onSignOutComplete()
-                }
-            }
+        if (isFirebaseConfigured(context)) {
+            Firebase.auth.signOut()
         }
+        onSignOutComplete()
     }
 }
