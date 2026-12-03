@@ -10,275 +10,275 @@ import com.example.relics.model.ObstacleGoalKind
 import com.example.relics.model.RelicBuffType
 
 @Immutable
-data class GameStrings(
-    val gameTitle: String,
-    val gameSubtitle: String,
-    val play: String,
-    val settings: String,
-    val levelMapTitle: String,
-    val nightmareModeTitle: String,
-    val nightmareModeSubtitle: String,
-    val nightmareDangerLabel: String,
-    val nightmareTimerLabel: String,
-    val skipNightmare: String,
-    val kingSavedTitle: String,
-    val kingDoomedTitle: String,
-    val levelPrefix: (Int) -> String,
-    val chapterNames: List<String>,
-    val moves: String,
-    val goals: String,
-    val score: String,
-    val bestScoreLabel: String,
-    val targetScore: String,
-    val pause: String,
-    val resume: String,
-    val restart: String,
-    val replay: String,
-    val mainMenu: String,
-    val nextLevel: String,
-    val retry: String,
-    val close: String,
-    val confirm: String,
-    val cancel: String,
-    val claim: String,
-    val claimed: String,
-    val buy: String,
-    val equip: String,
-    val unequip: String,
-    val equipped: String,
-    val restore: String,
-    val maxLevelLabel: String,
-    val locked: String,
-    val levelComplete: String,
-    val levelFailed: String,
-    val outOfMovesMessage: String,
-    val dangerOverwhelmedMessage: String,
-    val timerExpiredMessage: String,
-    val rewardsEarned: String,
-    val coinsLabel: String,
-    val ownedLabel: (Int) -> String,
-    val lockedLevelNote: (Int) -> String,
-    val confirmExitTitle: String,
-    val confirmExitBody: String,
-    val confirmRestartBody: String,
-    val reshufflingNotice: String,
-    val targetingPrompt: (String) -> String,
-    val cancelTargeting: String,
-    val comboCallout: (Int) -> String,
-    val comboTierCallout: (Int) -> String?,
-    val feverCallout: String,
-    val comboMeterLabel: String,
-    val specialCreatedCallout: (String) -> String,
-    val shopTitle: String,
-    val dailyTitle: String,
-    val questsTitle: String,
-    val questsTab: String,
-    val achievementsTab: String,
-    val relicHallTitle: String,
-    val relicLoadoutHint: String,
-    val dayPrefix: (Int) -> String,
-    val dailyReadyBadge: String,
-    val dailyAlreadyClaimed: String,
-    val bundleName: String,
-    val bundleDesc: String,
-    val megaBundleName: String,
-    val megaBundleDesc: String,
-    val milestoneVaultTitle: String,
-    val milestoneVaultSubtitle: String,
-    val milestoneChestLabel: (Int) -> String,
-    val milestoneUnlockNote: (Int) -> String,
-    val magicSurgeBadge: (Int) -> String,
-    val treasureRushBadge: String,
-    val bossStageBadge: String,
-    val obstacleIce: String,
-    val obstacleCrate: String,
-    val obstacleLock: String,
-    val obstacleStone: String,
-    val obstacleSeal: String,
-    val obstacleMonster: String,
-    val obstacleFire: String,
-    val obstacleWater: String,
-    val obstacleChest: String,
-    val shapeName: (BoardShapeKind) -> String,
-    val gravityName: (GravityDirection) -> String,
-    val settingsTitle: String,
-    val masterVolume: String,
-    val musicVolume: String,
-    val sfxVolume: String,
-    val musicToggle: String,
-    val sfxToggle: String,
-    val vibrationToggle: String,
-    val languageLabel: String,
-    val arabicOption: String,
-    val englishOption: String,
-    val graphicsQualityLabel: String,
-    val qualityLow: String,
-    val qualityMedium: String,
-    val qualityHigh: String,
-    val resetSettings: String,
-    val backButton: String,
-    val powerHammer: String,
-    val powerBomb: String,
-    val powerLightning: String,
-    val powerSeal: String,
-    val relicNames: Map<String, String>,
-    val relicBuffText: (RelicBuffType, Int) -> String,
-    val questTitles: Map<String, String>,
-    val achievementTitles: Map<String, String>,
-    val nightmareTitle: (NightmareScenario) -> String,
-    val nightmareDesc: (NightmareScenario) -> String,
-    val levelName: (Int) -> String,
-    val guestModeBadge: String,
-    val signedInBadge: String,
-    val guestTrialBanner: (Int) -> String,
-    val accountTitle: String,
-    val accountBody: String,
-    val signInButton: String,
-    val createAccountButton: String,
-    val switchToCreateAccount: String,
-    val switchToSignIn: String,
-    val forgotPassword: String,
-    val emailLabel: String,
-    val passwordLabel: String,
-    val passwordResetSent: String,
-    val authErrInvalidEmail: String,
-    val authErrWeakPassword: String,
-    val authErrWrongCredentials: String,
-    val authErrEmailInUse: String,
-    val authErrNetwork: String,
-    val authErrGeneric: String,
-    val continueAsGuest: String,
-    val signOut: String,
-    val displayNameLabel: String,
-    val saveIdentity: String,
-    val avatarsTitle: String,
-    val avatarUnlocked: String,
-    val avatarNames: Map<String, String>,
-    val avatarUnlockHints: Map<String, String>,
-    val accountSuspendedNotice: String,
-    val onlineHubTitle: String,
-    val leaderboardTab: String,
-    val clansTab: String,
-    val friendsTab: String,
-    val eventsTab: String,
-    val youTag: String,
-    val vipTag: String,
-    val devTag: String,
-    val createClanTitle: String,
-    val clanNameHint: String,
-    val clanDescHint: String,
-    val createClanButton: String,
-    val joinClanButton: String,
-    val leaveClanButton: String,
-    val openChatButton: String,
-    val myClanHeader: String,
-    val discoverClansHeader: String,
-    val membersLabel: (Int) -> String,
-    val pendingRequestsHeader: String,
-    val myFriendsHeader: String,
-    val discoverPlayersHeader: String,
-    val addFriendButton: String,
-    val friendPendingTag: String,
-    val acceptButton: String,
-    val declineButton: String,
-    val chatHint: String,
-    val sendButton: String,
-    val noMessagesYet: String,
-    val noEventsYet: String,
-    val eventDailyLabel: String,
-    val eventWeeklyLabel: String,
-    val eventSeasonalLabel: String,
-    val eventProgressLabel: (Int, Int) -> String,
-    val devConsoleButton: String,
-    val devConsoleTitle: String,
-    val devTabConfig: String,
-    val devTabEvents: String,
-    val devTabAccounts: String,
-    val devGuestLimitLabel: (Int) -> String,
-    val devCoinMultLabel: (Int) -> String,
-    val devAnnouncementArHint: String,
-    val devAnnouncementEnHint: String,
-    val devSeasonArHint: String,
-    val devSeasonEnHint: String,
-    val devMaintenanceLabel: String,
-    val devSaveConfigButton: String,
-    val devSeedEventsButton: String,
-    val devAddEventTitle: String,
-    val devEventTitleArHint: String,
-    val devEventTitleEnHint: String,
-    val devEventDescArHint: String,
-    val devEventDescEnHint: String,
-    val devPublishEventButton: String,
-    val devGiftPlayerButton: String,
-    val devUnlockMaxButton: String,
-    val devSavedSuccess: String,
-    val loadingLabel: String,
-    val liveEventsButton: String,
-    val liveEventsTitle: String,
-    val liveEventsSubtitle: String,
-    val serverSyncLabel: String,
-    val serverSourceGithub: String,
-    val serverSourceLocal: String,
-    val serverSourceCache: String,
-    val serverSyncing: String,
-    val serverOffline: String,
-    val syncNowButton: String,
-    val updateAvailableTitle: String,
-    val newContentArrivedBanner: (Int, Int) -> String,
-    val currentVersionLabel: String,
-    val latestVersionLabel: String,
-    val downloadUpdateButton: String,
-    val otaUpToDateNote: String,
-    val otaStagesLoadedLabel: (Int) -> String,
-    val otaEventsLoadedLabel: (Int) -> String,
-    val devTabGithubOta: String,
-    val devOtaUrlLabel: String,
-    val devSaveAndSyncOta: String,
-    val devAddStageTitle: String,
-    val devAddOtaEventTitle: String,
-    val devDownloadJsonButton: String,
-    val devCopyJsonButton: String,
-    val devCopiedJsonNotice: String,
-    val devOtaGuideText: String,
-    val reduceMotionLabel: String,
-    val reduceMotionHint: String,
-    val playerProfileTitle: String,
-    val profileOverviewTab: String,
-    val profileAvatarsTab: String,
-    val profileFramesTab: String,
-    val profileAchievementsTab: String,
-    val profileFriendsTab: String,
-    val xpProgressLabel: (Int, Int, Int) -> String,
-    val changeAvatarButton: String,
-    val changeFrameButton: String,
-    val previewFrameButton: String,
-    val clearFrameButton: String,
-    val profilePublicPrivacyLabel: String,
-    val profilePublicPrivacyHint: String,
-    val shareProfileSummaryButton: String,
-    val frameStatusLocked: String,
-    val frameStatusCollecting: String,
-    val frameStatusReady: String,
-    val frameStatusOwned: String,
-    val shardsProgressLabel: (Int, Int) -> String,
-    val unlockFrameButton: String,
-    val nonBuyableFrameBadge: String,
-    val shardSourcesTitle: String,
-    val blockUserButton: String,
-    val unblockUserButton: String,
-    val blockedUsersLabel: String,
-    val inspectProfileTitle: String,
-    val leaderboardGlobalTab: String,
-    val leaderboardWeeklyTab: String,
-    val leaderboardMonthlyTab: String,
-    val leaderboardSeasonalTab: String,
-    val offlineNoticeHonest: String,
-    val localScopeBadge: String,
-    val cloudScopeBadge: String,
-    val devConsoleOpenStudioButton: String,
-    val editorPlaytestBanner: String,
+interface GameStrings {
+    val gameTitle: String
+    val gameSubtitle: String
+    val play: String
+    val settings: String
+    val levelMapTitle: String
+    val nightmareModeTitle: String
+    val nightmareModeSubtitle: String
+    val nightmareDangerLabel: String
+    val nightmareTimerLabel: String
+    val skipNightmare: String
+    val kingSavedTitle: String
+    val kingDoomedTitle: String
+    val levelPrefix: (Int) -> String
+    val chapterNames: List<String>
+    val moves: String
+    val goals: String
+    val score: String
+    val bestScoreLabel: String
+    val targetScore: String
+    val pause: String
+    val resume: String
+    val restart: String
+    val replay: String
+    val mainMenu: String
+    val nextLevel: String
+    val retry: String
+    val close: String
+    val confirm: String
+    val cancel: String
+    val claim: String
+    val claimed: String
+    val buy: String
+    val equip: String
+    val unequip: String
+    val equipped: String
+    val restore: String
+    val maxLevelLabel: String
+    val locked: String
+    val levelComplete: String
+    val levelFailed: String
+    val outOfMovesMessage: String
+    val dangerOverwhelmedMessage: String
+    val timerExpiredMessage: String
+    val rewardsEarned: String
+    val coinsLabel: String
+    val ownedLabel: (Int) -> String
+    val lockedLevelNote: (Int) -> String
+    val confirmExitTitle: String
+    val confirmExitBody: String
+    val confirmRestartBody: String
+    val reshufflingNotice: String
+    val targetingPrompt: (String) -> String
+    val cancelTargeting: String
+    val comboCallout: (Int) -> String
+    val comboTierCallout: (Int) -> String?
+    val feverCallout: String
+    val comboMeterLabel: String
+    val specialCreatedCallout: (String) -> String
+    val shopTitle: String
+    val dailyTitle: String
+    val questsTitle: String
+    val questsTab: String
+    val achievementsTab: String
+    val relicHallTitle: String
+    val relicLoadoutHint: String
+    val dayPrefix: (Int) -> String
+    val dailyReadyBadge: String
+    val dailyAlreadyClaimed: String
+    val bundleName: String
+    val bundleDesc: String
+    val megaBundleName: String
+    val megaBundleDesc: String
+    val milestoneVaultTitle: String
+    val milestoneVaultSubtitle: String
+    val milestoneChestLabel: (Int) -> String
+    val milestoneUnlockNote: (Int) -> String
+    val magicSurgeBadge: (Int) -> String
+    val treasureRushBadge: String
+    val bossStageBadge: String
+    val obstacleIce: String
+    val obstacleCrate: String
+    val obstacleLock: String
+    val obstacleStone: String
+    val obstacleSeal: String
+    val obstacleMonster: String
+    val obstacleFire: String
+    val obstacleWater: String
+    val obstacleChest: String
+    val shapeName: (BoardShapeKind) -> String
+    val gravityName: (GravityDirection) -> String
+    val settingsTitle: String
+    val masterVolume: String
+    val musicVolume: String
+    val sfxVolume: String
+    val musicToggle: String
+    val sfxToggle: String
+    val vibrationToggle: String
+    val languageLabel: String
+    val arabicOption: String
+    val englishOption: String
+    val graphicsQualityLabel: String
+    val qualityLow: String
+    val qualityMedium: String
+    val qualityHigh: String
+    val resetSettings: String
+    val backButton: String
+    val powerHammer: String
+    val powerBomb: String
+    val powerLightning: String
+    val powerSeal: String
+    val relicNames: Map<String, String>
+    val relicBuffText: (RelicBuffType, Int) -> String
+    val questTitles: Map<String, String>
+    val achievementTitles: Map<String, String>
+    val nightmareTitle: (NightmareScenario) -> String
+    val nightmareDesc: (NightmareScenario) -> String
+    val levelName: (Int) -> String
+    val guestModeBadge: String
+    val signedInBadge: String
+    val guestTrialBanner: (Int) -> String
+    val accountTitle: String
+    val accountBody: String
+    val signInButton: String
+    val createAccountButton: String
+    val switchToCreateAccount: String
+    val switchToSignIn: String
+    val forgotPassword: String
+    val emailLabel: String
+    val passwordLabel: String
+    val passwordResetSent: String
+    val authErrInvalidEmail: String
+    val authErrWeakPassword: String
+    val authErrWrongCredentials: String
+    val authErrEmailInUse: String
+    val authErrNetwork: String
+    val authErrGeneric: String
+    val continueAsGuest: String
+    val signOut: String
+    val displayNameLabel: String
+    val saveIdentity: String
+    val avatarsTitle: String
+    val avatarUnlocked: String
+    val avatarNames: Map<String, String>
+    val avatarUnlockHints: Map<String, String>
+    val accountSuspendedNotice: String
+    val onlineHubTitle: String
+    val leaderboardTab: String
+    val clansTab: String
+    val friendsTab: String
+    val eventsTab: String
+    val youTag: String
+    val vipTag: String
+    val devTag: String
+    val createClanTitle: String
+    val clanNameHint: String
+    val clanDescHint: String
+    val createClanButton: String
+    val joinClanButton: String
+    val leaveClanButton: String
+    val openChatButton: String
+    val myClanHeader: String
+    val discoverClansHeader: String
+    val membersLabel: (Int) -> String
+    val pendingRequestsHeader: String
+    val myFriendsHeader: String
+    val discoverPlayersHeader: String
+    val addFriendButton: String
+    val friendPendingTag: String
+    val acceptButton: String
+    val declineButton: String
+    val chatHint: String
+    val sendButton: String
+    val noMessagesYet: String
+    val noEventsYet: String
+    val eventDailyLabel: String
+    val eventWeeklyLabel: String
+    val eventSeasonalLabel: String
+    val eventProgressLabel: (Int, Int) -> String
+    val devConsoleButton: String
+    val devConsoleTitle: String
+    val devTabConfig: String
+    val devTabEvents: String
+    val devTabAccounts: String
+    val devGuestLimitLabel: (Int) -> String
+    val devCoinMultLabel: (Int) -> String
+    val devAnnouncementArHint: String
+    val devAnnouncementEnHint: String
+    val devSeasonArHint: String
+    val devSeasonEnHint: String
+    val devMaintenanceLabel: String
+    val devSaveConfigButton: String
+    val devSeedEventsButton: String
+    val devAddEventTitle: String
+    val devEventTitleArHint: String
+    val devEventTitleEnHint: String
+    val devEventDescArHint: String
+    val devEventDescEnHint: String
+    val devPublishEventButton: String
+    val devGiftPlayerButton: String
+    val devUnlockMaxButton: String
+    val devSavedSuccess: String
+    val loadingLabel: String
+    val liveEventsButton: String
+    val liveEventsTitle: String
+    val liveEventsSubtitle: String
+    val serverSyncLabel: String
+    val serverSourceGithub: String
+    val serverSourceLocal: String
+    val serverSourceCache: String
+    val serverSyncing: String
+    val serverOffline: String
+    val syncNowButton: String
+    val updateAvailableTitle: String
+    val newContentArrivedBanner: (Int, Int) -> String
+    val currentVersionLabel: String
+    val latestVersionLabel: String
+    val downloadUpdateButton: String
+    val otaUpToDateNote: String
+    val otaStagesLoadedLabel: (Int) -> String
+    val otaEventsLoadedLabel: (Int) -> String
+    val devTabGithubOta: String
+    val devOtaUrlLabel: String
+    val devSaveAndSyncOta: String
+    val devAddStageTitle: String
+    val devAddOtaEventTitle: String
+    val devDownloadJsonButton: String
+    val devCopyJsonButton: String
+    val devCopiedJsonNotice: String
+    val devOtaGuideText: String
+    val reduceMotionLabel: String
+    val reduceMotionHint: String
+    val playerProfileTitle: String
+    val profileOverviewTab: String
+    val profileAvatarsTab: String
+    val profileFramesTab: String
+    val profileAchievementsTab: String
+    val profileFriendsTab: String
+    val xpProgressLabel: (Int, Int, Int) -> String
+    val changeAvatarButton: String
+    val changeFrameButton: String
+    val previewFrameButton: String
+    val clearFrameButton: String
+    val profilePublicPrivacyLabel: String
+    val profilePublicPrivacyHint: String
+    val shareProfileSummaryButton: String
+    val frameStatusLocked: String
+    val frameStatusCollecting: String
+    val frameStatusReady: String
+    val frameStatusOwned: String
+    val shardsProgressLabel: (Int, Int) -> String
+    val unlockFrameButton: String
+    val nonBuyableFrameBadge: String
+    val shardSourcesTitle: String
+    val blockUserButton: String
+    val unblockUserButton: String
+    val blockedUsersLabel: String
+    val inspectProfileTitle: String
+    val leaderboardGlobalTab: String
+    val leaderboardWeeklyTab: String
+    val leaderboardMonthlyTab: String
+    val leaderboardSeasonalTab: String
+    val offlineNoticeHonest: String
+    val localScopeBadge: String
+    val cloudScopeBadge: String
+    val devConsoleOpenStudioButton: String
+    val editorPlaytestBanner: String
     val editorReturnButton: String
-) {
+
     fun obstacleGoalLabel(kind: ObstacleGoalKind): String = when (kind) {
         ObstacleGoalKind.ICE -> obstacleIce
         ObstacleGoalKind.CRATE -> obstacleCrate
@@ -369,67 +369,67 @@ object StringsProvider {
         return "$noun — $ch"
     }
 
-    val Arabic = GameStrings(
-        gameTitle = "آثار المملكة",
-        gameSubtitle = "النسخة الفائقة المتكاملة",
-        play = "العب الآن",
-        settings = "الإعدادات",
-        levelMapTitle = "خريطة المملكة",
-        nightmareModeTitle = "كابوس الملك",
-        nightmareModeSubtitle = "أنقذ الملك قبل فوات الأوان",
-        nightmareDangerLabel = "خطر الكابوس",
-        nightmareTimerLabel = "الوقت",
-        skipNightmare = "تخطي التحدي",
-        kingSavedTitle = "تم إنقاذ الملك!",
-        kingDoomedTitle = "فشل الإنقاذ!",
-        levelPrefix = { n -> "المرحلة $n" },
-        chapterNames = listOf(
+    val Arabic: GameStrings = object : GameStrings {
+        override val gameTitle = "آثار المملكة"
+        override val gameSubtitle = "النسخة الفائقة المتكاملة"
+        override val play = "العب الآن"
+        override val settings = "الإعدادات"
+        override val levelMapTitle = "خريطة المملكة"
+        override val nightmareModeTitle = "كابوس الملك"
+        override val nightmareModeSubtitle = "أنقذ الملك قبل فوات الأوان"
+        override val nightmareDangerLabel = "خطر الكابوس"
+        override val nightmareTimerLabel = "الوقت"
+        override val skipNightmare = "تخطي التحدي"
+        override val kingSavedTitle = "تم إنقاذ الملك!"
+        override val kingDoomedTitle = "فشل الإنقاذ!"
+        override val levelPrefix: (Int) -> String = { n -> "المرحلة $n" }
+        override val chapterNames = listOf(
             "الفصل ١: ساحة القلعة", "الفصل ٢: أبراج السحر", "الفصل ٣: عرش الآثار",
             "الفصل ٤: وادي الفجر البلوري", "الفصل ٥: قاعات العاصفة", "الفصل ٦: معبد اللهب الأبدي",
             "الفصل ٧: الهاوية المتجمدة", "الفصل ٨: أبراج المجرة", "الفصل ٩: خزانة الياقوت",
             "الفصل ١٠: القلعة السماوية"
-        ),
-        moves = "الحركات",
-        goals = "الأهداف",
-        score = "النقاط",
-        bestScoreLabel = "أفضل نتيجة",
-        targetScore = "نقاط الهدف",
-        pause = "إيقاف مؤقت",
-        resume = "استئناف",
-        restart = "إعادة المرحلة",
-        replay = "إعادة اللعب",
-        mainMenu = "القائمة الرئيسية",
-        nextLevel = "المرحلة التالية",
-        retry = "إعادة المحاولة",
-        close = "إغلاق",
-        confirm = "تأكيد",
-        cancel = "إلغاء",
-        claim = "استلام",
-        claimed = "تم الاستلام",
-        buy = "شراء",
-        equip = "تجهيز",
-        unequip = "إلغاء التجهيز",
-        equipped = "مجهز",
-        restore = "ترقية",
-        maxLevelLabel = "أقصى مستوى",
-        locked = "مقفل",
-        levelComplete = "اكتملت المرحلة!",
-        levelFailed = "انتهت المحاولة!",
-        outOfMovesMessage = "نفدت الحركات قبل إكمال جميع الأهداف الملكية.",
-        dangerOverwhelmedMessage = "بلغ الخطر ذروته قبل إتمام إنقاذ الملك!",
-        timerExpiredMessage = "انتهى الوقت المحدد قبل إنقاذ الملك!",
-        rewardsEarned = "المكافآت المكتسبة",
-        coinsLabel = "عملة",
-        ownedLabel = { c -> "المملوك: $c" },
-        lockedLevelNote = { prev -> "أكمل المرحلة $prev أولاً لفتح هذه المرحلة" },
-        confirmExitTitle = "مغادرة المرحلة؟",
-        confirmExitBody = "سيتم فقدان التقدم غير المحفوظ في هذه المرحلة.",
-        confirmRestartBody = "هل تريد إعادة تشغيل المرحلة من البداية؟",
-        reshufflingNotice = "لا توجد حركات متاحة — إعادة خلط اللوحة!",
-        targetingPrompt = { name -> "اختر خانة لتفعيل: $name" },
-        cancelTargeting = "إلغاء",
-        comboCallout = { count -> "تتابع ملكي ×$count!" },
-        comboTierCallout = { wave ->
+        )
+        override val moves = "الحركات"
+        override val goals = "الأهداف"
+        override val score = "النقاط"
+        override val bestScoreLabel = "أفضل نتيجة"
+        override val targetScore = "نقاط الهدف"
+        override val pause = "إيقاف مؤقت"
+        override val resume = "استئناف"
+        override val restart = "إعادة المرحلة"
+        override val replay = "إعادة اللعب"
+        override val mainMenu = "القائمة الرئيسية"
+        override val nextLevel = "المرحلة التالية"
+        override val retry = "إعادة المحاولة"
+        override val close = "إغلاق"
+        override val confirm = "تأكيد"
+        override val cancel = "إلغاء"
+        override val claim = "استلام"
+        override val claimed = "تم الاستلام"
+        override val buy = "شراء"
+        override val equip = "تجهيز"
+        override val unequip = "إلغاء التجهيز"
+        override val equipped = "مجهز"
+        override val restore = "ترقية"
+        override val maxLevelLabel = "أقصى مستوى"
+        override val locked = "مقفل"
+        override val levelComplete = "اكتملت المرحلة!"
+        override val levelFailed = "انتهت المحاولة!"
+        override val outOfMovesMessage = "نفدت الحركات قبل إكمال جميع الأهداف الملكية."
+        override val dangerOverwhelmedMessage = "بلغ الخطر ذروته قبل إتمام إنقاذ الملك!"
+        override val timerExpiredMessage = "انتهى الوقت المحدد قبل إنقاذ الملك!"
+        override val rewardsEarned = "المكافآت المكتسبة"
+        override val coinsLabel = "عملة"
+        override val ownedLabel: (Int) -> String = { c -> "المملوك: $c" }
+        override val lockedLevelNote: (Int) -> String = { prev -> "أكمل المرحلة $prev أولاً لفتح هذه المرحلة" }
+        override val confirmExitTitle = "مغادرة المرحلة؟"
+        override val confirmExitBody = "سيتم فقدان التقدم غير المحفوظ في هذه المرحلة."
+        override val confirmRestartBody = "هل تريد إعادة تشغيل المرحلة من البداية؟"
+        override val reshufflingNotice = "لا توجد حركات متاحة — إعادة خلط اللوحة!"
+        override val targetingPrompt: (String) -> String = { name -> "اختر خانة لتفعيل: $name" }
+        override val cancelTargeting = "إلغاء"
+        override val comboCallout: (Int) -> String = { count -> "تتابع ملكي ×$count!" }
+        override val comboTierCallout: (Int) -> String? = { wave ->
             when {
                 wave == 2 -> "ممتاز! تتابع ×2"
                 wave == 3 -> "رائع! تتابع ×3"
@@ -438,41 +438,41 @@ object StringsProvider {
                 wave >= 6 -> "لا يُصدّق! تتابع ×$wave!"
                 else -> null
             }
-        },
-        feverCallout = "حمى التتابع الملكية! ×2 نقاط",
-        comboMeterLabel = "طاقة الكومبو",
-        specialCreatedCallout = { name -> "تم صنع $name!" },
-        shopTitle = "متجر المملكة",
-        dailyTitle = "المكافآت اليومية",
-        questsTitle = "المهام والإنجازات",
-        questsTab = "المهام",
-        achievementsTab = "الإنجازات",
-        relicHallTitle = "قاعة الآثار الملكية",
-        relicLoadoutHint = "جهّز حتى أثرين لمنح قدرات دائمة داخل المراحل",
-        dayPrefix = { d -> "اليوم $d" },
-        dailyReadyBadge = "مكافأة جاهزة!",
-        dailyAlreadyClaimed = "تم استلام مكافأة اليوم — عد غداً!",
-        bundleName = "صندوق الترسانة الملكي",
-        bundleDesc = "+١ من كل أداة مساعدة",
-        megaBundleName = "حزمة الإمبراطور الماسية",
-        megaBundleDesc = "+٣ من كل أداة مساعدة خارقة",
-        milestoneVaultTitle = "خزائن الكنوز الملكية",
-        milestoneVaultSubtitle = "افتح صناديق الجوائز الثمينة كل عدة مراحل حتى ٢٠٠",
-        milestoneChestLabel = { lv -> "كنز المرحلة $lv" },
-        milestoneUnlockNote = { lv -> "أكمل المرحلة $lv لفتح الخزنة" },
-        magicSurgeBadge = { count -> "اندفاع سحري +$count" },
-        treasureRushBadge = "سباق الكنوز",
-        bossStageBadge = "قلعة الزعيم",
-        obstacleIce = "الجليد",
-        obstacleCrate = "الصناديق",
-        obstacleLock = "الأقفال",
-        obstacleStone = "الصخور",
-        obstacleSeal = "الأختام",
-        obstacleMonster = "الوحوش",
-        obstacleFire = "النيران",
-        obstacleWater = "المياه",
-        obstacleChest = "الكنوز",
-        shapeName = { shape ->
+        }
+        override val feverCallout = "حمى التتابع الملكية! ×2 نقاط"
+        override val comboMeterLabel = "طاقة الكومبو"
+        override val specialCreatedCallout: (String) -> String = { name -> "تم صنع $name!" }
+        override val shopTitle = "متجر المملكة"
+        override val dailyTitle = "المكافآت اليومية"
+        override val questsTitle = "المهام والإنجازات"
+        override val questsTab = "المهام"
+        override val achievementsTab = "الإنجازات"
+        override val relicHallTitle = "قاعة الآثار الملكية"
+        override val relicLoadoutHint = "جهّز حتى أثرين لمنح قدرات دائمة داخل المراحل"
+        override val dayPrefix: (Int) -> String = { d -> "اليوم $d" }
+        override val dailyReadyBadge = "مكافأة جاهزة!"
+        override val dailyAlreadyClaimed = "تم استلام مكافأة اليوم — عد غداً!"
+        override val bundleName = "صندوق الترسانة الملكي"
+        override val bundleDesc = "+١ من كل أداة مساعدة"
+        override val megaBundleName = "حزمة الإمبراطور الماسية"
+        override val megaBundleDesc = "+٣ من كل أداة مساعدة خارقة"
+        override val milestoneVaultTitle = "خزائن الكنوز الملكية"
+        override val milestoneVaultSubtitle = "افتح صناديق الجوائز الثمينة كل عدة مراحل حتى ٢٠٠"
+        override val milestoneChestLabel: (Int) -> String = { lv -> "كنز المرحلة $lv" }
+        override val milestoneUnlockNote: (Int) -> String = { lv -> "أكمل المرحلة $lv لفتح الخزنة" }
+        override val magicSurgeBadge: (Int) -> String = { count -> "اندفاع سحري +$count" }
+        override val treasureRushBadge = "سباق الكنوز"
+        override val bossStageBadge = "قلعة الزعيم"
+        override val obstacleIce = "الجليد"
+        override val obstacleCrate = "الصناديق"
+        override val obstacleLock = "الأقفال"
+        override val obstacleStone = "الصخور"
+        override val obstacleSeal = "الأختام"
+        override val obstacleMonster = "الوحوش"
+        override val obstacleFire = "النيران"
+        override val obstacleWater = "المياه"
+        override val obstacleChest = "الكنوز"
+        override val shapeName: (BoardShapeKind) -> String = { shape ->
             when (shape) {
                 BoardShapeKind.RECTANGLE -> "لوحة مستطيلة"
                 BoardShapeKind.VERTICAL -> "لوحة عمودية"
@@ -488,36 +488,36 @@ object StringsProvider {
                 BoardShapeKind.OCTAGON_BASTION -> "حصن المثمّن"
                 BoardShapeKind.IRREGULAR -> "مخطط ملكي خاص"
             }
-        },
-        gravityName = { g ->
+        }
+        override val gravityName: (GravityDirection) -> String = { g ->
             when (g) {
                 GravityDirection.DOWN -> "جاذبية للأسفل"
                 GravityDirection.UP -> "جاذبية للأعلى"
                 GravityDirection.LEFT -> "جاذبية لليسار"
                 GravityDirection.RIGHT -> "جاذبية لليمين"
             }
-        },
-        settingsTitle = "الإعدادات",
-        masterVolume = "مستوى الصوت العام",
-        musicVolume = "مستوى الموسيقى",
-        sfxVolume = "مستوى المؤثرات",
-        musicToggle = "الموسيقى",
-        sfxToggle = "المؤثرات الصوتية",
-        vibrationToggle = "الاهتزاز",
-        languageLabel = "اللغة",
-        arabicOption = "العربية",
-        englishOption = "English",
-        graphicsQualityLabel = "جودة الرسوميات",
-        qualityLow = "منخفضة",
-        qualityMedium = "متوسطة",
-        qualityHigh = "عالية",
-        resetSettings = "إعادة ضبط الإعدادات",
-        backButton = "رجوع",
-        powerHammer = "المطرقة الملكية",
-        powerBomb = "قنبلة التاج",
-        powerLightning = "صاروخ البرق",
-        powerSeal = "الجرم القزحي",
-        relicNames = mapOf(
+        }
+        override val settingsTitle = "الإعدادات"
+        override val masterVolume = "مستوى الصوت العام"
+        override val musicVolume = "مستوى الموسيقى"
+        override val sfxVolume = "مستوى المؤثرات"
+        override val musicToggle = "الموسيقى"
+        override val sfxToggle = "المؤثرات الصوتية"
+        override val vibrationToggle = "الاهتزاز"
+        override val languageLabel = "اللغة"
+        override val arabicOption = "العربية"
+        override val englishOption = "English"
+        override val graphicsQualityLabel = "جودة الرسوميات"
+        override val qualityLow = "منخفضة"
+        override val qualityMedium = "متوسطة"
+        override val qualityHigh = "عالية"
+        override val resetSettings = "إعادة ضبط الإعدادات"
+        override val backButton = "رجوع"
+        override val powerHammer = "المطرقة الملكية"
+        override val powerBomb = "قنبلة التاج"
+        override val powerLightning = "صاروخ البرق"
+        override val powerSeal = "الجرم القزحي"
+        override val relicNames = mapOf(
             "relic_crown_regent" to "تاج الوصي الأول",
             "relic_frost_chalice" to "كأس الجليد الأزلي",
             "relic_golden_compass" to "بوصلة الخزانة",
@@ -530,16 +530,16 @@ object StringsProvider {
             "relic_sapphire_aegis" to "درع الزفير الأبدي",
             "relic_galaxy_crown" to "تاج المجرة السماوي",
             "relic_emperor_seal" to "ختم الإمبراطور الأعظم"
-        ),
-        relicBuffText = { type, v ->
+        )
+        override val relicBuffText: (RelicBuffType, Int) -> String = { type, v ->
             when (type) {
                 RelicBuffType.EXTRA_MOVES -> "+$v حركات إضافية في كل مرحلة"
                 RelicBuffType.SCORE_BOOST_PERCENT -> "+$v% نقاط إضافية للمطابقات"
                 RelicBuffType.COIN_BOOST_PERCENT -> "+$v% عملات إضافية عند الفوز"
                 RelicBuffType.STARTING_SPECIAL -> "يبدأ المرحلة بـ $v قطعة خاصة"
             }
-        },
-        questTitles = mapOf(
+        }
+        override val questTitles = mapOf(
             "q_match_80" to "طابق ٨٠ قطعة ملكية",
             "q_special_10" to "اصنع ١٠ قطع خاصة",
             "q_obs_20" to "حطّم ٢٠ عائقاً",
@@ -549,8 +549,8 @@ object StringsProvider {
             "q_win_15" to "انتصر في ١٥ مرحلة",
             "q_special_40" to "اصنع ٤٠ قطعة خاصة خارقة",
             "q_match_800" to "طابق ٨٠٠ جوهرة ملكية"
-        ),
-        achievementTitles = mapOf(
+        )
+        override val achievementTitles = mapOf(
             "ach_stars_15" to "جامع النجوم (١٥ نجمة)",
             "ach_stars_45" to "حارس النجوم (٤٥ نجمة)",
             "ach_stars_150" to "أمير الكوكبة (١٥٠ نجمة)",
@@ -565,8 +565,8 @@ object StringsProvider {
             "ach_lvl_200" to "إمبراطور المراحل ٢٠٠",
             "ach_nightmare_4" to "منقذ الملك (٤ كوابيس)",
             "ach_nightmare_12" to "قاهر جميع أنواع الكوابيس"
-        ),
-        nightmareTitle = { s ->
+        )
+        override val nightmareTitle: (NightmareScenario) -> String = { s ->
             when (s) {
                 NightmareScenario.BURNING_CASTLE -> "القلعة المحترقة"
                 NightmareScenario.DRAGON_ATTACK -> "هجوم التنين"
@@ -577,8 +577,8 @@ object StringsProvider {
                 NightmareScenario.FROZEN_PRISON -> "السجن الجليدي"
                 NightmareScenario.FALLING_STONES -> "سقوط الصخور"
             }
-        },
-        nightmareDesc = { s ->
+        }
+        override val nightmareDesc: (NightmareScenario) -> String = { s ->
             when (s) {
                 NightmareScenario.BURNING_CASTLE -> "أطفئ النيران وأنقذ القلعة قبل أن تحاصر الملك!"
                 NightmareScenario.DRAGON_ATTACK -> "اهزم وحوش التنين واجمع الدروع لحماية الملك!"
@@ -589,34 +589,34 @@ object StringsProvider {
                 NightmareScenario.FROZEN_PRISON -> "حطم الجليد والأقفال لتحرير الملك المتجمد!"
                 NightmareScenario.FALLING_STONES -> "فجّر الصخور المتساقطة قبل أن تسحق الملك!"
             }
-        },
-        levelName = ::getArabicLevelName,
-        guestModeBadge = "وضع الضيف",
-        signedInBadge = "مسجّل الدخول",
-        guestTrialBanner = { maxLv -> "وضع الضيف: متاح حتى المرحلة $maxLv — سجّل بالبريد للحفظ واللعب أونلاين" },
-        accountTitle = "حسابك الملكي",
-        accountBody = "اكتملت فترة تجربة الضيف أو فتحت ميزة أونلاين! سجّل الدخول ببريدك الإلكتروني لحفظ تقدمك ومنافسة اللاعبين.",
-        signInButton = "تسجيل الدخول",
-        createAccountButton = "إنشاء حساب",
-        switchToCreateAccount = "ليس لديك حساب؟ أنشئ حساباً",
-        switchToSignIn = "لديك حساب؟ سجّل الدخول",
-        forgotPassword = "نسيت كلمة المرور؟",
-        emailLabel = "البريد الإلكتروني",
-        passwordLabel = "كلمة المرور (6 أحرف على الأقل)",
-        passwordResetSent = "أرسلنا رابط استعادة كلمة المرور إلى بريدك.",
-        authErrInvalidEmail = "صيغة البريد الإلكتروني غير صحيحة.",
-        authErrWeakPassword = "كلمة المرور ضعيفة: استخدم 6 أحرف على الأقل.",
-        authErrWrongCredentials = "البريد أو كلمة المرور غير صحيحة.",
-        authErrEmailInUse = "هذا البريد مسجّل مسبقاً؛ سجّل الدخول بدلاً من إنشاء حساب.",
-        authErrNetwork = "لا يوجد اتصال بالإنترنت.",
-        authErrGeneric = "تعذّر تسجيل الدخول. حاول مرة أخرى.",
-        continueAsGuest = "متابعة كضيف",
-        signOut = "تسجيل الخروج",
-        displayNameLabel = "الاسم الملكي",
-        saveIdentity = "حفظ الهوية",
-        avatarsTitle = "صور البروفايل الملكية",
-        avatarUnlocked = "مفتوحة",
-        avatarNames = mapOf(
+        }
+        override val levelName: (Int) -> String = ::getArabicLevelName
+        override val guestModeBadge = "وضع الضيف"
+        override val signedInBadge = "مسجّل الدخول"
+        override val guestTrialBanner: (Int) -> String = { maxLv -> "وضع الضيف: متاح حتى المرحلة $maxLv — سجّل بالبريد للحفظ واللعب أونلاين" }
+        override val accountTitle = "حسابك الملكي"
+        override val accountBody = "اكتملت فترة تجربة الضيف أو فتحت ميزة أونلاين! سجّل الدخول ببريدك الإلكتروني لحفظ تقدمك ومنافسة اللاعبين."
+        override val signInButton = "تسجيل الدخول"
+        override val createAccountButton = "إنشاء حساب"
+        override val switchToCreateAccount = "ليس لديك حساب؟ أنشئ حساباً"
+        override val switchToSignIn = "لديك حساب؟ سجّل الدخول"
+        override val forgotPassword = "نسيت كلمة المرور؟"
+        override val emailLabel = "البريد الإلكتروني"
+        override val passwordLabel = "كلمة المرور (6 أحرف على الأقل)"
+        override val passwordResetSent = "أرسلنا رابط استعادة كلمة المرور إلى بريدك."
+        override val authErrInvalidEmail = "صيغة البريد الإلكتروني غير صحيحة."
+        override val authErrWeakPassword = "كلمة المرور ضعيفة: استخدم 6 أحرف على الأقل."
+        override val authErrWrongCredentials = "البريد أو كلمة المرور غير صحيحة."
+        override val authErrEmailInUse = "هذا البريد مسجّل مسبقاً؛ سجّل الدخول بدلاً من إنشاء حساب."
+        override val authErrNetwork = "لا يوجد اتصال بالإنترنت."
+        override val authErrGeneric = "تعذّر تسجيل الدخول. حاول مرة أخرى."
+        override val continueAsGuest = "متابعة كضيف"
+        override val signOut = "تسجيل الخروج"
+        override val displayNameLabel = "الاسم الملكي"
+        override val saveIdentity = "حفظ الهوية"
+        override val avatarsTitle = "صور البروفايل الملكية"
+        override val avatarUnlocked = "مفتوحة"
+        override val avatarNames = mapOf(
             "avatar_prince" to "الملك المتوّج",
             "avatar_queen" to "ملكة الزمرد",
             "avatar_knight" to "فارس الحصن",
@@ -627,8 +627,8 @@ object StringsProvider {
             "avatar_adventurer" to "بطلة المغامرة",
             "avatar_wolf" to "ذئب الصقيع الحارس",
             "avatar_shadow" to "بطل الظلال الغامض"
-        ),
-        avatarUnlockHints = mapOf(
+        )
+        override val avatarUnlockHints = mapOf(
             "avatar_prince" to "متاحة منذ البداية",
             "avatar_queen" to "تُفتح بعد تجاوز ١ كابوس",
             "avatar_knight" to "تُفتح بعد المرحلة ٥",
@@ -639,193 +639,193 @@ object StringsProvider {
             "avatar_adventurer" to "تُفتح عند جمع ٤٥ نجمة",
             "avatar_wolf" to "تُفتح بعد تجاوز ٥ كوابيس",
             "avatar_shadow" to "تُفتح عند الوصول للمرحلة ٣٠"
-        ),
-        accountSuspendedNotice = "تم تعليق هذا الحساب مؤقتاً من لوحة المطور.",
-        onlineHubTitle = "المملكة أونلاين",
-        leaderboardTab = "التصنيف",
-        clansTab = "المجموعات",
-        friendsTab = "الأصدقاء",
-        eventsTab = "الأحداث",
-        youTag = "أنت",
-        vipTag = "VIP",
-        devTag = "المطور",
-        createClanTitle = "تأسيس مجموعة ملكية",
-        clanNameHint = "اسم المجموعة",
-        clanDescHint = "وصف المجموعة",
-        createClanButton = "إنشاء المجموعة",
-        joinClanButton = "انضمام",
-        leaveClanButton = "مغادرة",
-        openChatButton = "المراسلة",
-        myClanHeader = "مجموعتي",
-        discoverClansHeader = "استكشاف المجموعات",
-        membersLabel = { c -> "$c أعضاء" },
-        pendingRequestsHeader = "طلبات الصداقة الواردة",
-        myFriendsHeader = "أصدقائي",
-        discoverPlayersHeader = "لاعبون مقترحون",
-        addFriendButton = "إضافة صديق",
-        friendPendingTag = "معلّق",
-        acceptButton = "قبول",
-        declineButton = "رفض",
-        chatHint = "اكتب رسالة ملكية...",
-        sendButton = "إرسال",
-        noMessagesYet = "لا توجد رسائل بعد — ابدأ المحادثة!",
-        noEventsYet = "لا توجد أحداث نشطة حالياً — ترقّب التحديث القادم!",
-        eventDailyLabel = "حدث يومي",
-        eventWeeklyLabel = "حدث أسبوعي",
-        eventSeasonalLabel = "حدث موسمي",
-        eventProgressLabel = { cur, tgt -> "التقدم: $cur / $tgt" },
-        devConsoleButton = "لوحة تحكم المطور",
-        devConsoleTitle = "لوحة تحكم المطور",
-        devTabConfig = "إعدادات اللعبة",
-        devTabEvents = "الأحداث الحية",
-        devTabAccounts = "حسابات اللاعبين",
-        devGuestLimitLabel = { n -> "حد مراحل الضيف قبل التسجيل: $n" },
-        devCoinMultLabel = { m -> "مضاعف العملات العالمي: ×$m" },
-        devAnnouncementArHint = "إعلان ملكي (عربي)",
-        devAnnouncementEnHint = "إعلان ملكي (إنجليزي)",
-        devSeasonArHint = "عنوان الموسم (عربي)",
-        devSeasonEnHint = "عنوان الموسم (إنجليزي)",
-        devMaintenanceLabel = "وضع الصيانة / تنبيه الخادم",
-        devSaveConfigButton = "حفظ الإعدادات السحابية",
-        devSeedEventsButton = "نشر أحداث يومية وأسبوعية وموسمية جاهزة",
-        devAddEventTitle = "إضافة حدث جديد",
-        devEventTitleArHint = "عنوان الحدث (عربي)",
-        devEventTitleEnHint = "عنوان الحدث (إنجليزي)",
-        devEventDescArHint = "وصف الحدث (عربي)",
-        devEventDescEnHint = "وصف الحدث (إنجليزي)",
-        devPublishEventButton = "نشر الحدث الآن",
-        devGiftPlayerButton = "+٥٠٠ عملة و ترقية",
-        devUnlockMaxButton = "فتح ٢٠٠ مرحلة",
-        devSavedSuccess = "تم الحفظ في السحابة بنجاح!",
-        loadingLabel = "جاري التحميل...",
-        liveEventsButton = "الأحداث الحية",
-        liveEventsTitle = "أحداث المملكة المباشرة",
-        liveEventsSubtitle = "تُحدَّث الأحداث والجوائز تلقائياً من خادم GitHub عند توفر الإنترنت",
-        serverSyncLabel = "خادم GitHub",
-        serverSourceGithub = "متصل بـ GitHub المباشر",
-        serverSourceLocal = "الحزمة المحلية المباشرة",
-        serverSourceCache = "محفوظ للاستخدام دون إنترنت",
-        serverSyncing = "جاري التحقق من التحديثات...",
-        serverOffline = "وضع عدم الاتصال (محفوظ محلياً)",
-        syncNowButton = "مزامنة الآن",
-        updateAvailableTitle = "تحديث الخادم المباشر",
-        newContentArrivedBanner = { rev, count -> "وصل تحديث مباشر من السيرفر (نسخة #$rev) • $count مرحلة سحابية متاحة!" },
-        currentVersionLabel = "الإصدار المثبت",
-        latestVersionLabel = "أحدث إصدار بالخادم",
-        downloadUpdateButton = "تنزيل التحديث الجديد",
-        otaUpToDateNote = "تطبيقك محدّث ومرتبط تلقائياً بمراحل وأحداث السيرفر",
-        otaStagesLoadedLabel = { c -> "مراحل من الخادم: $c" },
-        otaEventsLoadedLabel = { c -> "أحداث نشطة من الخادم: $c" },
-        devTabGithubOta = "سيرفر GitHub",
-        devOtaUrlLabel = "رابط ملف التحديثات (GitHub Raw JSON)",
-        devSaveAndSyncOta = "حفظ الرابط ومزامنة السيرفر",
-        devAddStageTitle = "إضافة مرحلة جديدة إلى ملف السيرفر",
-        devAddOtaEventTitle = "إضافة حدث مباشر إلى ملف السيرفر",
-        devDownloadJsonButton = "حفظ live-content.json",
-        devCopyJsonButton = "نسخ JSON للنشر في GitHub",
-        devCopiedJsonNotice = "تم نسخ ملف live-content.json! ارفعه إلى مجلد public في مستودع GitHub ليصل تلقائياً لجميع اللاعبين.",
-        devOtaGuideText = "ارفع ملف live-content.json إلى مسار public/live-content.json في مستودع GitHub (أو عدّل الرابط أعلاه). كل تعديل على GitHub سيصل تلقائياً للاعبين عند اتصالهم بالإنترنت دون تحديث المتجر.",
-        reduceMotionLabel = "تقليل حركة الإطارات والمؤثرات",
-        reduceMotionHint = "لتوفير البطارية وتقليل التوهج المتحرك",
-        playerProfileTitle = "الملف الشخصي الملكي",
-        profileOverviewTab = "الإحصائيات",
-        profileAvatarsTab = "الصور (١٠)",
-        profileFramesTab = "الإطارات (٥)",
-        profileAchievementsTab = "الإنجازات",
-        profileFriendsTab = "الأصدقاء",
-        xpProgressLabel = { lv, cur, next -> "المستوى $lv • $cur / $next XP" },
-        changeAvatarButton = "تغيير الصورة",
-        changeFrameButton = "تغيير الإطار",
-        previewFrameButton = "معاينة",
-        clearFrameButton = "بدون إطار",
-        profilePublicPrivacyLabel = "إظهار ملفي في التصنيف والبحث العام",
-        profilePublicPrivacyHint = "عند الإيقاف يختفي ملفك من قوائم التصنيف العامة",
-        shareProfileSummaryButton = "نسخ ومشاركة الملخص",
-        frameStatusLocked = "مقفل",
-        frameStatusCollecting = "قيد التجميع",
-        frameStatusReady = "جاهز للفتح!",
-        frameStatusOwned = "مملوك",
-        shardsProgressLabel = { cur, req -> "الشظايا: $cur / $req" },
-        unlockFrameButton = "فتح الإطار الآن",
-        nonBuyableFrameBadge = "مكافأة استحقاق • غير قابل للشراء",
-        shardSourcesTitle = "مصادر شظايا وبطاقات الإطارات",
-        blockUserButton = "حظر",
-        unblockUserButton = "إلغاء الحظر",
-        blockedUsersLabel = "قائمة المحظورين",
-        inspectProfileTitle = "ملف اللاعب",
-        leaderboardGlobalTab = "العالمي",
-        leaderboardWeeklyTab = "الأسبوعي",
-        leaderboardMonthlyTab = "الشهري",
-        leaderboardSeasonalTab = "قواعد الموسم",
-        offlineNoticeHonest = "وضع غير متصل / ضيف: الأصدقاء والتصنيف والمجموعات تتطلب تسجيل الدخول بالبريد واتصال Firebase.",
-        localScopeBadge = "جهاز محلي",
-        cloudScopeBadge = "خادم سحابي",
-        devConsoleOpenStudioButton = "مركز المطور واستوديو المراحل (محلي + سحابي)",
-        editorPlaytestBanner = "وضع اختبار المحرر — لن يؤثر على تقدم الحملة",
-        editorReturnButton = "العودة للمحرر"
-    )
+        )
+        override val accountSuspendedNotice = "تم تعليق هذا الحساب مؤقتاً من لوحة المطور."
+        override val onlineHubTitle = "المملكة أونلاين"
+        override val leaderboardTab = "التصنيف"
+        override val clansTab = "المجموعات"
+        override val friendsTab = "الأصدقاء"
+        override val eventsTab = "الأحداث"
+        override val youTag = "أنت"
+        override val vipTag = "VIP"
+        override val devTag = "المطور"
+        override val createClanTitle = "تأسيس مجموعة ملكية"
+        override val clanNameHint = "اسم المجموعة"
+        override val clanDescHint = "وصف المجموعة"
+        override val createClanButton = "إنشاء المجموعة"
+        override val joinClanButton = "انضمام"
+        override val leaveClanButton = "مغادرة"
+        override val openChatButton = "المراسلة"
+        override val myClanHeader = "مجموعتي"
+        override val discoverClansHeader = "استكشاف المجموعات"
+        override val membersLabel: (Int) -> String = { c -> "$c أعضاء" }
+        override val pendingRequestsHeader = "طلبات الصداقة الواردة"
+        override val myFriendsHeader = "أصدقائي"
+        override val discoverPlayersHeader = "لاعبون مقترحون"
+        override val addFriendButton = "إضافة صديق"
+        override val friendPendingTag = "معلّق"
+        override val acceptButton = "قبول"
+        override val declineButton = "رفض"
+        override val chatHint = "اكتب رسالة ملكية..."
+        override val sendButton = "إرسال"
+        override val noMessagesYet = "لا توجد رسائل بعد — ابدأ المحادثة!"
+        override val noEventsYet = "لا توجد أحداث نشطة حالياً — ترقّب التحديث القادم!"
+        override val eventDailyLabel = "حدث يومي"
+        override val eventWeeklyLabel = "حدث أسبوعي"
+        override val eventSeasonalLabel = "حدث موسمي"
+        override val eventProgressLabel: (Int, Int) -> String = { cur, tgt -> "التقدم: $cur / $tgt" }
+        override val devConsoleButton = "لوحة تحكم المطور"
+        override val devConsoleTitle = "لوحة تحكم المطور"
+        override val devTabConfig = "إعدادات اللعبة"
+        override val devTabEvents = "الأحداث الحية"
+        override val devTabAccounts = "حسابات اللاعبين"
+        override val devGuestLimitLabel: (Int) -> String = { n -> "حد مراحل الضيف قبل التسجيل: $n" }
+        override val devCoinMultLabel: (Int) -> String = { m -> "مضاعف العملات العالمي: ×$m" }
+        override val devAnnouncementArHint = "إعلان ملكي (عربي)"
+        override val devAnnouncementEnHint = "إعلان ملكي (إنجليزي)"
+        override val devSeasonArHint = "عنوان الموسم (عربي)"
+        override val devSeasonEnHint = "عنوان الموسم (إنجليزي)"
+        override val devMaintenanceLabel = "وضع الصيانة / تنبيه الخادم"
+        override val devSaveConfigButton = "حفظ الإعدادات السحابية"
+        override val devSeedEventsButton = "نشر أحداث يومية وأسبوعية وموسمية جاهزة"
+        override val devAddEventTitle = "إضافة حدث جديد"
+        override val devEventTitleArHint = "عنوان الحدث (عربي)"
+        override val devEventTitleEnHint = "عنوان الحدث (إنجليزي)"
+        override val devEventDescArHint = "وصف الحدث (عربي)"
+        override val devEventDescEnHint = "وصف الحدث (إنجليزي)"
+        override val devPublishEventButton = "نشر الحدث الآن"
+        override val devGiftPlayerButton = "+٥٠٠ عملة و ترقية"
+        override val devUnlockMaxButton = "فتح ٢٠٠ مرحلة"
+        override val devSavedSuccess = "تم الحفظ في السحابة بنجاح!"
+        override val loadingLabel = "جاري التحميل..."
+        override val liveEventsButton = "الأحداث الحية"
+        override val liveEventsTitle = "أحداث المملكة المباشرة"
+        override val liveEventsSubtitle = "تُحدَّث الأحداث والجوائز تلقائياً من خادم GitHub عند توفر الإنترنت"
+        override val serverSyncLabel = "خادم GitHub"
+        override val serverSourceGithub = "متصل بـ GitHub المباشر"
+        override val serverSourceLocal = "الحزمة المحلية المباشرة"
+        override val serverSourceCache = "محفوظ للاستخدام دون إنترنت"
+        override val serverSyncing = "جاري التحقق من التحديثات..."
+        override val serverOffline = "وضع عدم الاتصال (محفوظ محلياً)"
+        override val syncNowButton = "مزامنة الآن"
+        override val updateAvailableTitle = "تحديث الخادم المباشر"
+        override val newContentArrivedBanner: (Int, Int) -> String = { rev, count -> "وصل تحديث مباشر من السيرفر (نسخة #$rev) • $count مرحلة سحابية متاحة!" }
+        override val currentVersionLabel = "الإصدار المثبت"
+        override val latestVersionLabel = "أحدث إصدار بالخادم"
+        override val downloadUpdateButton = "تنزيل التحديث الجديد"
+        override val otaUpToDateNote = "تطبيقك محدّث ومرتبط تلقائياً بمراحل وأحداث السيرفر"
+        override val otaStagesLoadedLabel: (Int) -> String = { c -> "مراحل من الخادم: $c" }
+        override val otaEventsLoadedLabel: (Int) -> String = { c -> "أحداث نشطة من الخادم: $c" }
+        override val devTabGithubOta = "سيرفر GitHub"
+        override val devOtaUrlLabel = "رابط ملف التحديثات (GitHub Raw JSON)"
+        override val devSaveAndSyncOta = "حفظ الرابط ومزامنة السيرفر"
+        override val devAddStageTitle = "إضافة مرحلة جديدة إلى ملف السيرفر"
+        override val devAddOtaEventTitle = "إضافة حدث مباشر إلى ملف السيرفر"
+        override val devDownloadJsonButton = "حفظ live-content.json"
+        override val devCopyJsonButton = "نسخ JSON للنشر في GitHub"
+        override val devCopiedJsonNotice = "تم نسخ ملف live-content.json! ارفعه إلى مجلد public في مستودع GitHub ليصل تلقائياً لجميع اللاعبين."
+        override val devOtaGuideText = "ارفع ملف live-content.json إلى مسار public/live-content.json في مستودع GitHub (أو عدّل الرابط أعلاه). كل تعديل على GitHub سيصل تلقائياً للاعبين عند اتصالهم بالإنترنت دون تحديث المتجر."
+        override val reduceMotionLabel = "تقليل حركة الإطارات والمؤثرات"
+        override val reduceMotionHint = "لتوفير البطارية وتقليل التوهج المتحرك"
+        override val playerProfileTitle = "الملف الشخصي الملكي"
+        override val profileOverviewTab = "الإحصائيات"
+        override val profileAvatarsTab = "الصور (١٠)"
+        override val profileFramesTab = "الإطارات (٥)"
+        override val profileAchievementsTab = "الإنجازات"
+        override val profileFriendsTab = "الأصدقاء"
+        override val xpProgressLabel: (Int, Int, Int) -> String = { lv, cur, next -> "المستوى $lv • $cur / $next XP" }
+        override val changeAvatarButton = "تغيير الصورة"
+        override val changeFrameButton = "تغيير الإطار"
+        override val previewFrameButton = "معاينة"
+        override val clearFrameButton = "بدون إطار"
+        override val profilePublicPrivacyLabel = "إظهار ملفي في التصنيف والبحث العام"
+        override val profilePublicPrivacyHint = "عند الإيقاف يختفي ملفك من قوائم التصنيف العامة"
+        override val shareProfileSummaryButton = "نسخ ومشاركة الملخص"
+        override val frameStatusLocked = "مقفل"
+        override val frameStatusCollecting = "قيد التجميع"
+        override val frameStatusReady = "جاهز للفتح!"
+        override val frameStatusOwned = "مملوك"
+        override val shardsProgressLabel: (Int, Int) -> String = { cur, req -> "الشظايا: $cur / $req" }
+        override val unlockFrameButton = "فتح الإطار الآن"
+        override val nonBuyableFrameBadge = "مكافأة استحقاق • غير قابل للشراء"
+        override val shardSourcesTitle = "مصادر شظايا وبطاقات الإطارات"
+        override val blockUserButton = "حظر"
+        override val unblockUserButton = "إلغاء الحظر"
+        override val blockedUsersLabel = "قائمة المحظورين"
+        override val inspectProfileTitle = "ملف اللاعب"
+        override val leaderboardGlobalTab = "العالمي"
+        override val leaderboardWeeklyTab = "الأسبوعي"
+        override val leaderboardMonthlyTab = "الشهري"
+        override val leaderboardSeasonalTab = "قواعد الموسم"
+        override val offlineNoticeHonest = "وضع غير متصل / ضيف: الأصدقاء والتصنيف والمجموعات تتطلب تسجيل الدخول بالبريد واتصال Firebase."
+        override val localScopeBadge = "جهاز محلي"
+        override val cloudScopeBadge = "خادم سحابي"
+        override val devConsoleOpenStudioButton = "مركز المطور واستوديو المراحل (محلي + سحابي)"
+        override val editorPlaytestBanner = "وضع اختبار المحرر — لن يؤثر على تقدم الحملة"
+        override val editorReturnButton = "العودة للمحرر"
+    }
 
-    val English = GameStrings(
-        gameTitle = "Relics of the Kingdom",
-        gameSubtitle = "Ultimate Royal Edition",
-        play = "Play",
-        settings = "Settings",
-        levelMapTitle = "Kingdom Map",
-        nightmareModeTitle = "King's Nightmare",
-        nightmareModeSubtitle = "Rescue the King before danger strikes",
-        nightmareDangerLabel = "Danger",
-        nightmareTimerLabel = "Time",
-        skipNightmare = "Skip Stage",
-        kingSavedTitle = "The King Is Saved!",
-        kingDoomedTitle = "Rescue Failed!",
-        levelPrefix = { n -> "Level $n" },
-        chapterNames = listOf(
+    val English: GameStrings = object : GameStrings {
+        override val gameTitle = "Relics of the Kingdom"
+        override val gameSubtitle = "Ultimate Royal Edition"
+        override val play = "Play"
+        override val settings = "Settings"
+        override val levelMapTitle = "Kingdom Map"
+        override val nightmareModeTitle = "King's Nightmare"
+        override val nightmareModeSubtitle = "Rescue the King before danger strikes"
+        override val nightmareDangerLabel = "Danger"
+        override val nightmareTimerLabel = "Time"
+        override val skipNightmare = "Skip Stage"
+        override val kingSavedTitle = "The King Is Saved!"
+        override val kingDoomedTitle = "Rescue Failed!"
+        override val levelPrefix: (Int) -> String = { n -> "Level $n" }
+        override val chapterNames = listOf(
             "Ch. 1: Courtyard Bastions", "Ch. 2: Arcane Spires", "Ch. 3: Sunspire Throne",
             "Ch. 4: Crystal Dawn Vale", "Ch. 5: Storm Halls", "Ch. 6: Flame Sanctum",
             "Ch. 7: Glacial Abyss", "Ch. 8: Starlight Keep", "Ch. 9: Ruby Treasury",
             "Ch. 10: Celestial Citadel"
-        ),
-        moves = "Moves",
-        goals = "Goals",
-        score = "Score",
-        bestScoreLabel = "Best Score",
-        targetScore = "Goal Score",
-        pause = "Paused",
-        resume = "Resume",
-        restart = "Restart",
-        replay = "Replay",
-        mainMenu = "Main Menu",
-        nextLevel = "Next Level",
-        retry = "Retry",
-        close = "Close",
-        confirm = "Confirm",
-        cancel = "Cancel",
-        claim = "Claim",
-        claimed = "Claimed",
-        buy = "Buy",
-        equip = "Equip",
-        unequip = "Unequip",
-        equipped = "Equipped",
-        restore = "Upgrade",
-        maxLevelLabel = "Max Lv",
-        locked = "Locked",
-        levelComplete = "Level Complete!",
-        levelFailed = "Challenge Failed!",
-        outOfMovesMessage = "You ran out of moves before completing all royal objectives.",
-        dangerOverwhelmedMessage = "The hazard reached the King before the rescue finished!",
-        timerExpiredMessage = "Time expired before you could rescue the King!",
-        rewardsEarned = "Rewards Earned",
-        coinsLabel = "Coins",
-        ownedLabel = { c -> "Owned: $c" },
-        lockedLevelNote = { prev -> "Complete Level $prev to unlock this stage" },
-        confirmExitTitle = "Leave Level?",
-        confirmExitBody = "Current progress in this level will be lost.",
-        confirmRestartBody = "Restart this level from the beginning?",
-        reshufflingNotice = "No moves available — reshuffling board!",
-        targetingPrompt = { name -> "Tap a tile to unleash: $name" },
-        cancelTargeting = "Cancel",
-        comboCallout = { count -> "Royal Combo x$count!" },
-        comboTierCallout = { wave ->
+        )
+        override val moves = "Moves"
+        override val goals = "Goals"
+        override val score = "Score"
+        override val bestScoreLabel = "Best Score"
+        override val targetScore = "Goal Score"
+        override val pause = "Paused"
+        override val resume = "Resume"
+        override val restart = "Restart"
+        override val replay = "Replay"
+        override val mainMenu = "Main Menu"
+        override val nextLevel = "Next Level"
+        override val retry = "Retry"
+        override val close = "Close"
+        override val confirm = "Confirm"
+        override val cancel = "Cancel"
+        override val claim = "Claim"
+        override val claimed = "Claimed"
+        override val buy = "Buy"
+        override val equip = "Equip"
+        override val unequip = "Unequip"
+        override val equipped = "Equipped"
+        override val restore = "Upgrade"
+        override val maxLevelLabel = "Max Lv"
+        override val locked = "Locked"
+        override val levelComplete = "Level Complete!"
+        override val levelFailed = "Challenge Failed!"
+        override val outOfMovesMessage = "You ran out of moves before completing all royal objectives."
+        override val dangerOverwhelmedMessage = "The hazard reached the King before the rescue finished!"
+        override val timerExpiredMessage = "Time expired before you could rescue the King!"
+        override val rewardsEarned = "Rewards Earned"
+        override val coinsLabel = "Coins"
+        override val ownedLabel: (Int) -> String = { c -> "Owned: $c" }
+        override val lockedLevelNote: (Int) -> String = { prev -> "Complete Level $prev to unlock this stage" }
+        override val confirmExitTitle = "Leave Level?"
+        override val confirmExitBody = "Current progress in this level will be lost."
+        override val confirmRestartBody = "Restart this level from the beginning?"
+        override val reshufflingNotice = "No moves available — reshuffling board!"
+        override val targetingPrompt: (String) -> String = { name -> "Tap a tile to unleash: $name" }
+        override val cancelTargeting = "Cancel"
+        override val comboCallout: (Int) -> String = { count -> "Royal Combo x$count!" }
+        override val comboTierCallout: (Int) -> String? = { wave ->
             when {
                 wave == 2 -> "Good! Combo x2"
                 wave == 3 -> "Great! Combo x3"
@@ -834,41 +834,41 @@ object StringsProvider {
                 wave >= 6 -> "Unbelievable! x$wave!"
                 else -> null
             }
-        },
-        feverCallout = "ROYAL FEVER! x2 Score",
-        comboMeterLabel = "Combo Fever",
-        specialCreatedCallout = { name -> "$name Forged!" },
-        shopTitle = "Royal Shop",
-        dailyTitle = "Daily Rewards",
-        questsTitle = "Quests & Achievements",
-        questsTab = "Quests",
-        achievementsTab = "Achievements",
-        relicHallTitle = "Royal Relic Hall",
-        relicLoadoutHint = "Equip up to 2 Relics for permanent level buffs",
-        dayPrefix = { d -> "Day $d" },
-        dailyReadyBadge = "Reward Ready!",
-        dailyAlreadyClaimed = "Today's gift claimed — come back tomorrow!",
-        bundleName = "Royal Arsenal Chest",
-        bundleDesc = "+1 of every Power-Up",
-        megaBundleName = "Emperor Diamond Mega Pack",
-        megaBundleDesc = "+3 of every Power-Up booster",
-        milestoneVaultTitle = "Royal Milestone Vaults",
-        milestoneVaultSubtitle = "Unlock high-value treasure chests all the way to Level 200",
-        milestoneChestLabel = { lv -> "Level $lv Vault" },
-        milestoneUnlockNote = { lv -> "Complete Level $lv to unlock" },
-        magicSurgeBadge = { count -> "Magic Surge +$count" },
-        treasureRushBadge = "Treasure Rush",
-        bossStageBadge = "Chapter Boss",
-        obstacleIce = "Ice",
-        obstacleCrate = "Crates",
-        obstacleLock = "Locks",
-        obstacleStone = "Stones",
-        obstacleSeal = "Seals",
-        obstacleMonster = "Monsters",
-        obstacleFire = "Fire",
-        obstacleWater = "Water",
-        obstacleChest = "Chests",
-        shapeName = { shape ->
+        }
+        override val feverCallout = "ROYAL FEVER! x2 Score"
+        override val comboMeterLabel = "Combo Fever"
+        override val specialCreatedCallout: (String) -> String = { name -> "$name Forged!" }
+        override val shopTitle = "Royal Shop"
+        override val dailyTitle = "Daily Rewards"
+        override val questsTitle = "Quests & Achievements"
+        override val questsTab = "Quests"
+        override val achievementsTab = "Achievements"
+        override val relicHallTitle = "Royal Relic Hall"
+        override val relicLoadoutHint = "Equip up to 2 Relics for permanent level buffs"
+        override val dayPrefix: (Int) -> String = { d -> "Day $d" }
+        override val dailyReadyBadge = "Reward Ready!"
+        override val dailyAlreadyClaimed = "Today's gift claimed — come back tomorrow!"
+        override val bundleName = "Royal Arsenal Chest"
+        override val bundleDesc = "+1 of every Power-Up"
+        override val megaBundleName = "Emperor Diamond Mega Pack"
+        override val megaBundleDesc = "+3 of every Power-Up booster"
+        override val milestoneVaultTitle = "Royal Milestone Vaults"
+        override val milestoneVaultSubtitle = "Unlock high-value treasure chests all the way to Level 200"
+        override val milestoneChestLabel: (Int) -> String = { lv -> "Level $lv Vault" }
+        override val milestoneUnlockNote: (Int) -> String = { lv -> "Complete Level $lv to unlock" }
+        override val magicSurgeBadge: (Int) -> String = { count -> "Magic Surge +$count" }
+        override val treasureRushBadge = "Treasure Rush"
+        override val bossStageBadge = "Chapter Boss"
+        override val obstacleIce = "Ice"
+        override val obstacleCrate = "Crates"
+        override val obstacleLock = "Locks"
+        override val obstacleStone = "Stones"
+        override val obstacleSeal = "Seals"
+        override val obstacleMonster = "Monsters"
+        override val obstacleFire = "Fire"
+        override val obstacleWater = "Water"
+        override val obstacleChest = "Chests"
+        override val shapeName: (BoardShapeKind) -> String = { shape ->
             when (shape) {
                 BoardShapeKind.RECTANGLE -> "Rectangular Board"
                 BoardShapeKind.VERTICAL -> "Vertical Spire"
@@ -884,36 +884,36 @@ object StringsProvider {
                 BoardShapeKind.OCTAGON_BASTION -> "Octagon Bastion"
                 BoardShapeKind.IRREGULAR -> "Royal Custom Grid"
             }
-        },
-        gravityName = { g ->
+        }
+        override val gravityName: (GravityDirection) -> String = { g ->
             when (g) {
                 GravityDirection.DOWN -> "Downward Gravity"
                 GravityDirection.UP -> "Upward Gravity"
                 GravityDirection.LEFT -> "Leftward Gravity"
                 GravityDirection.RIGHT -> "Rightward Gravity"
             }
-        },
-        settingsTitle = "Settings",
-        masterVolume = "Master Volume",
-        musicVolume = "Music Volume",
-        sfxVolume = "SFX Volume",
-        musicToggle = "Music",
-        sfxToggle = "Sound Effects",
-        vibrationToggle = "Vibration",
-        languageLabel = "Language",
-        arabicOption = "العربية",
-        englishOption = "English",
-        graphicsQualityLabel = "Graphics Quality",
-        qualityLow = "Low",
-        qualityMedium = "Medium",
-        qualityHigh = "High",
-        resetSettings = "Reset Settings",
-        backButton = "Back",
-        powerHammer = "Royal Hammer",
-        powerBomb = "Crowned Bomb",
-        powerLightning = "Lightning Rocket",
-        powerSeal = "Rainbow Orb",
-        relicNames = mapOf(
+        }
+        override val settingsTitle = "Settings"
+        override val masterVolume = "Master Volume"
+        override val musicVolume = "Music Volume"
+        override val sfxVolume = "SFX Volume"
+        override val musicToggle = "Music"
+        override val sfxToggle = "Sound Effects"
+        override val vibrationToggle = "Vibration"
+        override val languageLabel = "Language"
+        override val arabicOption = "العربية"
+        override val englishOption = "English"
+        override val graphicsQualityLabel = "Graphics Quality"
+        override val qualityLow = "Low"
+        override val qualityMedium = "Medium"
+        override val qualityHigh = "High"
+        override val resetSettings = "Reset Settings"
+        override val backButton = "Back"
+        override val powerHammer = "Royal Hammer"
+        override val powerBomb = "Crowned Bomb"
+        override val powerLightning = "Lightning Rocket"
+        override val powerSeal = "Rainbow Orb"
+        override val relicNames = mapOf(
             "relic_crown_regent" to "First Regent's Crown",
             "relic_frost_chalice" to "Chalice of Permafrost",
             "relic_golden_compass" to "Treasury Compass",
@@ -926,16 +926,16 @@ object StringsProvider {
             "relic_sapphire_aegis" to "Sapphire Aegis",
             "relic_galaxy_crown" to "Galaxy Crown",
             "relic_emperor_seal" to "Emperor's Grand Seal"
-        ),
-        relicBuffText = { type, v ->
+        )
+        override val relicBuffText: (RelicBuffType, Int) -> String = { type, v ->
             when (type) {
                 RelicBuffType.EXTRA_MOVES -> "+$v extra moves per level"
                 RelicBuffType.SCORE_BOOST_PERCENT -> "+$v% bonus match score"
                 RelicBuffType.COIN_BOOST_PERCENT -> "+$v% bonus victory coins"
                 RelicBuffType.STARTING_SPECIAL -> "Start with $v special piece${if (v > 1) "s" else ""} on board"
             }
-        },
-        questTitles = mapOf(
+        }
+        override val questTitles = mapOf(
             "q_match_80" to "Match 80 royal pieces",
             "q_special_10" to "Forge 10 special pieces",
             "q_obs_20" to "Break 20 board obstacles",
@@ -945,8 +945,8 @@ object StringsProvider {
             "q_win_15" to "Win 15 campaign levels",
             "q_special_40" to "Forge 40 special gems",
             "q_match_800" to "Match 800 royal gems"
-        ),
-        achievementTitles = mapOf(
+        )
+        override val achievementTitles = mapOf(
             "ach_stars_15" to "Star Collector (15 Stars)",
             "ach_stars_45" to "Star Guardian (45 Stars)",
             "ach_stars_150" to "Star Constellation (150 Stars)",
@@ -961,8 +961,8 @@ object StringsProvider {
             "ach_lvl_200" to "Emperor of Level 200",
             "ach_nightmare_4" to "King's Savior (4 Nightmares)",
             "ach_nightmare_12" to "Master of Every Nightmare"
-        ),
-        nightmareTitle = { s ->
+        )
+        override val nightmareTitle: (NightmareScenario) -> String = { s ->
             when (s) {
                 NightmareScenario.BURNING_CASTLE -> "The Burning Castle"
                 NightmareScenario.DRAGON_ATTACK -> "Dragon Attack"
@@ -973,8 +973,8 @@ object StringsProvider {
                 NightmareScenario.FROZEN_PRISON -> "Frozen Prison"
                 NightmareScenario.FALLING_STONES -> "Falling Stones"
             }
-        },
-        nightmareDesc = { s ->
+        }
+        override val nightmareDesc: (NightmareScenario) -> String = { s ->
             when (s) {
                 NightmareScenario.BURNING_CASTLE -> "Extinguish spreading flames before fire engulfs the King!"
                 NightmareScenario.DRAGON_ATTACK -> "Defeat dragon blockers and gather shields to defend the King!"
@@ -985,34 +985,34 @@ object StringsProvider {
                 NightmareScenario.FROZEN_PRISON -> "Break the magical ice and chains to free the frozen King!"
                 NightmareScenario.FALLING_STONES -> "Smash falling stone boulders before they crush the King!"
             }
-        },
-        levelName = ::getEnglishLevelName,
-        guestModeBadge = "Guest Mode",
-        signedInBadge = "Signed In",
-        guestTrialBanner = { maxLv -> "Guest trial active up to Level $maxLv — Sign in for Cloud & Online" },
-        accountTitle = "Your Royal Account",
-        accountBody = "Guest trial complete or Online Kingdom selected! Sign in with your email to save progress and join players online.",
-        signInButton = "Sign In",
-        createAccountButton = "Create Account",
-        switchToCreateAccount = "No account? Create one",
-        switchToSignIn = "Already have an account? Sign in",
-        forgotPassword = "Forgot password?",
-        emailLabel = "Email",
-        passwordLabel = "Password (min. 6 characters)",
-        passwordResetSent = "We sent a password reset link to your email.",
-        authErrInvalidEmail = "That email address is not valid.",
-        authErrWeakPassword = "Password too weak: use at least 6 characters.",
-        authErrWrongCredentials = "Wrong email or password.",
-        authErrEmailInUse = "This email is already registered; sign in instead.",
-        authErrNetwork = "No internet connection.",
-        authErrGeneric = "Sign-in failed. Please try again.",
-        continueAsGuest = "Continue as Guest",
-        signOut = "Sign Out",
-        displayNameLabel = "Royal Name",
-        saveIdentity = "Save Profile",
-        avatarsTitle = "Royal Profile Avatars",
-        avatarUnlocked = "Unlocked",
-        avatarNames = mapOf(
+        }
+        override val levelName: (Int) -> String = ::getEnglishLevelName
+        override val guestModeBadge = "Guest Mode"
+        override val signedInBadge = "Signed In"
+        override val guestTrialBanner: (Int) -> String = { maxLv -> "Guest trial active up to Level $maxLv — Sign in for Cloud & Online" }
+        override val accountTitle = "Your Royal Account"
+        override val accountBody = "Guest trial complete or Online Kingdom selected! Sign in with your email to save progress and join players online."
+        override val signInButton = "Sign In"
+        override val createAccountButton = "Create Account"
+        override val switchToCreateAccount = "No account? Create one"
+        override val switchToSignIn = "Already have an account? Sign in"
+        override val forgotPassword = "Forgot password?"
+        override val emailLabel = "Email"
+        override val passwordLabel = "Password (min. 6 characters)"
+        override val passwordResetSent = "We sent a password reset link to your email."
+        override val authErrInvalidEmail = "That email address is not valid."
+        override val authErrWeakPassword = "Password too weak: use at least 6 characters."
+        override val authErrWrongCredentials = "Wrong email or password."
+        override val authErrEmailInUse = "This email is already registered; sign in instead."
+        override val authErrNetwork = "No internet connection."
+        override val authErrGeneric = "Sign-in failed. Please try again."
+        override val continueAsGuest = "Continue as Guest"
+        override val signOut = "Sign Out"
+        override val displayNameLabel = "Royal Name"
+        override val saveIdentity = "Save Profile"
+        override val avatarsTitle = "Royal Profile Avatars"
+        override val avatarUnlocked = "Unlocked"
+        override val avatarNames = mapOf(
             "avatar_prince" to "Royal King",
             "avatar_queen" to "Emerald Queen",
             "avatar_knight" to "Bastion Paladin",
@@ -1023,8 +1023,8 @@ object StringsProvider {
             "avatar_adventurer" to "Brave Adventurer",
             "avatar_wolf" to "Frost Wolf",
             "avatar_shadow" to "Shadow Hero"
-        ),
-        avatarUnlockHints = mapOf(
+        )
+        override val avatarUnlockHints = mapOf(
             "avatar_prince" to "Unlocked from start",
             "avatar_queen" to "Unlocks after 1 Nightmare",
             "avatar_knight" to "Unlocks after Level 5",
@@ -1035,131 +1035,131 @@ object StringsProvider {
             "avatar_adventurer" to "Unlocks at 45 Stars",
             "avatar_wolf" to "Unlocks after 5 Nightmares",
             "avatar_shadow" to "Unlocks at Level 30"
-        ),
-        accountSuspendedNotice = "This account is currently suspended by the Developer Console.",
-        onlineHubTitle = "Kingdom Online",
-        leaderboardTab = "Leaderboard",
-        clansTab = "Groups",
-        friendsTab = "Friends",
-        eventsTab = "Events",
-        youTag = "YOU",
-        vipTag = "VIP",
-        devTag = "DEV",
-        createClanTitle = "Found a Royal Group",
-        clanNameHint = "Group Name",
-        clanDescHint = "Group Motto",
-        createClanButton = "Create Group",
-        joinClanButton = "Join",
-        leaveClanButton = "Leave",
-        openChatButton = "Chat",
-        myClanHeader = "My Group",
-        discoverClansHeader = "Discover Royal Groups",
-        membersLabel = { c -> "$c Members" },
-        pendingRequestsHeader = "Incoming Friend Requests",
-        myFriendsHeader = "My Friends",
-        discoverPlayersHeader = "Suggested Players",
-        addFriendButton = "Add Friend",
-        friendPendingTag = "Pending",
-        acceptButton = "Accept",
-        declineButton = "Decline",
-        chatHint = "Write a royal message...",
-        sendButton = "Send",
-        noMessagesYet = "No messages yet — start the conversation!",
-        noEventsYet = "No live events right now — check back soon!",
-        eventDailyLabel = "Daily Event",
-        eventWeeklyLabel = "Weekly Event",
-        eventSeasonalLabel = "Seasonal Event",
-        eventProgressLabel = { cur, tgt -> "Progress: $cur / $tgt" },
-        devConsoleButton = "Developer Control Panel",
-        devConsoleTitle = "Developer Control Panel",
-        devTabConfig = "Game Control",
-        devTabEvents = "Live Events",
-        devTabAccounts = "Player Accounts",
-        devGuestLimitLabel = { n -> "Guest Level Cap Before Sign-In: $n" },
-        devCoinMultLabel = { m -> "Global Coin Multiplier: x$m" },
-        devAnnouncementArHint = "Announcement (Arabic)",
-        devAnnouncementEnHint = "Announcement (English)",
-        devSeasonArHint = "Season Title (Arabic)",
-        devSeasonEnHint = "Season Title (English)",
-        devMaintenanceLabel = "Maintenance / Server Notice",
-        devSaveConfigButton = "Save Cloud Settings",
-        devSeedEventsButton = "Seed Daily, Weekly & Seasonal Events",
-        devAddEventTitle = "Create Live Event",
-        devEventTitleArHint = "Event Title (Arabic)",
-        devEventTitleEnHint = "Event Title (English)",
-        devEventDescArHint = "Description (Arabic)",
-        devEventDescEnHint = "Description (English)",
-        devPublishEventButton = "Publish Event Live",
-        devGiftPlayerButton = "+500 Coins & Boost",
-        devUnlockMaxButton = "Unlock Lv 200",
-        devSavedSuccess = "Saved to Cloud!",
-        loadingLabel = "Loading...",
-        liveEventsButton = "Live Events",
-        liveEventsTitle = "Kingdom Live Events",
-        liveEventsSubtitle = "Events & stages sync automatically from GitHub whenever online",
-        serverSyncLabel = "GitHub Live Server",
-        serverSourceGithub = "Synced with GitHub Live",
-        serverSourceLocal = "Local Live Bundle",
-        serverSourceCache = "Cached for Offline Play",
-        serverSyncing = "Checking live updates...",
-        serverOffline = "Offline (using cached stages)",
-        syncNowButton = "Sync Now",
-        updateAvailableTitle = "Live Server & Updates",
-        newContentArrivedBanner = { rev, count -> "Live Server updated (Rev #$rev) • $count live stage(s) synced!" },
-        currentVersionLabel = "Installed Version",
-        latestVersionLabel = "Latest Server Version",
-        downloadUpdateButton = "Get New Version",
-        otaUpToDateNote = "Synced automatically with live GitHub stages & events",
-        otaStagesLoadedLabel = { c -> "Live Stages: $c" },
-        otaEventsLoadedLabel = { c -> "Live Events: $c" },
-        devTabGithubOta = "GitHub Server",
-        devOtaUrlLabel = "GitHub Raw JSON Feed URL",
-        devSaveAndSyncOta = "Save Feed & Sync Server",
-        devAddStageTitle = "Append New Stage to Live Manifest",
-        devAddOtaEventTitle = "Append Live Event to Manifest",
-        devDownloadJsonButton = "Save live-content.json",
-        devCopyJsonButton = "Copy JSON for GitHub",
-        devCopiedJsonNotice = "Copied live-content.json! Commit it to public/live-content.json on GitHub and players will get it automatically.",
-        devOtaGuideText = "Push live-content.json to public/live-content.json in your GitHub repository (or point to any raw JSON URL). Players automatically pull new stages, events & updates whenever online.",
-        reduceMotionLabel = "Reduce Frame Motion & Particles",
-        reduceMotionHint = "Saves battery and reduces animated frame glow",
-        playerProfileTitle = "Royal Player Profile",
-        profileOverviewTab = "Stats",
-        profileAvatarsTab = "Avatars (10)",
-        profileFramesTab = "Frames (5)",
-        profileAchievementsTab = "Badges",
-        profileFriendsTab = "Friends",
-        xpProgressLabel = { lv, cur, next -> "Level $lv • $cur / $next XP" },
-        changeAvatarButton = "Change Avatar",
-        changeFrameButton = "Change Frame",
-        previewFrameButton = "Preview",
-        clearFrameButton = "No Frame",
-        profilePublicPrivacyLabel = "Show Profile in Public Ranks & Search",
-        profilePublicPrivacyHint = "When disabled, hides your card from public leaderboards",
-        shareProfileSummaryButton = "Share Summary",
-        frameStatusLocked = "Locked",
-        frameStatusCollecting = "Collecting",
-        frameStatusReady = "Ready to Unlock!",
-        frameStatusOwned = "Owned",
-        shardsProgressLabel = { cur, req -> "Shards: $cur / $req" },
-        unlockFrameButton = "Unlock Frame",
-        nonBuyableFrameBadge = "Earned Reward • Non-buyable",
-        shardSourcesTitle = "Frame Shard & Card Sources",
-        blockUserButton = "Block",
-        unblockUserButton = "Unblock",
-        blockedUsersLabel = "Blocked Players",
-        inspectProfileTitle = "Player Profile",
-        leaderboardGlobalTab = "Global",
-        leaderboardWeeklyTab = "Weekly",
-        leaderboardMonthlyTab = "Monthly",
-        leaderboardSeasonalTab = "Season Rules",
-        offlineNoticeHonest = "Offline / Guest mode: Friends, leaderboards, clans & cloud sync require email sign-in and Firebase connectivity.",
-        localScopeBadge = "Local Device",
-        cloudScopeBadge = "Cloud Server",
-        devConsoleOpenStudioButton = "Developer Console & Level Studio (Local + Cloud)",
-        editorPlaytestBanner = "Editor Playtest — campaign progress unaffected",
-        editorReturnButton = "Return to Editor"
-    )
+        )
+        override val accountSuspendedNotice = "This account is currently suspended by the Developer Console."
+        override val onlineHubTitle = "Kingdom Online"
+        override val leaderboardTab = "Leaderboard"
+        override val clansTab = "Groups"
+        override val friendsTab = "Friends"
+        override val eventsTab = "Events"
+        override val youTag = "YOU"
+        override val vipTag = "VIP"
+        override val devTag = "DEV"
+        override val createClanTitle = "Found a Royal Group"
+        override val clanNameHint = "Group Name"
+        override val clanDescHint = "Group Motto"
+        override val createClanButton = "Create Group"
+        override val joinClanButton = "Join"
+        override val leaveClanButton = "Leave"
+        override val openChatButton = "Chat"
+        override val myClanHeader = "My Group"
+        override val discoverClansHeader = "Discover Royal Groups"
+        override val membersLabel: (Int) -> String = { c -> "$c Members" }
+        override val pendingRequestsHeader = "Incoming Friend Requests"
+        override val myFriendsHeader = "My Friends"
+        override val discoverPlayersHeader = "Suggested Players"
+        override val addFriendButton = "Add Friend"
+        override val friendPendingTag = "Pending"
+        override val acceptButton = "Accept"
+        override val declineButton = "Decline"
+        override val chatHint = "Write a royal message..."
+        override val sendButton = "Send"
+        override val noMessagesYet = "No messages yet — start the conversation!"
+        override val noEventsYet = "No live events right now — check back soon!"
+        override val eventDailyLabel = "Daily Event"
+        override val eventWeeklyLabel = "Weekly Event"
+        override val eventSeasonalLabel = "Seasonal Event"
+        override val eventProgressLabel: (Int, Int) -> String = { cur, tgt -> "Progress: $cur / $tgt" }
+        override val devConsoleButton = "Developer Control Panel"
+        override val devConsoleTitle = "Developer Control Panel"
+        override val devTabConfig = "Game Control"
+        override val devTabEvents = "Live Events"
+        override val devTabAccounts = "Player Accounts"
+        override val devGuestLimitLabel: (Int) -> String = { n -> "Guest Level Cap Before Sign-In: $n" }
+        override val devCoinMultLabel: (Int) -> String = { m -> "Global Coin Multiplier: x$m" }
+        override val devAnnouncementArHint = "Announcement (Arabic)"
+        override val devAnnouncementEnHint = "Announcement (English)"
+        override val devSeasonArHint = "Season Title (Arabic)"
+        override val devSeasonEnHint = "Season Title (English)"
+        override val devMaintenanceLabel = "Maintenance / Server Notice"
+        override val devSaveConfigButton = "Save Cloud Settings"
+        override val devSeedEventsButton = "Seed Daily, Weekly & Seasonal Events"
+        override val devAddEventTitle = "Create Live Event"
+        override val devEventTitleArHint = "Event Title (Arabic)"
+        override val devEventTitleEnHint = "Event Title (English)"
+        override val devEventDescArHint = "Description (Arabic)"
+        override val devEventDescEnHint = "Description (English)"
+        override val devPublishEventButton = "Publish Event Live"
+        override val devGiftPlayerButton = "+500 Coins & Boost"
+        override val devUnlockMaxButton = "Unlock Lv 200"
+        override val devSavedSuccess = "Saved to Cloud!"
+        override val loadingLabel = "Loading..."
+        override val liveEventsButton = "Live Events"
+        override val liveEventsTitle = "Kingdom Live Events"
+        override val liveEventsSubtitle = "Events & stages sync automatically from GitHub whenever online"
+        override val serverSyncLabel = "GitHub Live Server"
+        override val serverSourceGithub = "Synced with GitHub Live"
+        override val serverSourceLocal = "Local Live Bundle"
+        override val serverSourceCache = "Cached for Offline Play"
+        override val serverSyncing = "Checking live updates..."
+        override val serverOffline = "Offline (using cached stages)"
+        override val syncNowButton = "Sync Now"
+        override val updateAvailableTitle = "Live Server & Updates"
+        override val newContentArrivedBanner: (Int, Int) -> String = { rev, count -> "Live Server updated (Rev #$rev) • $count live stage(s) synced!" }
+        override val currentVersionLabel = "Installed Version"
+        override val latestVersionLabel = "Latest Server Version"
+        override val downloadUpdateButton = "Get New Version"
+        override val otaUpToDateNote = "Synced automatically with live GitHub stages & events"
+        override val otaStagesLoadedLabel: (Int) -> String = { c -> "Live Stages: $c" }
+        override val otaEventsLoadedLabel: (Int) -> String = { c -> "Live Events: $c" }
+        override val devTabGithubOta = "GitHub Server"
+        override val devOtaUrlLabel = "GitHub Raw JSON Feed URL"
+        override val devSaveAndSyncOta = "Save Feed & Sync Server"
+        override val devAddStageTitle = "Append New Stage to Live Manifest"
+        override val devAddOtaEventTitle = "Append Live Event to Manifest"
+        override val devDownloadJsonButton = "Save live-content.json"
+        override val devCopyJsonButton = "Copy JSON for GitHub"
+        override val devCopiedJsonNotice = "Copied live-content.json! Commit it to public/live-content.json on GitHub and players will get it automatically."
+        override val devOtaGuideText = "Push live-content.json to public/live-content.json in your GitHub repository (or point to any raw JSON URL). Players automatically pull new stages, events & updates whenever online."
+        override val reduceMotionLabel = "Reduce Frame Motion & Particles"
+        override val reduceMotionHint = "Saves battery and reduces animated frame glow"
+        override val playerProfileTitle = "Royal Player Profile"
+        override val profileOverviewTab = "Stats"
+        override val profileAvatarsTab = "Avatars (10)"
+        override val profileFramesTab = "Frames (5)"
+        override val profileAchievementsTab = "Badges"
+        override val profileFriendsTab = "Friends"
+        override val xpProgressLabel: (Int, Int, Int) -> String = { lv, cur, next -> "Level $lv • $cur / $next XP" }
+        override val changeAvatarButton = "Change Avatar"
+        override val changeFrameButton = "Change Frame"
+        override val previewFrameButton = "Preview"
+        override val clearFrameButton = "No Frame"
+        override val profilePublicPrivacyLabel = "Show Profile in Public Ranks & Search"
+        override val profilePublicPrivacyHint = "When disabled, hides your card from public leaderboards"
+        override val shareProfileSummaryButton = "Share Summary"
+        override val frameStatusLocked = "Locked"
+        override val frameStatusCollecting = "Collecting"
+        override val frameStatusReady = "Ready to Unlock!"
+        override val frameStatusOwned = "Owned"
+        override val shardsProgressLabel: (Int, Int) -> String = { cur, req -> "Shards: $cur / $req" }
+        override val unlockFrameButton = "Unlock Frame"
+        override val nonBuyableFrameBadge = "Earned Reward • Non-buyable"
+        override val shardSourcesTitle = "Frame Shard & Card Sources"
+        override val blockUserButton = "Block"
+        override val unblockUserButton = "Unblock"
+        override val blockedUsersLabel = "Blocked Players"
+        override val inspectProfileTitle = "Player Profile"
+        override val leaderboardGlobalTab = "Global"
+        override val leaderboardWeeklyTab = "Weekly"
+        override val leaderboardMonthlyTab = "Monthly"
+        override val leaderboardSeasonalTab = "Season Rules"
+        override val offlineNoticeHonest = "Offline / Guest mode: Friends, leaderboards, clans & cloud sync require email sign-in and Firebase connectivity."
+        override val localScopeBadge = "Local Device"
+        override val cloudScopeBadge = "Cloud Server"
+        override val devConsoleOpenStudioButton = "Developer Console & Level Studio (Local + Cloud)"
+        override val editorPlaytestBanner = "Editor Playtest — campaign progress unaffected"
+        override val editorReturnButton = "Return to Editor"
+    }
 
     fun stringsFor(language: GameLanguage): GameStrings =
         if (language == GameLanguage.AR) Arabic else English
