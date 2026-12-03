@@ -31,7 +31,7 @@ enum class BoardShapeKind {
     VERTICAL,
     HORIZONTAL,
     DIAMOND,
-    CROSS,
+    OCTAGON,
     L_SHAPE,
     T_SHAPE,
     PORTAL_ISLANDS,

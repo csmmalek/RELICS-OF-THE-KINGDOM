@@ -18,15 +18,15 @@ object BoardMasks {
         }
     }
 
-    fun cross(size: Int, armThickness: Int = 3): List<List<Boolean>> {
-        val center = size / 2
-        val halfArm = armThickness / 2
-        return List(size) { r ->
+    /** ثماني الأضلاع: مربع تُقصّ زواياه الأربع بمثلث ضلعه [cut]. عوائق المراحل 4 و14 و28 كلها في الوسط فتبقى داخل اللوحة. */
+    fun octagon(size: Int, cut: Int = 2): List<List<Boolean>> =
+        List(size) { r ->
             List(size) { c ->
-                abs(r - center) <= halfArm || abs(c - center) <= halfArm
+                val rr = minOf(r, size - 1 - r)
+                val cc = minOf(c, size - 1 - c)
+                rr + cc >= cut
             }
         }
-    }
 
     fun lShape(rows: Int, cols: Int, cutRows: Int, cutCols: Int): List<List<Boolean>> =
         List(rows) { r ->

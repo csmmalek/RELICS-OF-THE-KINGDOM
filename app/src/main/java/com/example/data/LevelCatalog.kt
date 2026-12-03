@@ -54,11 +54,11 @@ object LevelCatalog {
             ),
             coinReward = 90
         ),
-        // 4: KING'S NIGHTMARE #1 (Burning Castle) — 7x7 Cross
+        // 4: KING'S NIGHTMARE #1 (Burning Castle) — 7x7 Octagon
         LevelDefinition(
             number = 4, chapter = 1, rows = 7, cols = 7,
-            shapeKind = BoardShapeKind.CROSS,
-            cellMask = BoardMasks.cross(7, armThickness = 3),
+            shapeKind = BoardShapeKind.OCTAGON,
+            cellMask = BoardMasks.octagon(7, cut = 2),
             initialObstacles = mapOf(
                 GridCoord(2, 3) to ObstacleType.FIRE_CELL,
                 GridCoord(3, 2) to ObstacleType.FIRE_CELL,
@@ -258,11 +258,11 @@ object LevelCatalog {
             ),
             coinReward = 200
         ),
-        // 14: KING'S NIGHTMARE #3 (Dragon Attack) — 8x8 Cross
+        // 14: KING'S NIGHTMARE #3 (Dragon Attack) — 8x8 Octagon
         LevelDefinition(
             number = 14, chapter = 2, rows = 8, cols = 8,
-            shapeKind = BoardShapeKind.CROSS,
-            cellMask = BoardMasks.cross(8, armThickness = 4),
+            shapeKind = BoardShapeKind.OCTAGON,
+            cellMask = BoardMasks.octagon(8, cut = 2),
             initialObstacles = mapOf(
                 GridCoord(2, 3) to ObstacleType.MONSTER_BLOCKER, GridCoord(2, 4) to ObstacleType.MONSTER_BLOCKER,
                 GridCoord(5, 3) to ObstacleType.MONSTER_BLOCKER, GridCoord(5, 4) to ObstacleType.MONSTER_BLOCKER,
@@ -527,11 +527,11 @@ object LevelCatalog {
             ),
             coinReward = 320
         ),
-        // 28: KING'S NIGHTMARE #7 (Frozen Prison) — 8x8 Cross
+        // 28: KING'S NIGHTMARE #7 (Frozen Prison) — 8x8 Octagon
         LevelDefinition(
             number = 28, chapter = 3, rows = 8, cols = 8,
-            shapeKind = BoardShapeKind.CROSS,
-            cellMask = BoardMasks.cross(8, armThickness = 4),
+            shapeKind = BoardShapeKind.OCTAGON,
+            cellMask = BoardMasks.octagon(8, cut = 2),
             initialObstacles = mapOf(
                 GridCoord(2, 3) to ObstacleType.ICE, GridCoord(2, 4) to ObstacleType.ICE,
                 GridCoord(3, 2) to ObstacleType.ICE, GridCoord(4, 2) to ObstacleType.ICE,
