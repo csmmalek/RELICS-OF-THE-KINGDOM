@@ -1,0 +1,814 @@
+package com.example.relics.ui.screens
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
+import com.example.relics.data.AvatarCatalog
+import com.example.relics.data.AvatarFrameCatalog
+import com.example.relics.data.MetaCatalog
+import com.example.relics.data.MetaProgression
+import com.example.relics.model.CloudUiState
+import com.example.relics.model.GameLanguage
+import com.example.relics.model.OtaSyncPhase
+import com.example.relics.ui.components.AnimatedAvatarWithFrame
+import com.example.relics.ui.components.RoyalAnimatedBackground
+import com.example.relics.ui.components.RoyalButton
+import com.example.relics.ui.components.RoyalButtonTone
+import com.example.relics.ui.components.RoyalCircleIconButton
+import com.example.relics.ui.components.RoyalPanel
+import com.example.relics.ui.theme.RoyalColors
+import com.example.relics.viewmodel.GameViewModel
+import kotlin.math.cos
+import kotlin.math.sin
+
+@Composable
+fun MainMenuScreen(vm: GameViewModel) {
+    val profile by vm.profile.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val strings by vm.strings.collectAsStateWithLifecycle()
+    val user by vm.currentUser.collectAsStateWithLifecycle()
+    val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
+    val effectiveConfig by vm.effectiveConfig.collectAsStateWithLifecycle()
+    val otaState by vm.otaState.collectAsStateWithLifecycle()
+    val activeEventsState by vm.activeEventsState.collectAsStateWithLifecycle()
+
+    val isAr = settings.language == GameLanguage.AR
+    val isMuted = !settings.musicEnabled && !settings.sfxEnabled
+    val dailyReady = MetaProgression.isDailyRewardReady(profile, MetaProgression.getCurrentEpochDay())
+    val claimableQuestsCount = MetaCatalog.QUEST_CATALOG.count { MetaProgression.isQuestClaimable(profile, it) } +
+        MetaCatalog.ACHIEVEMENT_CATALOG.count { MetaProgression.isAchievementClaimable(profile, it) }
+    val claimableMilestonesCount = MetaProgression.countClaimableMilestones(profile)
+    val liveEventsCount = (activeEventsState as? CloudUiState.Success)?.data?.size ?: 0
+    val avatar = remember(profile.equippedAvatarId) { AvatarCatalog.avatarById(profile.equippedAvatarId) }
+    val xpInfo = remember(profile) { AvatarFrameCatalog.computeXpProgress(profile) }
+    val seasonTitle = if (isAr) effectiveConfig.seasonTitleAr else effectiveConfig.seasonTitleEn
+    val announcement = if (isAr) effectiveConfig.announcementAr else effectiveConfig.announcementEn
+
+    RoyalAnimatedBackground(
+        graphicsQuality = settings.graphicsQuality,
+        reduceMotion = settings.reduceMotion
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            BoxWithConstraints(modifier = Modifier.widthIn(max = 980.dp)) {
+                val isWide = maxWidth >= 720.dp
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Clean Uncluttered Top Bar: Currencies + Studio/Sound/Settings
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatBadgeChip(
+                                icon = Icons.Filled.MonetizationOn,
+                                value = profile.coins.toString(),
+                                tint = RoyalColors.Gold
+                            )
+                            StatBadgeChip(
+                                icon = Icons.Filled.Star,
+                                value = profile.totalStars.toString(),
+                                tint = RoyalColors.GoldBright
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (isDeveloper) {
+                                RoyalCircleIconButton(
+                                    icon = Icons.Filled.AdminPanelSettings,
+                                    contentDescription = strings.devConsoleButton,
+                                    onClick = { vm.navigateToDevConsole() },
+                                    iconTint = RoyalColors.Amethyst,
+                                    borderColor = RoyalColors.Amethyst.copy(alpha = 0.65f),
+                                    testTag = "menu_dev_console_button"
+                                )
+                            }
+                            RoyalCircleIconButton(
+                                icon = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = strings.musicToggle,
+                                onClick = { vm.toggleQuickMute() },
+                                iconTint = if (isMuted) RoyalColors.Crimson else RoyalColors.Cyan,
+                                testTag = "menu_mute_button"
+                            )
+                            RoyalCircleIconButton(
+                                icon = Icons.Filled.Settings,
+                                contentDescription = strings.settings,
+                                onClick = { vm.openSettings() },
+                                testTag = "menu_settings_button"
+                            )
+                        }
+                    }
+
+                    // Profile Identity Pill (opens full PlayerProfileScreen)
+                    Surface(
+                        onClick = { vm.navigateToPlayerProfile() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("menu_identity_card"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = RoyalColors.NavyCard,
+                        border = BorderStroke(1.3.dp, RoyalColors.Gold.copy(alpha = 0.55f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AnimatedAvatarWithFrame(
+                                avatarRes = avatar.drawableRes,
+                                frameId = profile.equippedFrameId,
+                                size = 56.dp,
+                                reduceMotion = settings.reduceMotion,
+                                contentDescription = strings.playerProfileTitle
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = profile.displayName.ifBlank { user?.displayName ?: "Hero" },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = RoyalColors.Cream,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = RoyalColors.Gold.copy(alpha = 0.22f)
+                                    ) {
+                                        Text(
+                                            text = "Lv.${xpInfo.level}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                            color = RoyalColors.GoldBright,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                LinearProgressIndicator(
+                                    progress = { xpInfo.progressFraction },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(4.dp)),
+                                    color = RoyalColors.Cyan,
+                                    trackColor = RoyalColors.NavyDeep
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = if (user != null) Icons.Filled.VerifiedUser else Icons.Filled.Cloud,
+                                        contentDescription = null,
+                                        tint = if (user != null) RoyalColors.Emerald else RoyalColors.Amber,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = if (user != null) {
+                                            "${strings.linkedGoogleBadge} • ${if (isAr) xpInfo.titleAr else xpInfo.titleEn}"
+                                        } else {
+                                            strings.guestTrialBanner(effectiveConfig.guestMaxLevel)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (user != null) RoyalColors.Emerald else RoyalColors.Amber,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (user == null) {
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    onClick = { vm.openAuthPrompt() },
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("menu_link_google_chip"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = RoyalColors.Gold
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "Google",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = RoyalColors.NavyDeep
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Announcement / Maintenance Alert
+                    if (effectiveConfig.maintenanceMode || announcement.isNotBlank()) {
+                        RoyalPanel(
+                            borderColor = if (effectiveConfig.maintenanceMode) RoyalColors.Crimson else RoyalColors.Cyan.copy(alpha = 0.6f),
+                            containerColor = if (effectiveConfig.maintenanceMode) RoyalColors.CrimsonDeep.copy(alpha = 0.6f) else RoyalColors.NavyElevated.copy(alpha = 0.8f),
+                            contentPadding = PaddingValues(12.dp)
+                        ) {
+                            Text(
+                                text = if (effectiveConfig.maintenanceMode) {
+                                    "${strings.devMaintenanceLabel}: $announcement"
+                                } else announcement,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = RoyalColors.Cream
+                            )
+                        }
+                    }
+
+                    // Responsive Body: Side-by-Side on Wide Tablets, Vertical on Phones
+                    if (isWide) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1.1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                RoyalCourtyardHeroCard(
+                                    gameTitle = strings.gameTitle,
+                                    gameSubtitle = strings.gameSubtitle,
+                                    seasonTitle = seasonTitle,
+                                    levelBadge = strings.levelPrefix(profile.highestUnlockedLevel),
+                                    reduceMotion = settings.reduceMotion
+                                )
+                                PrimaryPlayAndRealmButtons(
+                                    highestLevel = profile.highestUnlockedLevel,
+                                    isAr = isAr,
+                                    stringsPlay = strings.play,
+                                    stringsMap = if (isAr) "خريطة المملكة" else "Kingdom Map",
+                                    stringsNightmare = strings.nightmareModeTitle,
+                                    stringsOnline = strings.onlineHubTitle,
+                                    onPlayCurrent = { vm.startLevel(profile.highestUnlockedLevel) },
+                                    onOpenMap = { vm.navigateToLevelMap() },
+                                    onNightmare = { vm.navigateToNightmareHub() },
+                                    onOnline = { vm.navigateToOnlineHub() }
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(0.9f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                MetaEventsAndVaultStrip(
+                                    liveEventsTitle = strings.liveEventsButton,
+                                    liveEventsBadge = if (otaState.phase == OtaSyncPhase.SYNCING) "..." else "$liveEventsCount",
+                                    milestoneTitle = strings.milestoneVaultTitle,
+                                    milestoneBadge = if (claimableMilestonesCount > 0) "$claimableMilestonesCount!" else "${profile.claimedMilestoneLevels.size}/${MetaCatalog.milestoneRewards.size}",
+                                    hasClaimableMilestones = claimableMilestonesCount > 0,
+                                    onOpenLiveEvents = { vm.openLiveEvents() },
+                                    onOpenMilestones = { vm.openMilestoneVault() }
+                                )
+                                MetaHubFourTilesGrid(
+                                    shopTitle = strings.shopTitle,
+                                    dailyTitle = strings.dailyTitle,
+                                    questsTitle = strings.questsTab,
+                                    relicHallTitle = strings.relicHallTitle,
+                                    dailyReady = dailyReady,
+                                    claimableQuestsCount = claimableQuestsCount,
+                                    equippedRelicsCount = profile.equippedRelicIds.size,
+                                    onShop = { vm.openShop() },
+                                    onDaily = { vm.openDaily() },
+                                    onQuests = { vm.openQuests() },
+                                    onRelicHall = { vm.openRelicHall() }
+                                )
+                            }
+                        }
+                    } else {
+                        RoyalCourtyardHeroCard(
+                            gameTitle = strings.gameTitle,
+                            gameSubtitle = strings.gameSubtitle,
+                            seasonTitle = seasonTitle,
+                            levelBadge = strings.levelPrefix(profile.highestUnlockedLevel),
+                            reduceMotion = settings.reduceMotion
+                        )
+                        PrimaryPlayAndRealmButtons(
+                            highestLevel = profile.highestUnlockedLevel,
+                            isAr = isAr,
+                            stringsPlay = strings.play,
+                            stringsMap = if (isAr) "خريطة المملكة" else "Kingdom Map",
+                            stringsNightmare = strings.nightmareModeTitle,
+                            stringsOnline = strings.onlineHubTitle,
+                            onPlayCurrent = { vm.startLevel(profile.highestUnlockedLevel) },
+                            onOpenMap = { vm.navigateToLevelMap() },
+                            onNightmare = { vm.navigateToNightmareHub() },
+                            onOnline = { vm.navigateToOnlineHub() }
+                        )
+                        MetaEventsAndVaultStrip(
+                            liveEventsTitle = strings.liveEventsButton,
+                            liveEventsBadge = if (otaState.phase == OtaSyncPhase.SYNCING) "..." else "$liveEventsCount",
+                            milestoneTitle = strings.milestoneVaultTitle,
+                            milestoneBadge = if (claimableMilestonesCount > 0) "$claimableMilestonesCount!" else "${profile.claimedMilestoneLevels.size}/${MetaCatalog.milestoneRewards.size}",
+                            hasClaimableMilestones = claimableMilestonesCount > 0,
+                            onOpenLiveEvents = { vm.openLiveEvents() },
+                            onOpenMilestones = { vm.openMilestoneVault() }
+                        )
+                        MetaHubFourTilesGrid(
+                            shopTitle = strings.shopTitle,
+                            dailyTitle = strings.dailyTitle,
+                            questsTitle = strings.questsTab,
+                            relicHallTitle = strings.relicHallTitle,
+                            dailyReady = dailyReady,
+                            claimableQuestsCount = claimableQuestsCount,
+                            equippedRelicsCount = profile.equippedRelicIds.size,
+                            onShop = { vm.openShop() },
+                            onDaily = { vm.openDaily() },
+                            onQuests = { vm.openQuests() },
+                            onRelicHall = { vm.openRelicHall() }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoyalCourtyardHeroCard(
+    gameTitle: String,
+    gameSubtitle: String,
+    seasonTitle: String,
+    levelBadge: String,
+    reduceMotion: Boolean
+) {
+    val driftPhase: Float
+    if (reduceMotion) {
+        driftPhase = 0.3f
+    } else {
+        val transition = rememberInfiniteTransition(label = "courtyard_drift")
+        val anim by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+            label = "sparkleDrift"
+        )
+        driftPhase = anim
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = RoyalColors.NavySurface,
+        border = BorderStroke(1.6.dp, RoyalColors.Gold.copy(alpha = 0.65f)),
+        tonalElevation = 8.dp
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
+            Image(
+                painter = painterResource(R.drawable.img_kingdom_courtyard),
+                contentDescription = gameTitle,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                RoyalColors.NavyDeep.copy(alpha = 0.18f),
+                                RoyalColors.NavyDeep.copy(alpha = 0.66f),
+                                RoyalColors.NavyDeep.copy(alpha = 0.96f)
+                            )
+                        )
+                    )
+            )
+            // Subtle 2.5D floating royal motes over the courtyard scene
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                for (i in 0 until 8) {
+                    val t = (driftPhase + i * 0.125f) % 1f
+                    val px = size.width * ((0.1f + i * 0.115f + 0.03f * sin(t * 6.283)).toFloat().coerceIn(0.05f, 0.95f))
+                    val py = size.height * (0.85f - t * 0.72f)
+                    val alpha = (sin(t * 3.14159) * 0.7f).toFloat().coerceIn(0f, 0.7f)
+                    drawCircle(
+                        color = if (i % 2 == 0) RoyalColors.GoldBright else RoyalColors.Cyan,
+                        radius = (3.5f + cos(t * 6.283).toFloat() * 1.2f).coerceAtLeast(2f),
+                        center = Offset(px, py),
+                        alpha = alpha
+                    )
+                }
+            }
+
+            // Balanced King Mascot Vignette in Upper End Corner
+            Image(
+                painter = painterResource(R.drawable.img_king_royal),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(14.dp)
+                    .size(62.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, RoyalColors.GoldBright, CircleShape)
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .align(Alignment.BottomStart)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = RoyalColors.Gold.copy(alpha = 0.22f),
+                    border = BorderStroke(1.dp, RoyalColors.Gold.copy(alpha = 0.65f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            tint = RoyalColors.GoldBright,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = seasonTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RoyalColors.GoldBright,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = gameTitle,
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 27.sp),
+                    color = RoyalColors.Cream
+                )
+                Text(
+                    text = "$gameSubtitle • $levelBadge",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RoyalColors.Gold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrimaryPlayAndRealmButtons(
+    highestLevel: Int,
+    isAr: Boolean,
+    stringsPlay: String,
+    stringsMap: String,
+    stringsNightmare: String,
+    stringsOnline: String,
+    onPlayCurrent: () -> Unit,
+    onOpenMap: () -> Unit,
+    onNightmare: () -> Unit,
+    onOnline: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        RoyalButton(
+            text = if (isAr) "$stringsPlay • م.$highestLevel" else "$stringsPlay • Lv.$highestLevel",
+            onClick = onPlayCurrent,
+            modifier = Modifier.weight(1.35f),
+            tone = RoyalButtonTone.GOLD,
+            icon = Icons.Filled.PlayArrow,
+            testTag = "menu_play_button"
+        )
+        RoyalButton(
+            text = stringsMap,
+            onClick = onOpenMap,
+            modifier = Modifier.weight(1f),
+            tone = RoyalButtonTone.EMERALD,
+            icon = Icons.Filled.Map,
+            testTag = "menu_map_button"
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        RoyalButton(
+            text = stringsNightmare,
+            onClick = onNightmare,
+            modifier = Modifier.weight(1f),
+            tone = RoyalButtonTone.CRIMSON,
+            icon = Icons.Filled.LocalFireDepartment,
+            testTag = "menu_nightmare_button"
+        )
+        RoyalButton(
+            text = stringsOnline,
+            onClick = onOnline,
+            modifier = Modifier.weight(1f),
+            tone = RoyalButtonTone.CYAN,
+            icon = Icons.Filled.Public,
+            testTag = "menu_online_button"
+        )
+    }
+}
+
+@Composable
+private fun MetaEventsAndVaultStrip(
+    liveEventsTitle: String,
+    liveEventsBadge: String,
+    milestoneTitle: String,
+    milestoneBadge: String,
+    hasClaimableMilestones: Boolean,
+    onOpenLiveEvents: () -> Unit,
+    onOpenMilestones: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        MetaQuickTile(
+            title = liveEventsTitle,
+            badge = liveEventsBadge,
+            icon = Icons.Filled.Explore,
+            accent = RoyalColors.Cyan,
+            onClick = onOpenLiveEvents,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_live_events_button"
+        )
+        MetaQuickTile(
+            title = milestoneTitle,
+            badge = milestoneBadge,
+            icon = Icons.Filled.Inventory2,
+            accent = if (hasClaimableMilestones) RoyalColors.Emerald else RoyalColors.Gold,
+            onClick = onOpenMilestones,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_milestones_button"
+        )
+    }
+}
+
+@Composable
+private fun MetaHubFourTilesGrid(
+    shopTitle: String,
+    dailyTitle: String,
+    questsTitle: String,
+    relicHallTitle: String,
+    dailyReady: Boolean,
+    claimableQuestsCount: Int,
+    equippedRelicsCount: Int,
+    onShop: () -> Unit,
+    onDaily: () -> Unit,
+    onQuests: () -> Unit,
+    onRelicHall: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        MetaHubSmallButton(
+            title = shopTitle,
+            icon = Icons.Filled.Storefront,
+            accent = RoyalColors.Gold,
+            badgeText = null,
+            onClick = onShop,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_shop_button"
+        )
+        MetaHubSmallButton(
+            title = dailyTitle,
+            icon = Icons.Filled.CardGiftcard,
+            accent = RoyalColors.Emerald,
+            badgeText = if (dailyReady) "!" else null,
+            onClick = onDaily,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_daily_button"
+        )
+        MetaHubSmallButton(
+            title = questsTitle,
+            icon = Icons.Filled.EmojiEvents,
+            accent = RoyalColors.Cyan,
+            badgeText = if (claimableQuestsCount > 0) "$claimableQuestsCount" else null,
+            onClick = onQuests,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_quests_button"
+        )
+        MetaHubSmallButton(
+            title = relicHallTitle,
+            icon = Icons.Filled.AccountBalance,
+            accent = RoyalColors.Amethyst,
+            badgeText = "$equippedRelicsCount/2",
+            onClick = onRelicHall,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_relic_hall_button"
+        )
+    }
+}
+
+@Composable
+private fun StatBadgeChip(
+    icon: ImageVector,
+    value: String,
+    tint: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = RoyalColors.NavyCard,
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = RoyalColors.Cream
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetaQuickTile(
+    title: String,
+    badge: String,
+    icon: ImageVector,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .defaultMinSize(minHeight = 56.dp)
+            .testTag(testTag),
+        shape = RoundedCornerShape(16.dp),
+        color = RoyalColors.NavyCard,
+        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = RoyalColors.Cream,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.22f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetaHubSmallButton(
+    title: String,
+    icon: ImageVector,
+    accent: Color,
+    badgeText: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .defaultMinSize(minHeight = 76.dp)
+            .testTag(testTag),
+        shape = RoundedCornerShape(16.dp),
+        color = RoyalColors.NavyCard,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+    ) {
+        Box(modifier = Modifier.padding(8.dp)) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RoyalColors.Cream,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (badgeText != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(accent)
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = badgeText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = RoyalColors.NavyDeep
+                    )
+                }
+            }
+        }
+    }
+}

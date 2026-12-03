@@ -1,18 +1,10 @@
-# Relics of the Kingdom (آثار المملكة)
+# Relics of the Kingdom (Android)
 
-Interactive **React + TypeScript** Match-3 puzzle adventure featuring variable-shape boards, multi-directional gravity, portals, obstacles, **King's Nightmare (`كابوس الملك`)** rescue challenges, full **Arabic (RTL) / English (LTR)** localization, and **Firebase Auth + Cloud Firestore** online progression.
+Native Android Kotlin & Jetpack Compose Match-3 Kingdom Adventure, rewritten from `csmmalek/RELICS-OF-THE-KINGDOM`.
 
 ## Features
-- **30-Level Campaign** across 3 Chapters (`Courtyard Bastions`, `Arcane Spires`, `Sunspire Throne`) with varied board silhouettes (`Rectangle`, `Vertical`, `Horizontal`, `Diamond`, `Cross`, `L-Shape`, `T-Shape`, `Portal Islands`, `Hollow Citadel`).
-- **4 Gravity Directions** (`DOWN`, `UP`, `LEFT`, `RIGHT`), **Portal Warp Cells**, **Treasure Chest Drops**, and **10 Active Board Obstacles** (`Ice`, `Crate Lv1/Lv2`, `Royal Lock`, `Stone Barrier`, `Magical Seal`, `Monster Blocker`, `Fire`, `Water`, `Moving Hazard`).
-- **King's Nightmare (`كابوس الملك`)**: 8 rescue scenarios with live danger meter, countdown timer, King emotional reactions, retry, and optional skip.
-- **Game Feel & 2.5D VFX**: Deterministic Match-3 state machine (`IDLE -> SWAPPING -> CHECKING_MATCHES -> EXPLODING -> FALLING -> CASCADING -> SETTLED`), hit-stop frames, quadratic trauma screen shake, object-pooled 5-layer `<canvas>` explosions, and Web Audio combo SFX.
-- **Meta & Online Systems**: Royal Shop, 7-Day Daily Rewards, Quests & Achievements, Royal Relic Hall (8 relics, Lv 1–3, 2 active equip slots), Google Sign-In cloud sync, Leaderboard, Royal Groups + Chat, Friends + Chat, Live Events, and Developer Control Panel.
-
-## Local Development & Build
-```bash
-npm install
-npm run dev
-npm run build
-npm run lint
-```
+- **Match-3 Engine**: 4-directional gravity, custom board masks, portals, treasure chests, chained specials (Lightning Sword, Siege Bomb, King's Seal), 10 obstacle types, Combo Fever, and 200+ campaign levels.
+- **King's Nightmare Mode**: Timed rescue levels with rising danger meters across 8 nightmare scenarios.
+- **Meta Progression**: Royal Shop, 7-day Daily Rewards, Quests & Achievements, 12 Restorable/Upgradeable Relics, Milestone Vaults, and unlockable Avatars.
+- **Bilingual UI & Audio**: Arabic (RTL) and English (LTR) localization with a clean LTR game board, SoundPool SFX, MediaPlayer music, and tactile haptics.
+- **Online Kingdom & GitHub OTA**: Google Sign-In via Jetpack Credential Manager, Firestore sync, Leaderboards, Clans/Groups & chat, Friends & direct chat, Live Events, Developer Control Panel, and GitHub OTA live content updates.

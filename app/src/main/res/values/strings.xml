@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Relics</string>
+    <string name="signing_in_google">Signing in with Google…</string>
+    <string name="sign_in_cancelled">Google sign-in cancelled.</string>
+    <string name="sign_in_failed">Google sign-in failed.</string>
+    <string name="network_error">Network error. Please check your connection.</string>
+    <string name="content_desc_avatar">Player Avatar</string>
+    <string name="content_desc_king_mascot">Royal King Mascot</string>
+    <string name="content_desc_courtyard_banner">Royal Kingdom Courtyard</string>
+    <string name="content_desc_map_background">Royal Kingdom Map</string>
+    <string name="content_desc_powerup">Power-Up Icon</string>
+    <string name="content_desc_piece">Royal Board Piece</string>
+</resources>

@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-relicsofthekingd-ac4811cb-9798-47a8-966a-13410cffcd29",
+      "database": "ai-studio-android-relicsof-7a7585ae-4621-4c27-ac62-e559a87dada0",
       "rules": "firestore.rules"
     }
   ],
