@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "contentRevision": 1,
+  "updatedAtIso": "2026-12-03T00:00:00Z",
+  "appUpdate": {
+    "latestVersion": "1.0.0",
+    "minRequiredVersion": "1.0.0",
+    "forceUpdate": false,
+    "titleAr": "تحديث المملكة المباشر",
+    "titleEn": "Live Kingdom Server Update",
+    "notesAr": "مراحل جديدة فوق ٢٠٠ وأحداث أسبوعية متجددة تصل تلقائياً من خادم GitHub عند توفر الإنترنت.",
+    "notesEn": "Bonus stages past Level 200 and fresh weekly live events delivered automatically from GitHub.",
+    "downloadUrl": "https://github.com/csmmalek/RELICS-OF-THE-KINGDOM/releases/latest"
+  },
+  "liveConfigOverride": {
+    "seasonTitleAr": "موسم الأبطال: بوابة السماء",
+    "seasonTitleEn": "Champions Season: Sky Gate",
+    "announcementAr": "متصل بخادم GitHub المباشر — مراحل إضافية وأحداث متجددة جاهزة!",
+    "announcementEn": "Connected to GitHub Live Server — bonus stages & seasonal events are live!"
+  },
+  "chapters": [
+    {
+      "chapter": 11,
+      "nameAr": "الفصل ١١: عرش النجوم الأبدي",
+      "nameEn": "Ch. 11: Eternal Star Throne"
+    }
+  ],
+  "levels": [
+    {
+      "number": 201,
+      "chapter": 11,
+      "nameAr": "بوابة السماء الملكية",
+      "nameEn": "Celestial Sky Gate",
+      "rows": 9,
+      "cols": 9,
+      "shapeKind": "ROYAL_CROWN",
+      "gravityDirection": "DOWN",
+      "moves": 30,
+      "coinReward": 850,
+      "startingSpecials": 2,
+      "isTreasureRush": true,
+      "isBossStage": false,
+      "obstaclePreset": "ICE_AND_LOCKS",
+      "obstacleCount": 14,
+      "goals": [
+        { "pieceType": "GOLDEN_CROWN", "targetCount": 42 },
+        { "obstacleKind": "ICE", "targetCount": 8 },
+        { "obstacleKind": "CHEST", "targetCount": 2 }
+      ],
+      "starThresholds": [16500, 24500, 33000]
+    },
+    {
+      "number": 202,
+      "chapter": 11,
+      "nameAr": "حصن المجرة التوأم",
+      "nameEn": "Twin Star Citadel",
+      "rows": 9,
+      "cols": 9,
+      "shapeKind": "TWIN_CHAMBERS",
+      "gravityDirection": "RIGHT",
+      "moves": 28,
+      "coinReward": 900,
+      "startingSpecials": 1,
+      "isTreasureRush": false,
+      "isBossStage": false,
+      "obstaclePreset": "STONES_AND_SEALS",
+      "obstacleCount": 12,
+      "goals": [
+        { "pieceType": "ROYAL_SHIELD", "targetCount": 40 },
+        { "obstacleKind": "STONE", "targetCount": 6 },
+        { "obstacleKind": "SEAL", "targetCount": 6 }
+      ],
+      "starThresholds": [17200, 25500, 34500]
+    },
+    {
+      "number": 203,
+      "chapter": 11,
+      "nameAr": "كابوس زعيم السماء",
+      "nameEn": "Sky Sovereign Boss",
+      "rows": 9,
+      "cols": 9,
+      "shapeKind": "OCTAGON_BASTION",
+      "gravityDirection": "DOWN",
+      "moves": 32,
+      "coinReward": 1400,
+      "startingSpecials": 3,
+      "isTreasureRush": false,
+      "isBossStage": true,
+      "obstaclePreset": "MONSTERS_AND_FIRE",
+      "obstacleCount": 14,
+      "goals": [
+        { "obstacleKind": "MONSTER", "targetCount": 4 },
+        { "obstacleKind": "CRATE", "targetCount": 8 },
+        { "pieceType": "MAGIC_POTION", "targetCount": 44 }
+      ],
+      "starThresholds": [19500, 28500, 38500]
+    }
+  ],
+  "events": [
+    {
+      "id": "gh_weekly_star_surge",
+      "titleAr": "مهرجان النجوم المباشر",
+      "titleEn": "Live Starlight Surge",
+      "descriptionAr": "اكسب مراحل إضافية واجمع النجوم لفتح صندوق الكنز الأسبوعي.",
+      "descriptionEn": "Win campaign stages and collect stars to claim the weekly GitHub vault reward.",
+      "category": "WEEKLY",
+      "goalKind": "WIN_LEVELS",
+      "targetCount": 5,
+      "rewardCoins": 550,
+      "rewardPowerUp": "KINGS_SEAL",
+      "activeFlag": true,
+      "scheduleLabel": "GITHUB WEEKLY"
+    },
+    {
+      "id": "gh_seasonal_gem_rush",
+      "titleAr": "حمى الجواهر السماوية",
+      "titleEn": "Celestial Gem Rush",
+      "descriptionAr": "طابق ٢٠٠ جوهرة في أي مرحلة واحصل على قنبلة التاج + 400 عملة.",
+      "descriptionEn": "Match 200 gems across any stage to earn a Crowned Bomb and 400 coins.",
+      "category": "SEASONAL",
+      "goalKind": "MATCH_PIECES",
+      "targetCount": 200,
+      "rewardCoins": 400,
+      "rewardPowerUp": "SIEGE_BOMB",
+      "activeFlag": true,
+      "scheduleLabel": "SEASONAL LIVE"
+    }
+  ],
+  "milestoneRewards": [
+    {
+      "level": 203,
+      "coins": 4000,
+      "powerUps": {
+        "ROYAL_HAMMER": 4,
+        "SIEGE_BOMB": 4,
+        "LIGHTNING_SWORD": 4,
+        "KINGS_SEAL": 4
+      },
+      "titleAr": "تاج الفصل ١١ الأسطوري",
+      "titleEn": "Chapter 11 Starlight Vault"
+    }
+  ]
+}

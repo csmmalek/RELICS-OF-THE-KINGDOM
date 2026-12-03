@@ -31,6 +31,7 @@
         "claimedEventIds": { "type": "array" },
         "skippedLevels": { "type": "array" },
         "clearedNightmares": { "type": "array" },
+        "claimedMilestoneLevels": { "type": "array" },
         "clanId": { "type": "string" },
         "clanName": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },

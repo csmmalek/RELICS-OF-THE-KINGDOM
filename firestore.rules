@@ -52,11 +52,11 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
              data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 50 &&
-             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 30 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 1000 &&
              data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
-             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 300 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 3000 &&
              data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
-             data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 30 &&
+             data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 100 &&
              data.totalPiecesMatched is int && data.totalPiecesMatched >= 0 &&
              data.totalSpecialsForged is int && data.totalSpecialsForged >= 0 &&
              data.totalObstaclesBroken is int && data.totalObstaclesBroken >= 0 &&
@@ -71,10 +71,11 @@ service cloud.firestore {
              isValidStringList(data.equippedRelicIds, 5) &&
              isValidStringList(data.unlockedAvatars, 20) &&
              isValidStringList(data.claimedQuestIds, 50) &&
-             isValidStringList(data.claimedAchievementIds, 50) &&
+             isValidStringList(data.claimedAchievementIds, 80) &&
              isValidStringList(data.claimedEventIds, 100) &&
-             isValidIntList(data.skippedLevels, 30) &&
-             isValidStringList(data.clearedNightmares, 20) &&
+             isValidIntList(data.skippedLevels, 500) &&
+             isValidStringList(data.clearedNightmares, 100) &&
+             (!('claimedMilestoneLevels' in data) || isValidIntList(data.claimedMilestoneLevels, 100)) &&
              (!('clanId' in data) || (data.clanId is string && data.clanId.size() <= 128)) &&
              (!('clanName' in data) || (data.clanName is string && data.clanName.size() <= 40));
     }
@@ -83,10 +84,10 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
              data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 50 &&
-             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 300 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 3000 &&
              data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
-             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 30 &&
-             data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 30 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 1000 &&
+             data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 100 &&
              data.accountStatus in ['ACTIVE', 'VIP', 'SUSPENDED'] &&
              data.publicVisible is bool && data.publicVisible == true &&
              (!('clanId' in data) || (data.clanId is string && data.clanId.size() <= 128)) &&
@@ -94,13 +95,14 @@ service cloud.firestore {
     }
 
     function isValidGameConfig(data) {
-      return data.guestMaxLevel is int && data.guestMaxLevel >= 1 && data.guestMaxLevel <= 30 &&
+      return data.guestMaxLevel is int && data.guestMaxLevel >= 1 && data.guestMaxLevel <= 1000 &&
              data.globalCoinMultiplier is int && data.globalCoinMultiplier >= 1 && data.globalCoinMultiplier <= 5 &&
              data.announcementAr is string && data.announcementAr.size() <= 180 &&
              data.announcementEn is string && data.announcementEn.size() <= 180 &&
              data.seasonTitleAr is string && data.seasonTitleAr.size() >= 1 && data.seasonTitleAr.size() <= 80 &&
              data.seasonTitleEn is string && data.seasonTitleEn.size() >= 1 && data.seasonTitleEn.size() <= 80 &&
-             data.maintenanceMode is bool;
+             data.maintenanceMode is bool &&
+             (!('otaFeedUrl' in data) || (data.otaFeedUrl is string && data.otaFeedUrl.size() <= 300));
     }
 
     function isValidGameEvent(data) {
@@ -138,7 +140,7 @@ service cloud.firestore {
              data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 30 &&
              data.memberUids[0] is string &&
              data.memberCount is int && data.memberCount == data.memberUids.size() &&
-             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 10000 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 100000 &&
              data.openToJoin is bool;
     }
 
@@ -180,7 +182,7 @@ service cloud.firestore {
                          'accountStatus', 'powerUps', 'levelStars', 'levelBestScores',
                          'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
                          'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
-                         'skippedLevels', 'clearedNightmares', 'clanId', 'clanName',
+                         'skippedLevels', 'clearedNightmares', 'claimedMilestoneLevels', 'clanId', 'clanName',
                          'createdAt', 'updatedAt'
                        ]) &&
                        isValidPrivateUser(incoming());
@@ -208,7 +210,7 @@ service cloud.firestore {
                             'powerUps', 'levelStars', 'levelBestScores',
                             'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
                             'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
-                            'skippedLevels', 'clearedNightmares', 'clanId', 'clanName', 'updatedAt'
+                            'skippedLevels', 'clearedNightmares', 'claimedMilestoneLevels', 'clanId', 'clanName', 'updatedAt'
                           ]))
                        );
 
@@ -280,7 +282,7 @@ service cloud.firestore {
                        incoming().keys().hasOnly([
                          'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
                          'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
-                         'maintenanceMode', 'updatedAt'
+                         'maintenanceMode', 'otaFeedUrl', 'updatedAt'
                        ]) &&
                        isValidGameConfig(incoming());
 
@@ -291,7 +293,7 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
                          'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
-                         'maintenanceMode', 'updatedAt'
+                         'maintenanceMode', 'otaFeedUrl', 'updatedAt'
                        ]);
 
       allow delete: if false;
