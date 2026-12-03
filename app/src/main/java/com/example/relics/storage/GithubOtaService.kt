@@ -128,6 +128,9 @@ class GithubOtaService(
             surfaceTintHex = sanitizeHexColor(raw.surfaceTintHex, "#142354"),
             iconPreset = raw.iconPreset,
             heroArtwork = raw.heroArtwork,
+            heroImageUrl = raw.heroImageUrl?.trim()?.takeIf {
+                it.startsWith("https://", ignoreCase = true)
+            }?.take(400),
             featuredLevelNumbers = raw.featuredLevelNumbers.filter { it in 1..1000 }.distinct().take(24),
             tiers = cleanTiers,
             cards = cleanCards
@@ -254,6 +257,10 @@ class GithubOtaService(
             )
         }
 
+        val singleCampaign = sanitizeFeaturedCampaign(raw.featuredCampaign)
+        val cleanCampaignList = raw.featuredCampaigns.mapNotNull { sanitizeFeaturedCampaign(it) }
+            .distinctBy { it.id }
+
         return RemoteLiveContentPayload(
             schemaVersion = raw.schemaVersion.coerceIn(1, 10),
             contentRevision = raw.contentRevision.coerceAtLeast(1),
@@ -261,7 +268,8 @@ class GithubOtaService(
             patchMode = raw.patchMode,
             appUpdate = cleanUpdate,
             liveConfigOverride = cleanConfig,
-            featuredCampaign = sanitizeFeaturedCampaign(raw.featuredCampaign),
+            featuredCampaign = singleCampaign,
+            featuredCampaigns = cleanCampaignList,
             chapters = cleanChapters,
             levels = cleanLevels,
             editableLevels = cleanEditableLevels,
@@ -319,10 +327,26 @@ class GithubOtaService(
             .map { it.level }
             .sorted()
 
+        val baseCampaignsMap = linkedMapOf<String, FeaturedCampaignSpec>().apply {
+            current?.featuredCampaign?.let { put(it.id, it) }
+            current?.featuredCampaigns?.forEach { put(it.id, it) }
+        }
+        val incomingCampaignsList = buildList {
+            incoming.featuredCampaign?.let { add(it) }
+            addAll(incoming.featuredCampaigns)
+        }.distinctBy { it.id }
+
+        val addedCampaigns = mutableListOf<String>()
+        val updatedCampaigns = mutableListOf<String>()
+        incomingCampaignsList.forEach { camp ->
+            val prev = baseCampaignsMap[camp.id]
+            if (prev == null) addedCampaigns.add(camp.id)
+            else if (prev != camp) updatedCampaigns.add(camp.id)
+        }
+
         val hasConfigChanges = incoming.liveConfigOverride != null &&
             incoming.liveConfigOverride != current?.liveConfigOverride
-        val hasFeaturedCampaignChange = incoming.featuredCampaign != null &&
-            incoming.featuredCampaign != current?.featuredCampaign
+        val hasFeaturedCampaignChange = addedCampaigns.isNotEmpty() || updatedCampaigns.isNotEmpty()
 
         return OtaDiffSummary(
             previousRevision = current?.contentRevision ?: 0,
@@ -335,6 +359,8 @@ class GithubOtaService(
             addedMilestones = addedMilestones,
             hasConfigChanges = hasConfigChanges,
             hasFeaturedCampaignChange = hasFeaturedCampaignChange,
+            addedCampaignIds = addedCampaigns,
+            updatedCampaignIds = updatedCampaigns,
             payloadBytes = payloadBytes,
             isIncrementalPatch = incoming.patchMode == OtaPatchMode.INCREMENTAL
         )
@@ -384,6 +410,16 @@ class GithubOtaService(
             )
         }
 
+        val mergedCampaignsMap = linkedMapOf<String, FeaturedCampaignSpec>().apply {
+            base.featuredCampaign?.let { put(it.id, it) }
+            base.featuredCampaigns.forEach { put(it.id, it) }
+            incoming.featuredCampaign?.let { put(it.id, it) }
+            incoming.featuredCampaigns.forEach { put(it.id, it) }
+        }
+        val primaryCampaign = incoming.featuredCampaign
+            ?: incoming.featuredCampaigns.firstOrNull()
+            ?: base.featuredCampaign
+
         return RemoteLiveContentPayload(
             schemaVersion = maxOf(base.schemaVersion, incoming.schemaVersion),
             contentRevision = maxOf(incoming.contentRevision, base.contentRevision + 1),
@@ -391,7 +427,8 @@ class GithubOtaService(
             patchMode = OtaPatchMode.FULL,
             appUpdate = incoming.appUpdate ?: base.appUpdate,
             liveConfigOverride = mergedConfig,
-            featuredCampaign = incoming.featuredCampaign ?: base.featuredCampaign,
+            featuredCampaign = primaryCampaign,
+            featuredCampaigns = mergedCampaignsMap.values.toList(),
             chapters = mergedChapters.values.sortedBy { it.chapter },
             levels = mergedRemoteLevels.values.sortedBy { it.number },
             editableLevels = mergedEditableLevels.values.sortedBy { it.number },
@@ -427,6 +464,7 @@ class GithubOtaService(
                     asPayload.milestoneRewards.isNotEmpty() ||
                     asPayload.liveConfigOverride != null ||
                     asPayload.featuredCampaign != null ||
+                    asPayload.featuredCampaigns.isNotEmpty() ||
                     asPayload.appUpdate != null
                 )
         ) {
@@ -517,10 +555,35 @@ class GithubOtaService(
                 RemoteLiveContentPayload(
                     contentRevision = (currentPayload?.contentRevision ?: 1) + 1,
                     patchMode = OtaPatchMode.INCREMENTAL,
-                    featuredCampaign = asCampaign
+                    featuredCampaign = asCampaign,
+                    featuredCampaigns = listOf(asCampaign)
                 )
             )
             if (wrapped.featuredCampaign != null) {
+                val diff = computeDiff(currentPayload, wrapped, byteCount)
+                return InternalUpdateParseResult.Success(
+                    StagedInternalUpdate(
+                        fileName = fileName,
+                        fileSizeBytes = byteCount,
+                        incomingPayload = wrapped,
+                        diff = diff
+                    )
+                )
+            }
+        }
+
+        // 5. Try List<FeaturedCampaignSpec>
+        val asCampaignList = runCatching { prefs.json.decodeFromString<List<FeaturedCampaignSpec>>(trimmed) }.getOrNull()
+        if (asCampaignList != null && asCampaignList.isNotEmpty()) {
+            val wrapped = sanitizePayload(
+                RemoteLiveContentPayload(
+                    contentRevision = (currentPayload?.contentRevision ?: 1) + 1,
+                    patchMode = OtaPatchMode.INCREMENTAL,
+                    featuredCampaign = asCampaignList.firstOrNull(),
+                    featuredCampaigns = asCampaignList
+                )
+            )
+            if (wrapped.featuredCampaigns.isNotEmpty()) {
                 val diff = computeDiff(currentPayload, wrapped, byteCount)
                 return InternalUpdateParseResult.Success(
                     StagedInternalUpdate(
@@ -658,52 +721,55 @@ class GithubOtaService(
   "schemaVersion": 1,
   "contentRevision": $nextRevision,
   "patchMode": "INCREMENTAL",
-  "featuredCampaign": {
-    "id": "dragon_festival_s1",
-    "active": true,
-    "badgeAr": "حدث موسمي كبير",
-    "badgeEn": "Major Seasonal Event",
-    "titleAr": "مهرجان التنين الذهبي",
-    "titleEn": "Golden Dragon Festival",
-    "subtitleAr": "اكسر الجواهر واحصل على كنوز التنين الحصرية",
-    "subtitleEn": "Match royal relics to unlock Dragon vaults",
-    "storyAr": "استيقظ التنين الحارس فوق القلعة السماوية حاملاً صناديق نادرة.",
-    "storyEn": "The Celestial Dragon awakens above the keep bearing rare treasure vaults.",
-    "scheduleLabelAr": "متاح هذا الأسبوع",
-    "scheduleLabelEn": "Live This Week",
-    "ctaLabelAr": "دخول الحدث الكبير",
-    "ctaLabelEn": "Enter Major Event",
-    "accentColorHex": "#F2C14E",
-    "secondaryColorHex": "#4CC9F0",
-    "surfaceTintHex": "#142354",
-    "iconPreset": "DRAGON",
-    "heroArtwork": "DRAGON_WARDEN",
-    "featuredLevelNumbers": [201, 202],
-    "tiers": [
-      {
-        "id": "tier_1",
-        "titleAr": "الفوز بـ 3 مراحل",
-        "titleEn": "Win 3 Stages",
-        "goalKind": "WIN_LEVELS",
-        "targetCount": 3,
-        "rewardCoins": 500,
-        "rewardPowerUp": "ROYAL_HAMMER",
-        "rewardPowerUpCount": 1,
-        "highlightBadgeAr": "المكافأة 1",
-        "highlightBadgeEn": "Tier 1"
-      }
-    ],
-    "cards": [
-      {
-        "titleAr": "قواعد الحدث",
-        "titleEn": "Event Rules",
-        "bodyAr": "كل فوز يحتسب تلقائياً في مسار الجوائز أعلاه.",
-        "bodyEn": "Every victory automatically advances the reward track above.",
-        "badgeAr": "ميزة جديدة",
-        "badgeEn": "New Feature"
-      }
-    ]
-  },
+  "featuredCampaigns": [
+    {
+      "id": "dragon_festival_s1",
+      "active": true,
+      "badgeAr": "حدث موسمي كبير",
+      "badgeEn": "Major Seasonal Event",
+      "titleAr": "مهرجان التنين الذهبي",
+      "titleEn": "Golden Dragon Festival",
+      "subtitleAr": "اكسر الجواهر واحصل على كنوز التنين الحصرية",
+      "subtitleEn": "Match royal relics to unlock Dragon vaults",
+      "storyAr": "استيقظ التنين الحارس فوق القلعة السماوية حاملاً صناديق نادرة.",
+      "storyEn": "The Celestial Dragon awakens above the keep bearing rare treasure vaults.",
+      "scheduleLabelAr": "متاح هذا الأسبوع",
+      "scheduleLabelEn": "Live This Week",
+      "ctaLabelAr": "دخول الحدث الكبير",
+      "ctaLabelEn": "Enter Major Event",
+      "accentColorHex": "#F2C14E",
+      "secondaryColorHex": "#4CC9F0",
+      "surfaceTintHex": "#142354",
+      "iconPreset": "DRAGON",
+      "heroArtwork": "DRAGON_WARDEN",
+      "heroImageUrl": null,
+      "featuredLevelNumbers": [201, 202],
+      "tiers": [
+        {
+          "id": "tier_1",
+          "titleAr": "الفوز بـ 3 مراحل",
+          "titleEn": "Win 3 Stages",
+          "goalKind": "WIN_LEVELS",
+          "targetCount": 3,
+          "rewardCoins": 500,
+          "rewardPowerUp": "ROYAL_HAMMER",
+          "rewardPowerUpCount": 1,
+          "highlightBadgeAr": "المكافأة 1",
+          "highlightBadgeEn": "Tier 1"
+        }
+      ],
+      "cards": [
+        {
+          "titleAr": "قواعد الحدث",
+          "titleEn": "Event Rules",
+          "bodyAr": "كل فوز يحتسب تلقائياً في مسار الجوائز أعلاه.",
+          "bodyEn": "Every victory automatically advances the reward track above.",
+          "badgeAr": "ميزة جديدة",
+          "badgeEn": "New Feature"
+        }
+      ]
+    }
+  ],
   "levels": [
     {
       "number": 201,

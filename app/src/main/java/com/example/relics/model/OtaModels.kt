@@ -167,6 +167,7 @@ data class FeaturedCampaignSpec(
     val surfaceTintHex: String = "#142354",
     val iconPreset: EventUiIconPreset = EventUiIconPreset.CROWN,
     val heroArtwork: EventUiHeroArtwork = EventUiHeroArtwork.DRAGON_WARDEN,
+    val heroImageUrl: String? = null,
     val featuredLevelNumbers: List<Int> = emptyList(),
     val tiers: List<FeaturedCampaignTier> = emptyList(),
     val cards: List<FeaturedCampaignCardBlock> = emptyList()
@@ -188,6 +189,7 @@ data class RemoteLiveContentPayload(
     val appUpdate: RemoteAppUpdate? = null,
     val liveConfigOverride: RemoteConfigOverride? = null,
     val featuredCampaign: FeaturedCampaignSpec? = null,
+    val featuredCampaigns: List<FeaturedCampaignSpec> = emptyList(),
     val chapters: List<RemoteChapterMeta> = emptyList(),
     val levels: List<RemoteLevelSpec> = emptyList(),
     val editableLevels: List<EditableLevelSpec> = emptyList(),
@@ -223,6 +225,8 @@ data class OtaDiffSummary(
     val addedMilestones: List<Int> = emptyList(),
     val hasConfigChanges: Boolean = false,
     val hasFeaturedCampaignChange: Boolean = false,
+    val addedCampaignIds: List<String> = emptyList(),
+    val updatedCampaignIds: List<String> = emptyList(),
     val payloadBytes: Long = 0L,
     val isIncrementalPatch: Boolean = false
 ) {
@@ -232,13 +236,16 @@ data class OtaDiffSummary(
     val totalEventChanges: Int
         get() = (addedEventIds + updatedEventIds).distinct().size
 
+    val totalCampaignChanges: Int
+        get() = (addedCampaignIds + updatedCampaignIds).distinct().size
+
     val totalExtraChanges: Int
         get() = addedChapters.size + addedMilestones.size
 
     val totalChangedItems: Int
         get() = totalLevelChanges + totalEventChanges + totalExtraChanges +
             (if (hasConfigChanges) 1 else 0) +
-            (if (hasFeaturedCampaignChange) 1 else 0)
+            maxOf(totalCampaignChanges, if (hasFeaturedCampaignChange) 1 else 0)
 }
 
 @Immutable

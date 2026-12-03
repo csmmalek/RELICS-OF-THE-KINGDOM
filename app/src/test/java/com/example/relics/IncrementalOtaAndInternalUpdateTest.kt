@@ -153,6 +153,69 @@ class IncrementalOtaAndInternalUpdateTest {
 
         val promptAr = GithubOtaService.buildAiUpdatePromptTemplate(com.example.relics.model.GameLanguage.AR, nextRevision = 5)
         assertTrue(promptAr.contains("featuredCampaign"))
+        assertTrue(promptAr.contains("heroImageUrl"))
         assertTrue(promptAr.contains("\"contentRevision\": 5"))
+    }
+
+    @Test
+    fun multiFeaturedCampaignsMergeIncrementallyAndSanitizeBannerUrls() {
+        val rawFirst = """
+            [
+              {
+                "id": "winter_citadel",
+                "active": true,
+                "badgeAr": "شتاء الملك",
+                "badgeEn": "Royal Winter",
+                "titleAr": "قلعة الجليد",
+                "titleEn": "Ice Citadel",
+                "heroImageUrl": "https://cdn.example.com/banners/ice_citadel.png",
+                "accentColorHex": "#4CC9F0"
+              },
+              {
+                "id": "insecure_banner_event",
+                "active": true,
+                "badgeAr": "تجربة",
+                "badgeEn": "Test",
+                "titleAr": "حدث رابط غير آمن",
+                "titleEn": "Insecure URL Event",
+                "heroImageUrl": "http://insecure.example.com/banner.jpg"
+              }
+            ]
+        """.trimIndent()
+
+        val firstRes = service.parseInternalUpdateFile(rawFirst, currentPayload = null, fileName = "events_pack.json", fileSizeBytes = 700L)
+        assertTrue(firstRes is InternalUpdateParseResult.Success)
+        val firstPayload = (firstRes as InternalUpdateParseResult.Success).staged.incomingPayload
+        assertEquals(2, firstPayload.featuredCampaigns.size)
+        assertEquals("https://cdn.example.com/banners/ice_citadel.png", firstPayload.featuredCampaigns[0].heroImageUrl)
+        assertEquals(null, firstPayload.featuredCampaigns[1].heroImageUrl)
+
+        val secondPatchJson = """
+            {
+              "contentRevision": 9,
+              "patchMode": "INCREMENTAL",
+              "featuredCampaigns": [
+                {
+                  "id": "desert_oasis",
+                  "active": true,
+                  "badgeAr": "واحة الكنوز",
+                  "badgeEn": "Treasure Oasis",
+                  "titleAr": "واحة الصحراء",
+                  "titleEn": "Desert Oasis",
+                  "heroImageUrl": "https://cdn.example.com/banners/oasis.webp",
+                  "accentColorHex": "#F2C14E"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val secondRes = service.parseInternalUpdateFile(secondPatchJson, currentPayload = firstPayload, fileName = "oasis_patch.json", fileSizeBytes = 500L)
+        assertTrue(secondRes is InternalUpdateParseResult.Success)
+        val secondStaged = (secondRes as InternalUpdateParseResult.Success).staged
+        assertEquals(listOf("desert_oasis"), secondStaged.diff.addedCampaignIds)
+
+        val merged = service.mergePayloads(firstPayload, secondStaged.incomingPayload, forceIncrementalMerge = true)
+        assertEquals(listOf("winter_citadel", "insecure_banner_event", "desert_oasis"), merged.featuredCampaigns.map { it.id })
+        assertEquals(9, merged.contentRevision)
     }
 }

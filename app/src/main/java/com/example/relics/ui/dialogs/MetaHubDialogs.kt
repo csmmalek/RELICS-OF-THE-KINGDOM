@@ -59,6 +59,7 @@ import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
 import com.example.relics.ui.components.RoyalDialogHeader
 import com.example.relics.ui.components.RoyalPanel
+import com.example.relics.ui.screens.FeaturedCampaignListCard
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -491,10 +492,12 @@ fun MilestoneVaultDialog(vm: GameViewModel) {
 fun LiveEventsOtaDialog(vm: GameViewModel) {
     val otaState by vm.otaState.collectAsStateWithLifecycle()
     val eventsState by vm.activeEventsState.collectAsStateWithLifecycle()
+    val featuredCampaigns by vm.featuredCampaigns.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val isAr = settings.language == GameLanguage.AR
 
     Dialog(onDismissRequest = { vm.closeLiveEvents() }) {
         RoyalPanel {
@@ -577,10 +580,23 @@ fun LiveEventsOtaDialog(vm: GameViewModel) {
             Spacer(Modifier.height(10.dp))
             val events = (eventsState as? CloudUiState.Success)?.data.orEmpty()
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().height(250.dp),
+                modifier = Modifier.fillMaxWidth().height(270.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (events.isEmpty()) {
+                items(featuredCampaigns, key = { "fc_${it.id}" }) { camp ->
+                    val readyTiers = camp.tiers.count { tier ->
+                        val claimKey = vm.campaignTierClaimKey(camp.id, tier.id)
+                        claimKey !in profile.claimedEventIds && vm.getCampaignTierProgress(tier) >= tier.targetCount
+                    }
+                    FeaturedCampaignListCard(
+                        campaign = camp,
+                        isAr = isAr,
+                        readyRewardsCount = readyTiers,
+                        onEnter = { vm.openFeaturedCampaign(camp.id) },
+                        testTag = "live_events_featured_${camp.id}"
+                    )
+                }
+                if (events.isEmpty() && featuredCampaigns.isEmpty()) {
                     item {
                         Text(strings.noEventsYet, style = MaterialTheme.typography.bodyMedium, color = RoyalColors.CreamMuted)
                     }
@@ -703,11 +719,14 @@ fun InGameUpdateDialog(vm: GameViewModel) {
                         )
                     }
                     if (diff.hasFeaturedCampaignChange) {
-                        val fcTitle = pending.incomingPayload.featuredCampaign?.let { fc ->
+                        val fcTitles = buildList {
+                            pending.incomingPayload.featuredCampaign?.let { add(it) }
+                            addAll(pending.incomingPayload.featuredCampaigns)
+                        }.distinctBy { it.id }.joinToString(", ") { fc ->
                             if (isAr) fc.titleAr else fc.titleEn
-                        }.orEmpty()
+                        }
                         Text(
-                            text = "• ${strings.inGameUpdateMajorEvent(fcTitle)}",
+                            text = "• ${strings.inGameUpdateMajorEvent(fcTitles)}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = RoyalColors.GoldBright
                         )

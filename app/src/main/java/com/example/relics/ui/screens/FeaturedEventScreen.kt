@@ -65,8 +65,10 @@ import com.example.relics.data.LevelCatalog
 import com.example.relics.model.CloudUiState
 import com.example.relics.model.EventUiHeroArtwork
 import com.example.relics.model.EventUiIconPreset
+import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.PowerUpType
+import com.example.relics.storage.rememberRemoteEventBitmap
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
@@ -240,12 +242,22 @@ fun FeaturedEventScreen(vm: GameViewModel) {
                             tonalElevation = 8.dp
                         ) {
                             Box(modifier = Modifier.fillMaxWidth().height(216.dp)) {
-                                Image(
-                                    painter = painterResource(heroRes),
-                                    contentDescription = titleText,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                val remoteBanner = rememberRemoteEventBitmap(active.heroImageUrl)
+                                if (remoteBanner != null) {
+                                    Image(
+                                        bitmap = remoteBanner,
+                                        contentDescription = titleText,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Image(
+                                        painter = painterResource(heroRes),
+                                        contentDescription = titleText,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -613,3 +625,135 @@ fun FeaturedEventScreen(vm: GameViewModel) {
         }
     }
 }
+
+@Composable
+fun FeaturedCampaignListCard(
+    campaign: FeaturedCampaignSpec,
+    isAr: Boolean,
+    readyRewardsCount: Int,
+    onEnter: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String = "featured_campaign_card_${campaign.id}"
+) {
+    val accent = remember(campaign.accentColorHex) {
+        parseHexColorSafely(campaign.accentColorHex, RoyalColors.Gold)
+    }
+    val secondary = remember(campaign.secondaryColorHex) {
+        parseHexColorSafely(campaign.secondaryColorHex, RoyalColors.Cyan)
+    }
+    val surfaceTint = remember(campaign.surfaceTintHex) {
+        parseHexColorSafely(campaign.surfaceTintHex, RoyalColors.NavyCard)
+    }
+    val heroRes = eventHeroDrawableRes(campaign.heroArtwork)
+    val remoteBitmap = rememberRemoteEventBitmap(campaign.heroImageUrl)
+    val badgeIcon = eventPresetIcon(campaign.iconPreset)
+    val badgeText = if (isAr) campaign.badgeAr else campaign.badgeEn
+    val titleText = if (isAr) campaign.titleAr else campaign.titleEn
+    val subtitleText = if (isAr) campaign.subtitleAr else campaign.subtitleEn
+    val ctaText = if (isAr) campaign.ctaLabelAr else campaign.ctaLabelEn
+
+    Surface(
+        onClick = onEnter,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(testTag),
+        shape = RoundedCornerShape(16.dp),
+        color = surfaceTint,
+        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.85f)),
+        tonalElevation = 4.dp
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (remoteBitmap != null) {
+                Image(
+                    bitmap = remoteBitmap,
+                    contentDescription = titleText,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                    alpha = 0.30f
+                )
+            } else {
+                Image(
+                    painter = painterResource(heroRes),
+                    contentDescription = titleText,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                    alpha = 0.24f
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                surfaceTint.copy(alpha = 0.68f),
+                                RoyalColors.NavyDeep.copy(alpha = 0.90f)
+                            )
+                        )
+                    )
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.22f))
+                            .border(1.2.dp, accent, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(badgeIcon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = badgeText,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = secondary
+                            )
+                            if (readyRewardsCount > 0) {
+                                Spacer(Modifier.width(6.dp))
+                                Surface(shape = CircleShape, color = RoyalColors.Emerald) {
+                                    Text(
+                                        text = "$readyRewardsCount!",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = RoyalColors.NavyDeep,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = titleText,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = RoyalColors.Cream,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (subtitleText.isNotBlank()) {
+                    Text(
+                        text = subtitleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RoyalColors.CreamMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                RoyalButton(
+                    text = ctaText,
+                    onClick = onEnter,
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.GOLD,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                    testTag = "${testTag}_open"
+                )
+            }
+        }
+    }
+}
+

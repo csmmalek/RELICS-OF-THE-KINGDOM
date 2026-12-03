@@ -1462,9 +1462,13 @@ private fun StudioInternalUpdatePanel(
                             )
                         }
                         if (diff.hasFeaturedCampaignChange) {
-                            val fcTitle = stagedUpdate.incomingPayload.featuredCampaign?.let { fc ->
+                            val allIncomingCampaigns = buildList {
+                                stagedUpdate.incomingPayload.featuredCampaign?.let { add(it) }
+                                addAll(stagedUpdate.incomingPayload.featuredCampaigns)
+                            }.distinctBy { it.id }
+                            val fcTitle = allIncomingCampaigns.joinToString(" • ") { fc ->
                                 if (isAr) fc.titleAr else fc.titleEn
-                            }.orEmpty()
+                            }
                             Text(
                                 text = strings.inGameUpdateMajorEvent(fcTitle),
                                 style = MaterialTheme.typography.bodySmall,

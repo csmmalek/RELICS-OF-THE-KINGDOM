@@ -218,9 +218,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _otaPayload = MutableStateFlow<RemoteLiveContentPayload?>(null)
     val otaPayload: StateFlow<RemoteLiveContentPayload?> = _otaPayload.asStateFlow()
 
-    val featuredCampaign: StateFlow<FeaturedCampaignSpec?> = _otaPayload
-        .map { payload -> payload?.featuredCampaign?.takeIf { it.active } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val featuredCampaigns: StateFlow<List<FeaturedCampaignSpec>> = _otaPayload
+        .map { payload ->
+            if (payload == null) emptyList()
+            else buildList {
+                payload.featuredCampaign?.let { add(it) }
+                addAll(payload.featuredCampaigns)
+            }.filter { it.active }.distinctBy { it.id }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _selectedFeaturedCampaignId = MutableStateFlow<String?>(null)
+
+    val featuredCampaign: StateFlow<FeaturedCampaignSpec?> =
+        combine(featuredCampaigns, _selectedFeaturedCampaignId) { list, selectedId ->
+            list.firstOrNull { it.id == selectedId } ?: list.firstOrNull()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _otaState = MutableStateFlow(
         OtaClientState(feedUrl = prefs.loadOtaFeedUrl())
@@ -1026,7 +1039,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun navigateToFeaturedEvent() {
-        if (featuredCampaign.value == null) return
+        openFeaturedCampaign(null)
+    }
+
+    fun openFeaturedCampaign(campaignId: String?) {
+        val list = featuredCampaigns.value
+        if (list.isEmpty()) return
+        _selectedFeaturedCampaignId.value = campaignId ?: list.first().id
+        _showLiveEventsDialog.value = false
         soundEngine.playSfx(SoundEffect.PANEL_OPEN)
         haptics.trigger(HapticKind.TAP)
         _route.value = ScreenRoute.FEATURED_EVENT

@@ -85,6 +85,7 @@ import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.OtaSyncPhase
 import androidx.annotation.DrawableRes
+import com.example.relics.storage.rememberRemoteEventBitmap
 import com.example.relics.ui.components.AnimatedAvatarWithFrame
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalButton
@@ -107,6 +108,7 @@ fun MainMenuScreen(vm: GameViewModel) {
     val effectiveConfig by vm.effectiveConfig.collectAsStateWithLifecycle()
     val otaState by vm.otaState.collectAsStateWithLifecycle()
     val activeEventsState by vm.activeEventsState.collectAsStateWithLifecycle()
+    val featuredCampaigns by vm.featuredCampaigns.collectAsStateWithLifecycle()
     val featuredCampaign by vm.featuredCampaign.collectAsStateWithLifecycle()
 
     val isAr = settings.language == GameLanguage.AR
@@ -116,6 +118,7 @@ fun MainMenuScreen(vm: GameViewModel) {
         MetaCatalog.ACHIEVEMENT_CATALOG.count { MetaProgression.isAchievementClaimable(profile, it) }
     val claimableMilestonesCount = MetaProgression.countClaimableMilestones(profile)
     val liveEventsCount = (activeEventsState as? CloudUiState.Success)?.data?.size ?: 0
+    val totalEventsBadgeCount = featuredCampaigns.size + liveEventsCount
     val avatar = remember(profile.equippedAvatarId) { AvatarCatalog.avatarById(profile.equippedAvatarId) }
     val xpInfo = remember(profile) { AvatarFrameCatalog.computeXpProgress(profile) }
     val seasonTitle = if (isAr) effectiveConfig.seasonTitleAr else effectiveConfig.seasonTitleEn
@@ -362,7 +365,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                             ) {
                                 MetaEventsAndVaultStrip(
                                     liveEventsTitle = strings.liveEventsButton,
-                                    liveEventsBadge = if (otaState.phase == OtaSyncPhase.SYNCING) "..." else "$liveEventsCount",
+                                    liveEventsBadge = if (otaState.phase == OtaSyncPhase.SYNCING) "..." else "$totalEventsBadgeCount",
                                     milestoneTitle = strings.milestoneVaultTitle,
                                     milestoneBadge = if (claimableMilestonesCount > 0) "$claimableMilestonesCount!" else "${profile.claimedMilestoneLevels.size}/${MetaCatalog.milestoneRewards.size}",
                                     hasClaimableMilestones = claimableMilestonesCount > 0,
@@ -407,7 +410,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                         )
                         MetaEventsAndVaultStrip(
                             liveEventsTitle = strings.liveEventsButton,
-                            liveEventsBadge = if (otaState.phase == OtaSyncPhase.SYNCING) "..." else "$liveEventsCount",
+                            liveEventsBadge = if (otaState.phase == OtaSyncPhase.SYNCING) "..." else "$totalEventsBadgeCount",
                             milestoneTitle = strings.milestoneVaultTitle,
                             milestoneBadge = if (claimableMilestonesCount > 0) "$claimableMilestonesCount!" else "${profile.claimedMilestoneLevels.size}/${MetaCatalog.milestoneRewards.size}",
                             hasClaimableMilestones = claimableMilestonesCount > 0,
@@ -908,6 +911,7 @@ private fun FeaturedCampaignEntryBanner(
         parseHexColorSafely(campaign.surfaceTintHex, RoyalColors.NavyCard)
     }
     val heroRes = eventHeroDrawableRes(campaign.heroArtwork)
+    val remoteHeroBitmap = rememberRemoteEventBitmap(campaign.heroImageUrl)
     val badgeIcon = eventPresetIcon(campaign.iconPreset)
     val badgeText = if (isAr) campaign.badgeAr else campaign.badgeEn
     val titleText = if (isAr) campaign.titleAr else campaign.titleEn
@@ -925,13 +929,23 @@ private fun FeaturedCampaignEntryBanner(
         tonalElevation = 6.dp
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Image(
-                painter = painterResource(heroRes),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-                alpha = 0.24f
-            )
+            if (remoteHeroBitmap != null) {
+                Image(
+                    bitmap = remoteHeroBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                    alpha = 0.30f
+                )
+            } else {
+                Image(
+                    painter = painterResource(heroRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                    alpha = 0.24f
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

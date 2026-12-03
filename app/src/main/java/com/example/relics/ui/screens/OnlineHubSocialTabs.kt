@@ -453,89 +453,110 @@ fun LiveEventsTabContent(vm: GameViewModel) {
     val strings by vm.strings.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val eventsState by vm.activeEventsState.collectAsStateWithLifecycle()
+    val featuredCampaigns by vm.featuredCampaigns.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
+    val isAr = settings.language == GameLanguage.AR
 
     when (eventsState) {
-        is CloudUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = RoyalColors.Gold)
+        is CloudUiState.Loading -> if (featuredCampaigns.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = RoyalColors.Gold)
+            }
+            return
         }
-        is CloudUiState.Error -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-            Text("${strings.offlineNoticeHonest}\n${(eventsState as CloudUiState.Error).message}", color = RoyalColors.Amber)
+        is CloudUiState.Error -> if (featuredCampaigns.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                Text("${strings.offlineNoticeHonest}\n${(eventsState as CloudUiState.Error).message}", color = RoyalColors.Amber)
+            }
+            return
         }
-        is CloudUiState.Success -> {
-            val events = (eventsState as CloudUiState.Success).data
-            if (events.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                    Text(strings.noEventsYet, color = RoyalColors.CreamMuted)
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(events, key = { it.id }) { event ->
-                        val title = if (settings.language == GameLanguage.AR) event.titleAr else event.titleEn
-                        val desc = if (settings.language == GameLanguage.AR) event.descriptionAr else event.descriptionEn
-                        val progress = vm.getEventProgress(event)
-                        val claimed = event.id in profile.claimedEventIds
-                        val ready = !claimed && progress >= event.targetCount
-                        val pct = (progress.toFloat() / event.targetCount.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+        is CloudUiState.Success -> Unit
+    }
 
-                        RoyalPanel(
-                            borderColor = if (ready) RoyalColors.Emerald else RoyalColors.Gold.copy(alpha = 0.45f),
-                            containerColor = RoyalColors.NavyCard
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(title, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream, modifier = Modifier.weight(1f))
-                                Surface(shape = RoundedCornerShape(8.dp), color = RoyalColors.NavyElevated) {
-                                    Text(
-                                        text = event.scheduleLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = RoyalColors.Cyan,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-                            if (desc.isNotBlank()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(desc, style = MaterialTheme.typography.bodyMedium, color = RoyalColors.CreamMuted)
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { pct },
-                                modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
-                                color = if (ready) RoyalColors.Emerald else RoyalColors.Gold,
-                                trackColor = RoyalColors.NavyDeep
+    val events = (eventsState as? CloudUiState.Success)?.data.orEmpty()
+    if (events.isEmpty() && featuredCampaigns.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
+            Text(strings.noEventsYet, color = RoyalColors.CreamMuted)
+        }
+    } else {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(featuredCampaigns, key = { "fc_${it.id}" }) { camp ->
+                val readyTiers = camp.tiers.count { tier ->
+                    val claimKey = vm.campaignTierClaimKey(camp.id, tier.id)
+                    claimKey !in profile.claimedEventIds && vm.getCampaignTierProgress(tier) >= tier.targetCount
+                }
+                FeaturedCampaignListCard(
+                    campaign = camp,
+                    isAr = isAr,
+                    readyRewardsCount = readyTiers,
+                    onEnter = { vm.openFeaturedCampaign(camp.id) },
+                    testTag = "online_events_featured_${camp.id}"
+                )
+            }
+            items(events, key = { it.id }) { event ->
+                val title = if (settings.language == GameLanguage.AR) event.titleAr else event.titleEn
+                val desc = if (settings.language == GameLanguage.AR) event.descriptionAr else event.descriptionEn
+                val progress = vm.getEventProgress(event)
+                val claimed = event.id in profile.claimedEventIds
+                val ready = !claimed && progress >= event.targetCount
+                val pct = (progress.toFloat() / event.targetCount.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+
+                RoyalPanel(
+                    borderColor = if (ready) RoyalColors.Emerald else RoyalColors.Gold.copy(alpha = 0.45f),
+                    containerColor = RoyalColors.NavyCard
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream, modifier = Modifier.weight(1f))
+                        Surface(shape = RoundedCornerShape(8.dp), color = RoyalColors.NavyElevated) {
+                            Text(
+                                text = event.scheduleLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoyalColors.Cyan,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
-                            Spacer(Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val puLabel = PowerUpType.safeParse(event.rewardPowerUp)?.let { " +1 ${it.name}" }.orEmpty()
-                                Text(
-                                    text = "${strings.eventProgressLabel(progress, event.targetCount)} • +${event.rewardCoins} ${strings.coinsLabel}$puLabel",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = RoyalColors.GoldBright,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                RoyalButton(
-                                    text = if (claimed) strings.claimed else strings.claim,
-                                    onClick = { vm.claimLiveEvent(event) },
-                                    enabled = ready,
-                                    tone = if (ready) RoyalButtonTone.EMERALD else RoyalButtonTone.NAVY,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    testTag = "claim_event_${event.id}"
-                                )
-                            }
                         }
+                    }
+                    if (desc.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(desc, style = MaterialTheme.typography.bodyMedium, color = RoyalColors.CreamMuted)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { pct },
+                        modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
+                        color = if (ready) RoyalColors.Emerald else RoyalColors.Gold,
+                        trackColor = RoyalColors.NavyDeep
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val puLabel = PowerUpType.safeParse(event.rewardPowerUp)?.let { " +1 ${it.name}" }.orEmpty()
+                        Text(
+                            text = "${strings.eventProgressLabel(progress, event.targetCount)} • +${event.rewardCoins} ${strings.coinsLabel}$puLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RoyalColors.GoldBright,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        RoyalButton(
+                            text = if (claimed) strings.claimed else strings.claim,
+                            onClick = { vm.claimLiveEvent(event) },
+                            enabled = ready,
+                            tone = if (ready) RoyalButtonTone.EMERALD else RoyalButtonTone.NAVY,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            testTag = "claim_event_${event.id}"
+                        )
                     }
                 }
             }
