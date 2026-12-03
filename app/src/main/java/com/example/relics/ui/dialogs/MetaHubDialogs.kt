@@ -514,6 +514,7 @@ fun LiveEventsOtaDialog(vm: GameViewModel) {
                 OtaSourceLabel.GITHUB -> strings.serverSourceGithub
                 OtaSourceLabel.BUNDLED -> strings.serverSourceLocal
                 OtaSourceLabel.CACHE -> strings.serverSourceCache
+                OtaSourceLabel.LOCAL_FILE -> strings.serverSourceLocalFile
                 OtaSourceLabel.NONE -> strings.serverOffline
             }
             RoyalPanel(containerColor = RoyalColors.NavyCard, contentPadding = PaddingValues(12.dp)) {
@@ -533,6 +534,21 @@ fun LiveEventsOtaDialog(vm: GameViewModel) {
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     testTag = "live_events_sync_button"
                 )
+                otaState.pendingUpdate?.let { pending ->
+                    Spacer(Modifier.height(6.dp))
+                    RoyalButton(
+                        text = "${strings.inGameUpdateInstallButton} (Rev #${pending.diff.newRevision})",
+                        onClick = {
+                            vm.closeLiveEvents()
+                            vm.openPendingUpdateDialog()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        tone = RoyalButtonTone.EMERALD,
+                        icon = Icons.Filled.CloudDownload,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        testTag = "live_events_install_delta_button"
+                    )
+                }
             }
 
             val upd = otaState.appUpdate
@@ -599,6 +615,154 @@ fun LiveEventsOtaDialog(vm: GameViewModel) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun InGameUpdateDialog(vm: GameViewModel) {
+    val otaState by vm.otaState.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val strings by vm.strings.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    val pending = otaState.pendingUpdate ?: return
+    val isAr = settings.language == GameLanguage.AR
+    val diff = pending.diff
+    val appUpd = pending.incomingPayload.appUpdate
+    val force = appUpd?.forceUpdate == true
+
+    val kbVal = ((diff.payloadBytes.coerceAtLeast(256L)) / 102.4).toInt() / 10.0
+    val sizeText = if (kbVal >= 1024.0) {
+        String.format(java.util.Locale.US, "%.1f MB", kbVal / 1024.0)
+    } else {
+        String.format(java.util.Locale.US, "%.1f KB", kbVal.coerceAtLeast(0.5))
+    }
+
+    Dialog(onDismissRequest = { if (!force) vm.dismissInGameUpdateDialog() }) {
+        RoyalPanel(borderColor = RoyalColors.Emerald) {
+            RoyalDialogHeader(
+                title = strings.inGameUpdateTitle,
+                subtitle = strings.inGameUpdateSubtitle,
+                onClose = { if (!force) vm.dismissInGameUpdateDialog() },
+                closeContentDescription = strings.inGameUpdateLaterButton,
+                icon = Icons.Filled.CloudDownload,
+                accentColor = RoyalColors.Emerald,
+                closeTestTag = "in_game_update_close_button"
+            )
+            Spacer(Modifier.height(10.dp))
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = RoyalColors.NavyCard,
+                border = BorderStroke(1.dp, RoyalColors.Gold.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Rev #${diff.previousRevision} → #${diff.newRevision}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = RoyalColors.GoldBright
+                        )
+                        Text(
+                            text = strings.inGameUpdateSizeLabel(sizeText),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = RoyalColors.Cyan
+                        )
+                    }
+
+                    if (diff.totalLevelChanges > 0) {
+                        val previewNums = (diff.addedLevelNumbers + diff.updatedLevelNumbers)
+                            .distinct().sorted().take(6).joinToString(", #", prefix = "#")
+                        Text(
+                            text = "• ${strings.inGameUpdateAddedLevels(diff.totalLevelChanges)} ($previewNums)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoyalColors.Cream
+                        )
+                    }
+                    if (diff.totalEventChanges > 0) {
+                        Text(
+                            text = "• ${strings.inGameUpdateAddedEvents(diff.totalEventChanges)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoyalColors.Cream
+                        )
+                    }
+                    if (diff.totalExtraChanges > 0) {
+                        Text(
+                            text = "• ${strings.inGameUpdateAddedExtras(diff.totalExtraChanges)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoyalColors.Cream
+                        )
+                    }
+                    if (diff.hasFeaturedCampaignChange) {
+                        val fcTitle = pending.incomingPayload.featuredCampaign?.let { fc ->
+                            if (isAr) fc.titleAr else fc.titleEn
+                        }.orEmpty()
+                        Text(
+                            text = "• ${strings.inGameUpdateMajorEvent(fcTitle)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoyalColors.GoldBright
+                        )
+                    }
+                    if (diff.hasConfigChanges) {
+                        Text(
+                            text = "• ${strings.inGameUpdateConfigChanged}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = RoyalColors.Cream
+                        )
+                    }
+                    val notes = if (isAr) appUpd?.notesAr else appUpd?.notesEn
+                    if (!notes.isNullOrBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = notes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RoyalColors.CreamMuted
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            RoyalButton(
+                text = if (otaState.isApplyingUpdate) strings.inGameUpdateInstalling else strings.inGameUpdateInstallButton,
+                onClick = { vm.applyPendingOtaUpdate() },
+                enabled = !otaState.isApplyingUpdate,
+                modifier = Modifier.fillMaxWidth(),
+                tone = RoyalButtonTone.EMERALD,
+                icon = Icons.Filled.CloudDownload,
+                testTag = "in_game_update_install_button"
+            )
+
+            if (otaState.hasNewerAppVersion && appUpd?.downloadUrl != null) {
+                Spacer(Modifier.height(8.dp))
+                RoyalButton(
+                    text = "${strings.downloadUpdateButton} (APK ${appUpd.latestVersion})",
+                    onClick = { uriHandler.openUri(appUpd.downloadUrl) },
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.CYAN,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    testTag = "in_game_update_apk_button"
+                )
+            }
+
+            if (!force) {
+                Spacer(Modifier.height(8.dp))
+                RoyalButton(
+                    text = strings.inGameUpdateLaterButton,
+                    onClick = { vm.dismissInGameUpdateDialog() },
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.NAVY,
+                    testTag = "in_game_update_later_button"
+                )
             }
         }
     }

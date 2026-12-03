@@ -24,6 +24,7 @@ import com.example.relics.ui.dialogs.AuthPromptDialog
 import com.example.relics.ui.dialogs.AvatarPickerDialog
 import com.example.relics.ui.dialogs.ConfirmActionDialog
 import com.example.relics.ui.dialogs.DeveloperConsoleDialog
+import com.example.relics.ui.dialogs.InGameUpdateDialog
 import com.example.relics.ui.dialogs.LevelFailedDialog
 import com.example.relics.ui.dialogs.LevelVictoryDialog
 import com.example.relics.ui.dialogs.LiveEventsOtaDialog
@@ -35,6 +36,7 @@ import com.example.relics.ui.dialogs.SettingsDialog
 import com.example.relics.ui.dialogs.ShopDialog
 import com.example.relics.ui.dialogs.DailyRewardsDialog
 import com.example.relics.ui.screens.DeveloperConsoleScreen
+import com.example.relics.ui.screens.FeaturedEventScreen
 import com.example.relics.ui.screens.GameplayScreen
 import com.example.relics.ui.screens.LevelMapScreen
 import com.example.relics.ui.screens.MainMenuScreen
@@ -84,6 +86,7 @@ private fun RelicsAppShell(vm: GameViewModel) {
     val showRelicHall by vm.showRelicHallDialog.collectAsStateWithLifecycle()
     val showMilestoneVault by vm.showMilestoneVaultDialog.collectAsStateWithLifecycle()
     val showLiveEvents by vm.showLiveEventsDialog.collectAsStateWithLifecycle()
+    val showInGameUpdate by vm.showInGameUpdateDialog.collectAsStateWithLifecycle()
     val showAuthPrompt by vm.showAuthPromptDialog.collectAsStateWithLifecycle()
     val showAvatarPicker by vm.showAvatarPickerDialog.collectAsStateWithLifecycle()
     val showDevConsole by vm.showDevConsoleDialog.collectAsStateWithLifecycle()
@@ -101,6 +104,7 @@ private fun RelicsAppShell(vm: GameViewModel) {
                         ScreenRoute.MAIN_MENU -> MainMenuScreen(vm = vm)
                         ScreenRoute.LEVEL_MAP -> LevelMapScreen(vm = vm)
                         ScreenRoute.NIGHTMARE_HUB -> NightmareHubScreen(vm = vm)
+                        ScreenRoute.FEATURED_EVENT -> FeaturedEventScreen(vm = vm)
                         ScreenRoute.ONLINE_HUB -> OnlineHubScreen(vm = vm)
                         ScreenRoute.GAMEPLAY -> GameplayScreen(vm = vm)
                         ScreenRoute.PLAYER_PROFILE -> PlayerProfileScreen(vm = vm)
@@ -166,6 +170,9 @@ private fun RelicsAppShell(vm: GameViewModel) {
                     if (showLiveEvents) {
                         BackHandler { vm.closeLiveEvents() }
                         LiveEventsOtaDialog(vm = vm)
+                    }
+                    if (showInGameUpdate) {
+                        InGameUpdateDialog(vm = vm)
                     }
                     if (showAuthPrompt) {
                         BackHandler { vm.dismissAuthPrompt() }

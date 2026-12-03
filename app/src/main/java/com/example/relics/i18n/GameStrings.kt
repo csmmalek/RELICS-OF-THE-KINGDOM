@@ -145,9 +145,18 @@ interface GameStrings {
     val authErrWeakPassword: String
     val authErrWrongCredentials: String
     val authErrEmailInUse: String
+    val authErrOperationNotAllowed: String
+    val authErrTooManyRequests: String
     val authErrNetwork: String
     val authErrNotConfigured: String
     val authErrGeneric: String
+    val devUnverifiedTitle: String
+    val devUnverifiedBody: (String) -> String
+    val resendVerificationButton: String
+    val refreshVerificationButton: String
+    val verificationSentNotice: String
+    val verificationStillPendingNotice: String
+    val verificationSuccessNotice: String
     val continueAsGuest: String
     val signOut: String
     val displayNameLabel: String
@@ -279,6 +288,36 @@ interface GameStrings {
     val devConsoleOpenStudioButton: String
     val editorPlaytestBanner: String
     val editorReturnButton: String
+    val serverSourceLocalFile: String
+    val inGameUpdateTitle: String
+    val inGameUpdateSubtitle: String
+    val inGameUpdateInstallButton: String
+    val inGameUpdateLaterButton: String
+    val inGameUpdateInstalling: String
+    val inGameUpdateConfigChanged: String
+    val inGameUpdateSizeLabel: (String) -> String
+    val inGameUpdateAddedLevels: (Int) -> String
+    val inGameUpdateAddedEvents: (Int) -> String
+    val inGameUpdateAddedExtras: (Int) -> String
+    val inGameUpdateSuccessBanner: (Int, Int, Int) -> String
+    val internalUpdateTitle: String
+    val internalUpdateDesc: String
+    val internalUpdatePickButton: String
+    val internalUpdateMergeTitle: String
+    val internalUpdateMergeHint: String
+    val internalUpdateApplyButton: String
+    val internalUpdateExportButton: String
+    val internalUpdateStagedSuccess: (String, Int) -> String
+    val internalUpdateAppliedNotice: (Int, Int) -> String
+    val featuredEventRewardsTrackTitle: String
+    val featuredEventStagesTitle: String
+    val featuredEventMissionsTitle: String
+    val featuredEventClaimTierButton: String
+    val featuredEventPlayStageButton: String
+    val featuredEventTierGoalLabel: (Int, Int) -> String
+    val inGameUpdateMajorEvent: (String) -> String
+    val copyAiPromptButton: String
+    val copyAiPromptNotice: String
 
     fun obstacleGoalLabel(kind: ObstacleGoalKind): String = when (kind) {
         ObstacleGoalKind.ICE -> obstacleIce
@@ -607,11 +646,22 @@ object StringsProvider {
         override val passwordResetSent = "أرسلنا رابط استعادة كلمة المرور إلى بريدك."
         override val authErrInvalidEmail = "صيغة البريد الإلكتروني غير صحيحة."
         override val authErrWeakPassword = "كلمة المرور ضعيفة: استخدم 6 أحرف على الأقل."
-        override val authErrWrongCredentials = "البريد أو كلمة المرور غير صحيحة."
-        override val authErrEmailInUse = "هذا البريد مسجّل مسبقاً؛ سجّل الدخول بدلاً من إنشاء حساب."
+        override val authErrWrongCredentials = "البريد أو كلمة المرور غير صحيحة (إذا كان مسجّلاً مسبقاً بجوجل استخدم «نسيت كلمة المرور؟» لتعيين كلمة مرور جديدة)."
+        override val authErrEmailInUse = "هذا البريد مسجّل مسبقاً؛ بدّل إلى «تسجيل الدخول» أو استخدم «نسيت كلمة المرور؟» لتعيين كلمة مرور."
+        override val authErrOperationNotAllowed = "مزود البريد الإلكتروني وكلمة المرور غير مفعّل في Firebase Console (Authentication → Sign-in method)."
+        override val authErrTooManyRequests = "محاولات كثيرة متتالية؛ انتظر قليلاً ثم أعد المحاولة."
         override val authErrNetwork = "لا يوجد اتصال بالإنترنت."
         override val authErrNotConfigured = "التسجيل السحابي غير مفعّل في هذا البناء (ينقصه ملف google-services.json)."
         override val authErrGeneric = "تعذّر تسجيل الدخول. حاول مرة أخرى."
+        override val devUnverifiedTitle = "بانتظار تأكيد بريد المطور"
+        override val devUnverifiedBody: (String) -> String = { email ->
+            "الحساب ($email) مسجّل كبريد مطوّر معتمد، لكن يلزم تأكيده من رابط التفعيل المرسل إلى بريدك في Gmail لفتح لوحة السحابة، ثم اضغط تحديث."
+        }
+        override val resendVerificationButton = "إرسال رابط التفعيل"
+        override val refreshVerificationButton = "تحديث حالة التفعيل"
+        override val verificationSentNotice = "تم إرسال رابط التفعيل إلى بريدك (تفقّد البريد الوارد و Spam) ثم افتح الرابط واضغط تحديث."
+        override val verificationStillPendingNotice = "لم يتم تأكيد البريد بعد — افتح الرابط في Gmail أولاً ثم اضغط تحديث."
+        override val verificationSuccessNotice = "تم تأكيد بريد المطور بنجاح! تم فتح صلاحيات السحابة."
         override val continueAsGuest = "متابعة كضيف"
         override val signOut = "تسجيل الخروج"
         override val displayNameLabel = "الاسم الملكي"
@@ -765,6 +815,42 @@ object StringsProvider {
         override val devConsoleOpenStudioButton = "مركز المطور واستوديو المراحل (محلي + سحابي)"
         override val editorPlaytestBanner = "وضع اختبار المحرر — لن يؤثر على تقدم الحملة"
         override val editorReturnButton = "العودة للمحرر"
+        override val serverSourceLocalFile = "ملف تحديث داخلي"
+        override val inGameUpdateTitle = "يتوفر تحديث جديد للمملكة!"
+        override val inGameUpdateSubtitle = "سيتم تنزيل الإضافات الجديدة فقط دون إعادة تحميل اللعبة"
+        override val inGameUpdateInstallButton = "تنزيل وتثبيت التحديث"
+        override val inGameUpdateLaterButton = "لاحقاً"
+        override val inGameUpdateInstalling = "جاري تنزيل الإضافات وتثبيتها..."
+        override val inGameUpdateConfigChanged = "تحديث إعدادات الموسم والمكافآت"
+        override val inGameUpdateSizeLabel: (String) -> String = { sz -> "حجم الإضافة: $sz فقط" }
+        override val inGameUpdateAddedLevels: (Int) -> String = { c -> "+$c مراحل جديدة / محدّثة" }
+        override val inGameUpdateAddedEvents: (Int) -> String = { c -> "+$c أحداث حية جديدة" }
+        override val inGameUpdateAddedExtras: (Int) -> String = { c -> "+$c فصول وخزائن كنوز" }
+        override val inGameUpdateSuccessBanner: (Int, Int, Int) -> String = { rev, lvls, evts ->
+            "تم تثبيت التحديث (نسخة #$rev) بنجاح! (+$lvls مراحل، +$evts أحداث)"
+        }
+        override val internalUpdateTitle = "إضافة ملف تحديث داخلي (JSON / ZIP)"
+        override val internalUpdateDesc = "اختر ملف تحديث من جهازك (live-content.json أو حزمة مراحل أو ملف مرحلة) لتطبيقه فوراً دون تحديث APK."
+        override val internalUpdatePickButton = "اختيار ملف تحديث داخلي"
+        override val internalUpdateMergeTitle = "دمج الإضافات فقط (تحديث تزايدي)"
+        override val internalUpdateMergeHint = "يضيف المراحل والأحداث الجديدة فوق الحالية دون حذفها"
+        override val internalUpdateApplyButton = "تثبيت التحديث الداخلي الآن"
+        override val internalUpdateExportButton = "تصدير ملف التحديث المدمج"
+        override val internalUpdateStagedSuccess: (String, Int) -> String = { name, count ->
+            "تم فحص «$name» بنجاح ($count عنصر إضافي/محدّث جاهز للتثبيت)."
+        }
+        override val internalUpdateAppliedNotice: (Int, Int) -> String = { rev, count ->
+            "تم تطبيق التحديث الداخلي (نسخة #$rev • $count عنصر) بنجاح!"
+        }
+        override val featuredEventRewardsTrackTitle = "مسار مكافآت الحدث"
+        override val featuredEventStagesTitle = "مراحل الحدث الخاصة"
+        override val featuredEventMissionsTitle = "مهام الحدث الحية"
+        override val featuredEventClaimTierButton = "استلام المكافأة"
+        override val featuredEventPlayStageButton = "العب الآن"
+        override val featuredEventTierGoalLabel: (Int, Int) -> String = { cur, tgt -> "التقدم: $cur / $tgt" }
+        override val inGameUpdateMajorEvent: (String) -> String = { name -> "واجهة حدث كبير جديدة: $name" }
+        override val copyAiPromptButton = "نسخ قالب التحديث لأي AI"
+        override val copyAiPromptNotice = "تم نسخ قالب التحديث! ألصقه لأي ذكاء اصطناعي واطلب منه الحدث أو المراحل، ثم استورد الملف الناتج."
     }
 
     val English: GameStrings = object : GameStrings {
@@ -1004,11 +1090,22 @@ object StringsProvider {
         override val passwordResetSent = "We sent a password reset link to your email."
         override val authErrInvalidEmail = "That email address is not valid."
         override val authErrWeakPassword = "Password too weak: use at least 6 characters."
-        override val authErrWrongCredentials = "Wrong email or password."
-        override val authErrEmailInUse = "This email is already registered; sign in instead."
+        override val authErrWrongCredentials = "Wrong email or password (if previously created with Google, tap Forgot password to set a password)."
+        override val authErrEmailInUse = "This email is already registered; switch to Sign In or tap Forgot password to set one."
+        override val authErrOperationNotAllowed = "Email/Password sign-in is disabled in Firebase Console (Authentication → Sign-in method)."
+        override val authErrTooManyRequests = "Too many attempts; please wait a moment and try again."
         override val authErrNetwork = "No internet connection."
         override val authErrNotConfigured = "Cloud sign-in is disabled in this build (missing google-services.json)."
         override val authErrGeneric = "Sign-in failed. Please try again."
+        override val devUnverifiedTitle = "Developer Email Verification Required"
+        override val devUnverifiedBody: (String) -> String = { email ->
+            "Your account ($email) is an authorized developer email, but Firebase requires opening the verification link in your inbox before unlocking Cloud Admin."
+        }
+        override val resendVerificationButton = "Send Verification Link"
+        override val refreshVerificationButton = "Refresh Verification"
+        override val verificationSentNotice = "Verification link sent! Open it from your inbox/spam folder, then tap Refresh."
+        override val verificationStillPendingNotice = "Email is still unverified — open the link in your inbox first, then tap Refresh."
+        override val verificationSuccessNotice = "Developer email verified! Cloud Admin access is now unlocked."
         override val continueAsGuest = "Continue as Guest"
         override val signOut = "Sign Out"
         override val displayNameLabel = "Royal Name"
@@ -1162,6 +1259,42 @@ object StringsProvider {
         override val devConsoleOpenStudioButton = "Developer Console & Level Studio (Local + Cloud)"
         override val editorPlaytestBanner = "Editor Playtest — campaign progress unaffected"
         override val editorReturnButton = "Return to Editor"
+        override val serverSourceLocalFile = "Internal Update File"
+        override val inGameUpdateTitle = "New Kingdom Content Update!"
+        override val inGameUpdateSubtitle = "Downloads only newly added content — no full game reinstall"
+        override val inGameUpdateInstallButton = "Download & Install Update"
+        override val inGameUpdateLaterButton = "Later"
+        override val inGameUpdateInstalling = "Downloading & applying additions..."
+        override val inGameUpdateConfigChanged = "Updated season & reward config"
+        override val inGameUpdateSizeLabel: (String) -> String = { sz -> "Patch size: $sz only" }
+        override val inGameUpdateAddedLevels: (Int) -> String = { c -> "+$c new / updated levels" }
+        override val inGameUpdateAddedEvents: (Int) -> String = { c -> "+$c new live events" }
+        override val inGameUpdateAddedExtras: (Int) -> String = { c -> "+$c chapters & vaults" }
+        override val inGameUpdateSuccessBanner: (Int, Int, Int) -> String = { rev, lvls, evts ->
+            "Update Rev #$rev installed! (+$lvls levels, +$evts events)"
+        }
+        override val internalUpdateTitle = "Import Internal Update File (JSON / ZIP)"
+        override val internalUpdateDesc = "Pick an update file from device storage (live-content.json, delta patch, or ZIP pack) to apply instantly inside the game."
+        override val internalUpdatePickButton = "Pick Internal Update File"
+        override val internalUpdateMergeTitle = "Merge additions only (Incremental Patch)"
+        override val internalUpdateMergeHint = "Keeps existing OTA levels/events and applies only new or updated entries"
+        override val internalUpdateApplyButton = "Apply Internal Update Now"
+        override val internalUpdateExportButton = "Export Merged Update JSON"
+        override val internalUpdateStagedSuccess: (String, Int) -> String = { name, count ->
+            "Validated '$name' ($count added/updated items ready to install)."
+        }
+        override val internalUpdateAppliedNotice: (Int, Int) -> String = { rev, count ->
+            "Internal update Rev #$rev applied ($count changes)!"
+        }
+        override val featuredEventRewardsTrackTitle = "Event Reward Track"
+        override val featuredEventStagesTitle = "Featured Event Stages"
+        override val featuredEventMissionsTitle = "Live Event Missions"
+        override val featuredEventClaimTierButton = "Claim Reward"
+        override val featuredEventPlayStageButton = "Play Stage"
+        override val featuredEventTierGoalLabel: (Int, Int) -> String = { cur, tgt -> "Progress: $cur / $tgt" }
+        override val inGameUpdateMajorEvent: (String) -> String = { name -> "New Major Event UI: $name" }
+        override val copyAiPromptButton = "Copy AI Update Schema"
+        override val copyAiPromptNotice = "AI schema & prompt copied! Paste it to any AI to generate an update JSON, then import it here."
     }
 
     fun stringsFor(language: GameLanguage): GameStrings =

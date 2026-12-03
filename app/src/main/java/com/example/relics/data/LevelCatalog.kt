@@ -1056,6 +1056,7 @@ object LevelCatalog {
     private val remoteChapterMeta = mutableMapOf<Int, RemoteChapterMeta>()
     private val localCustomSpecs = linkedMapOf<Int, EditableLevelSpec>()
     private val lastOtaSpecs = mutableListOf<RemoteLevelSpec>()
+    private val lastOtaEditableSpecs = mutableListOf<EditableLevelSpec>()
 
     @Volatile
     var customLevelNumbers: Set<Int> = emptySet()
@@ -1215,9 +1216,15 @@ object LevelCatalog {
     }
 
     @Synchronized
-    fun setDynamicOtaOverlay(remoteSpecs: List<RemoteLevelSpec>, remoteChapters: List<RemoteChapterMeta>) {
+    fun setDynamicOtaOverlay(
+        remoteSpecs: List<RemoteLevelSpec>,
+        remoteChapters: List<RemoteChapterMeta>,
+        remoteEditableSpecs: List<EditableLevelSpec> = emptyList()
+    ) {
         lastOtaSpecs.clear()
         lastOtaSpecs.addAll(remoteSpecs)
+        lastOtaEditableSpecs.clear()
+        lastOtaEditableSpecs.addAll(remoteEditableSpecs)
         remoteChapterMeta.clear()
         remoteChapters.forEach { remoteChapterMeta[it.chapter] = it }
         rebuildCatalogLocked()
@@ -1243,6 +1250,13 @@ object LevelCatalog {
             merged[compiled.number] = compiled
             spec.nameAr?.takeIf { it.isNotBlank() }?.let { remoteLevelNamesAr[compiled.number] = it }
             spec.nameEn?.takeIf { it.isNotBlank() }?.let { remoteLevelNamesEn[compiled.number] = it }
+        }
+
+        lastOtaEditableSpecs.forEach { spec ->
+            val compiled = LevelValidator.toLevelDefinition(spec)
+            merged[compiled.number] = compiled
+            spec.nameAr.takeIf { it.isNotBlank() }?.let { remoteLevelNamesAr[compiled.number] = it }
+            spec.nameEn.takeIf { it.isNotBlank() }?.let { remoteLevelNamesEn[compiled.number] = it }
         }
 
         localCustomSpecs.values.forEach { spec ->

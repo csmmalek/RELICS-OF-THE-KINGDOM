@@ -38,11 +38,13 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Lock
@@ -53,6 +55,8 @@ import androidx.compose.material.icons.filled.RestorePage
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdateAlt
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -96,6 +100,7 @@ import com.example.relics.model.LiveEvent
 import com.example.relics.model.RemoteLevelSpec
 import com.example.relics.model.RemoteLiveContentPayload
 import com.example.relics.model.RemoteObstaclePreset
+import com.example.relics.model.StagedInternalUpdate
 import com.example.relics.storage.LevelValidator
 import com.example.relics.ui.components.LevelEditorView
 import com.example.relics.ui.components.LevelPackImporterView
@@ -348,6 +353,11 @@ private fun StudioSectionContent(
     val adminUsersState by vm.adminUsersState.collectAsStateWithLifecycle()
     val otaState by vm.otaState.collectAsStateWithLifecycle()
     val otaPayload by vm.otaPayload.collectAsStateWithLifecycle()
+    val stagedInternalUpdate by vm.stagedInternalUpdate.collectAsStateWithLifecycle()
+    val internalUpdateMessage by vm.internalUpdateMessage.collectAsStateWithLifecycle()
+    val stagedLevelPack by vm.stagedLevelPack.collectAsStateWithLifecycle()
+    val isDeveloperEmail by vm.isDeveloperEmail.collectAsStateWithLifecycle()
+    val isSigningIn by vm.isSigningIn.collectAsStateWithLifecycle()
 
     when (selectedSection) {
         0 -> {
@@ -425,6 +435,15 @@ private fun StudioSectionContent(
                         testTag = "dash_analytics"
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                RoyalButton(
+                    text = strings.internalUpdateTitle,
+                    onClick = { onSwitchSection(7) },
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.AMETHYST,
+                    icon = Icons.Filled.SystemUpdateAlt,
+                    testTag = "dash_internal_update"
+                )
             }
 
             RoyalPanel(borderColor = RoyalColors.Cyan.copy(alpha = 0.45f)) {
@@ -456,7 +475,16 @@ private fun StudioSectionContent(
         1 -> {
             // Players (Cloud Admin Locked unless isDeveloper)
             if (!isDeveloper) {
-                AdminLockedNotice(isAr = isAr, userEmail = userEmail)
+                AdminLockedNotice(
+                    isAr = isAr,
+                    userEmail = userEmail,
+                    isDeveloperEmail = isDeveloperEmail,
+                    strings = strings,
+                    isBusy = isSigningIn,
+                    onResendVerification = { vm.resendEmailVerification() },
+                    onRefreshVerification = { vm.refreshUserVerification(silent = false) },
+                    onOpenAuth = { vm.openAuthPrompt() }
+                )
             } else {
                 val users = (adminUsersState as? CloudUiState.Success)?.data.orEmpty()
                 RoyalPanel(borderColor = RoyalColors.Cyan) {
@@ -706,25 +734,37 @@ private fun StudioSectionContent(
             }
 
             if (!isDeveloper) {
-                AdminLockedNotice(isAr = isAr, userEmail = userEmail)
+                AdminLockedNotice(
+                    isAr = isAr,
+                    userEmail = userEmail,
+                    isDeveloperEmail = isDeveloperEmail,
+                    strings = strings,
+                    isBusy = isSigningIn,
+                    onResendVerification = { vm.resendEmailVerification() },
+                    onRefreshVerification = { vm.refreshUserVerification(silent = false) },
+                    onOpenAuth = { vm.openAuthPrompt() }
+                )
             } else {
                 StudioCloudConfigPanel(remoteConfig = remoteConfig, strings = strings, onSave = { vm.adminSaveConfig(it) })
             }
         }
 
         7 -> {
-            // Events & GitHub OTA
-            if (isDeveloper) {
-                StudioCloudEventsPanel(
-                    eventsState = adminEventsState,
-                    strings = strings,
-                    onSeed = { vm.adminSeedDefaultEvents() },
-                    onPublish = { vm.adminUpsertEvent(it) },
-                    onDelete = { vm.adminDeleteEvent(it) }
-                )
-            } else {
-                AdminLockedNotice(isAr = isAr, userEmail = userEmail)
-            }
+            // Internal Update File + GitHub OTA + Cloud Events
+            StudioInternalUpdatePanel(
+                isAr = isAr,
+                strings = strings,
+                stagedUpdate = stagedInternalUpdate,
+                statusMessage = internalUpdateMessage,
+                hasStagedZipPack = stagedLevelPack != null,
+                onStageFile = { stream, name, size -> vm.stageInternalUpdateFile(stream, name, size) },
+                onApplyStaged = { merge -> vm.applyStagedInternalUpdate(merge) },
+                onClearStaged = { vm.clearStagedInternalUpdate() },
+                onOpenZipTab = { onSwitchSection(5) },
+                exportMergedJson = { vm.exportMergedOtaJsonString() },
+                buildAiPrompt = { vm.getAiUpdatePromptTemplate() },
+                onExportResult = { msg -> vm.setOnlineBanner(msg) }
+            )
 
             StudioGithubOtaPanel(
                 currentUrl = otaState.feedUrl,
@@ -735,6 +775,27 @@ private fun StudioSectionContent(
                 exportJson = { vm.exportOtaJsonString(it) },
                 onCopied = { vm.setOnlineBanner(strings.devCopiedJsonNotice) }
             )
+
+            if (isDeveloper) {
+                StudioCloudEventsPanel(
+                    eventsState = adminEventsState,
+                    strings = strings,
+                    onSeed = { vm.adminSeedDefaultEvents() },
+                    onPublish = { vm.adminUpsertEvent(it) },
+                    onDelete = { vm.adminDeleteEvent(it) }
+                )
+            } else {
+                AdminLockedNotice(
+                    isAr = isAr,
+                    userEmail = userEmail,
+                    isDeveloperEmail = isDeveloperEmail,
+                    strings = strings,
+                    isBusy = isSigningIn,
+                    onResendVerification = { vm.resendEmailVerification() },
+                    onRefreshVerification = { vm.refreshUserVerification(silent = false) },
+                    onOpenAuth = { vm.openAuthPrompt() }
+                )
+            }
         }
 
         else -> {
@@ -836,21 +897,86 @@ private fun StudioSectionContent(
 }
 
 @Composable
-private fun AdminLockedNotice(isAr: Boolean, userEmail: String?) {
-    RoyalPanel(borderColor = RoyalColors.Crimson.copy(alpha = 0.65f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Lock, contentDescription = null, tint = RoyalColors.Crimson)
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(
-                    text = if (isAr) "قسم خادم السحابة محجوب (للمطور المصرح فقط)" else "Cloud Server Tab Locked (Authorized Admin Only)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RoyalColors.Crimson
+private fun AdminLockedNotice(
+    isAr: Boolean,
+    userEmail: String?,
+    isDeveloperEmail: Boolean,
+    strings: com.example.relics.i18n.GameStrings,
+    isBusy: Boolean,
+    onResendVerification: () -> Unit,
+    onRefreshVerification: () -> Unit,
+    onOpenAuth: () -> Unit
+) {
+    val awaitingVerification = !userEmail.isNullOrBlank() && isDeveloperEmail
+    val accentColor = if (awaitingVerification) RoyalColors.Amber else RoyalColors.Crimson
+
+    RoyalPanel(borderColor = accentColor.copy(alpha = 0.72f)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (awaitingVerification) Icons.Filled.Security else Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = accentColor
                 )
-                Text(
-                    text = if (isAr) "الحساب الحالي (${userEmail ?: "ضيف"}) لا يملك صلاحية التعديل السحابي. يمكنك استخدام الأدوات المحلية كاملة بدون قيود." else "Signed account (${userEmail ?: "Guest"}) is not in the Firestore admin allowlist. All local Studio & ZIP tools remain fully available.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RoyalColors.CreamMuted
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (awaitingVerification) {
+                            strings.devUnverifiedTitle
+                        } else if (isAr) {
+                            "قسم خادم السحابة محجوب (للمطور المصرح فقط)"
+                        } else {
+                            "Cloud Server Tab Locked (Authorized Admin Only)"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = accentColor
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (awaitingVerification) {
+                            strings.devUnverifiedBody(userEmail.orEmpty())
+                        } else if (isAr) {
+                            "الحساب الحالي (${userEmail ?: "ضيف"}) لا يملك صلاحية التعديل السحابي. يمكنك استخدام الأدوات المحلية كاملة بدون قيود."
+                        } else {
+                            "Signed account (${userEmail ?: "Guest"}) is not in the Firestore admin allowlist. All local Studio & ZIP tools remain fully available."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RoyalColors.CreamMuted
+                    )
+                }
+            }
+
+            if (awaitingVerification) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RoyalButton(
+                        text = strings.resendVerificationButton,
+                        onClick = onResendVerification,
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f),
+                        tone = RoyalButtonTone.GOLD,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        testTag = "dev_resend_verification_button"
+                    )
+                    RoyalButton(
+                        text = strings.refreshVerificationButton,
+                        onClick = onRefreshVerification,
+                        enabled = !isBusy,
+                        modifier = Modifier.weight(1f),
+                        tone = RoyalButtonTone.EMERALD,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        testTag = "dev_refresh_verification_button"
+                    )
+                }
+            } else {
+                RoyalButton(
+                    text = strings.signInButton,
+                    onClick = onOpenAuth,
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.CYAN,
+                    testTag = "dev_locked_signin_button"
                 )
             }
         }
@@ -1109,3 +1235,309 @@ private fun StudioGithubOtaPanel(
         }
     }
 }
+
+@Composable
+private fun StudioInternalUpdatePanel(
+    isAr: Boolean,
+    strings: com.example.relics.i18n.GameStrings,
+    stagedUpdate: StagedInternalUpdate?,
+    statusMessage: String?,
+    hasStagedZipPack: Boolean,
+    onStageFile: (java.io.InputStream, String, Long?) -> Unit,
+    onApplyStaged: (Boolean) -> Unit,
+    onClearStaged: () -> Unit,
+    onOpenZipTab: () -> Unit,
+    exportMergedJson: () -> String,
+    buildAiPrompt: () -> String,
+    onExportResult: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var mergeIncremental by rememberSaveable { mutableStateOf(true) }
+
+    val pickUpdateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            var displayName = "update.json"
+            var fileSize: Long? = null
+            runCatching {
+                context.contentResolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                    null,
+                    null,
+                    null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (nameIdx >= 0) {
+                            displayName = cursor.getString(nameIdx) ?: displayName
+                        }
+                        if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) {
+                            fileSize = cursor.getLong(sizeIdx)
+                        }
+                    }
+                }
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                onStageFile(stream, displayName, fileSize)
+            }
+        }
+    }
+
+    val exportMergedLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val content = exportMergedJson()
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                }
+            }.onSuccess {
+                onExportResult(
+                    if (isAr) "تم تصدير ملف التحديث المدمج live-content.json بنجاح!"
+                    else "Exported merged live-content.json successfully!"
+                )
+            }.onFailure { err ->
+                onExportResult(err.message ?: "Export error")
+            }
+        }
+    }
+
+    RoyalPanel(borderColor = RoyalColors.Emerald.copy(alpha = 0.72f)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.SystemUpdateAlt,
+                    contentDescription = null,
+                    tint = RoyalColors.Emerald
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = strings.internalUpdateTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = RoyalColors.Emerald
+                )
+            }
+            Text(
+                text = strings.internalUpdateDesc,
+                style = MaterialTheme.typography.bodySmall,
+                color = RoyalColors.CreamMuted
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RoyalButton(
+                    text = strings.internalUpdatePickButton,
+                    onClick = {
+                        pickUpdateLauncher.launch(
+                            arrayOf("application/json", "application/zip", "application/octet-stream", "*/*")
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    tone = RoyalButtonTone.GOLD,
+                    icon = Icons.Filled.UploadFile,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    testTag = "studio_pick_internal_update"
+                )
+                RoyalButton(
+                    text = strings.internalUpdateExportButton,
+                    onClick = { exportMergedLauncher.launch("live-content.json") },
+                    modifier = Modifier.weight(1f),
+                    tone = RoyalButtonTone.NAVY,
+                    icon = Icons.Filled.FileOpen,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    testTag = "studio_export_merged_ota"
+                )
+            }
+
+            RoyalButton(
+                text = strings.copyAiPromptButton,
+                onClick = {
+                    val prompt = buildAiPrompt()
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("ai_update_template", prompt))
+                    onExportResult(strings.copyAiPromptNotice)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                tone = RoyalButtonTone.CYAN,
+                icon = Icons.Filled.ContentCopy,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                testTag = "studio_copy_ai_prompt"
+            )
+
+            if (!statusMessage.isNullOrBlank()) {
+                val isPositive = stagedUpdate != null || hasStagedZipPack ||
+                    statusMessage.contains("بنجاح") ||
+                    statusMessage.contains("Validated", ignoreCase = true) ||
+                    statusMessage.contains("applied", ignoreCase = true)
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isPositive) RoyalColors.EmeraldDeep.copy(alpha = 0.65f) else RoyalColors.CrimsonDeep.copy(alpha = 0.75f),
+                    border = BorderStroke(1.dp, if (isPositive) RoyalColors.Emerald else RoyalColors.Crimson),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = statusMessage,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RoyalColors.Cream,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
+
+            if (hasStagedZipPack && stagedUpdate == null) {
+                RoyalButton(
+                    text = if (isAr) "معاينة وتثبيت حزمة ZIP الجاهزة" else "Review & Install Staged ZIP Pack",
+                    onClick = onOpenZipTab,
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.CYAN,
+                    icon = Icons.Filled.FolderZip,
+                    testTag = "studio_open_staged_zip_button"
+                )
+            }
+
+            if (stagedUpdate != null) {
+                val diff = stagedUpdate.diff
+                val kbVal = ((stagedUpdate.fileSizeBytes.coerceAtLeast(256L)) / 102.4).toInt() / 10.0
+                val sizeText = if (kbVal >= 1024.0) {
+                    String.format(java.util.Locale.US, "%.1f MB", kbVal / 1024.0)
+                } else {
+                    String.format(java.util.Locale.US, "%.1f KB", kbVal.coerceAtLeast(0.5))
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = RoyalColors.NavyCard,
+                    border = BorderStroke(1.2.dp, RoyalColors.Cyan.copy(alpha = 0.65f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stagedUpdate.fileName,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = RoyalColors.Cream,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "$sizeText • Rev #${diff.previousRevision} → #${diff.newRevision}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = RoyalColors.Cyan
+                            )
+                        }
+
+                        if (diff.totalLevelChanges > 0) {
+                            val lvSample = (diff.addedLevelNumbers + diff.updatedLevelNumbers).distinct().sorted().take(6)
+                            val lvHint = if (lvSample.isNotEmpty()) " (${lvSample.joinToString(", ")})" else ""
+                            Text(
+                                text = strings.inGameUpdateAddedLevels(diff.totalLevelChanges) + lvHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = RoyalColors.GoldBright
+                            )
+                        }
+                        if (diff.totalEventChanges > 0) {
+                            Text(
+                                text = strings.inGameUpdateAddedEvents(diff.totalEventChanges),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = RoyalColors.Emerald
+                            )
+                        }
+                        if (diff.totalExtraChanges > 0) {
+                            Text(
+                                text = strings.inGameUpdateAddedExtras(diff.totalExtraChanges),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = RoyalColors.Amethyst
+                            )
+                        }
+                        if (diff.hasFeaturedCampaignChange) {
+                            val fcTitle = stagedUpdate.incomingPayload.featuredCampaign?.let { fc ->
+                                if (isAr) fc.titleAr else fc.titleEn
+                            }.orEmpty()
+                            Text(
+                                text = strings.inGameUpdateMajorEvent(fcTitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = RoyalColors.GoldBright
+                            )
+                        }
+                        if (diff.hasConfigChanges) {
+                            Text(
+                                text = "• ${strings.inGameUpdateConfigChanged}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = RoyalColors.Cyan
+                            )
+                        }
+
+                        stagedUpdate.warnings.take(3).forEach { w ->
+                            Text(
+                                text = "• $w",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoyalColors.Amber
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = strings.internalUpdateMergeTitle,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = RoyalColors.Cream
+                                )
+                                Text(
+                                    text = strings.internalUpdateMergeHint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = RoyalColors.CreamMuted
+                                )
+                            }
+                            Switch(
+                                checked = mergeIncremental,
+                                onCheckedChange = { mergeIncremental = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = RoyalColors.NavyDeep,
+                                    checkedTrackColor = RoyalColors.Emerald
+                                )
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RoyalButton(
+                                text = strings.internalUpdateApplyButton,
+                                onClick = { onApplyStaged(mergeIncremental) },
+                                modifier = Modifier.weight(1f),
+                                tone = RoyalButtonTone.EMERALD,
+                                icon = Icons.Filled.SystemUpdateAlt,
+                                testTag = "studio_apply_internal_update"
+                            )
+                            IconButton(
+                                onClick = onClearStaged,
+                                modifier = Modifier.defaultMinSize(48.dp, 48.dp).testTag("studio_clear_internal_update")
+                            ) {
+                                Icon(Icons.Filled.Close, contentDescription = strings.cancel, tint = RoyalColors.Crimson)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

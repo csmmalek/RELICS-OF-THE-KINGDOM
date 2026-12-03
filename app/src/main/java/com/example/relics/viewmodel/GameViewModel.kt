@@ -32,6 +32,8 @@ import com.example.relics.model.CloudUserProfile
 import com.example.relics.model.DevAuditEntry
 import com.example.relics.model.EditableLevelSpec
 import com.example.relics.model.EventGoalKind
+import com.example.relics.model.FeaturedCampaignSpec
+import com.example.relics.model.FeaturedCampaignTier
 import com.example.relics.model.FrameShardSource
 import com.example.relics.model.Friendship
 import com.example.relics.model.GameConfig
@@ -50,6 +52,7 @@ import com.example.relics.model.ObstacleGoalKind
 import com.example.relics.model.ObstacleType
 import com.example.relics.model.OtaClientState
 import com.example.relics.model.OtaConstants
+import com.example.relics.model.OtaPatchMode
 import com.example.relics.model.OtaSourceLabel
 import com.example.relics.model.OtaSyncPhase
 import com.example.relics.model.PieceType
@@ -60,6 +63,7 @@ import com.example.relics.model.RemoteLiveContentPayload
 import com.example.relics.model.ScreenRoute
 import com.example.relics.model.ShopOffer
 import com.example.relics.model.SpecialType
+import com.example.relics.model.StagedInternalUpdate
 import com.example.relics.model.StagedLevelPack
 import com.example.relics.model.VfxEvent
 import com.example.relics.model.VfxKind
@@ -67,10 +71,12 @@ import com.example.relics.model.compareSemver
 import com.example.relics.model.coordKey
 import com.example.relics.model.parseCoordKey
 import com.example.relics.storage.GithubOtaService
+import com.example.relics.storage.InternalUpdateParseResult
 import com.example.relics.storage.LevelPackManager
 import com.example.relics.storage.LevelValidator
 import com.example.relics.storage.LocalLevelOverlayStore
 import com.example.relics.storage.LocalPreferencesRepository
+import com.example.relics.storage.OtaCheckResult
 import com.example.relics.storage.ZipStageResult
 import com.google.firebase.auth.FirebaseUser
 import java.io.InputStream
@@ -167,19 +173,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _showLiveEventsDialog = MutableStateFlow(false)
     val showLiveEventsDialog: StateFlow<Boolean> = _showLiveEventsDialog.asStateFlow()
 
+    private val _showInGameUpdateDialog = MutableStateFlow(false)
+    val showInGameUpdateDialog: StateFlow<Boolean> = _showInGameUpdateDialog.asStateFlow()
+
+    private val _stagedInternalUpdate = MutableStateFlow<StagedInternalUpdate?>(null)
+    val stagedInternalUpdate: StateFlow<StagedInternalUpdate?> = _stagedInternalUpdate.asStateFlow()
+
+    private val _internalUpdateMessage = MutableStateFlow<String?>(null)
+    val internalUpdateMessage: StateFlow<String?> = _internalUpdateMessage.asStateFlow()
+
     // Auth & Cloud States
     private val _currentUser = MutableStateFlow(AuthHelper.safeCurrentUser())
     val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
 
-    val isDeveloper: StateFlow<Boolean> = _currentUser
-        .map { AuthHelper.isDeveloperUser(it) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AuthHelper.isDeveloperUser(AuthHelper.safeCurrentUser()))
+    private val _authRefreshTick = MutableStateFlow(0)
+
+    val isDeveloper: StateFlow<Boolean> = combine(_currentUser, _authRefreshTick) { user, _ ->
+        AuthHelper.isDeveloperUser(user)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AuthHelper.isDeveloperUser(AuthHelper.safeCurrentUser()))
+
+    val isDeveloperEmail: StateFlow<Boolean> = combine(_currentUser, _authRefreshTick) { user, _ ->
+        AuthHelper.isDeveloperEmail(user)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AuthHelper.isDeveloperEmail(AuthHelper.safeCurrentUser()))
+
+    val isEmailVerified: StateFlow<Boolean> = combine(_currentUser, _authRefreshTick) { user, _ ->
+        user?.isEmailVerified == true
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AuthHelper.safeCurrentUser()?.isEmailVerified == true)
 
     private val _isSigningIn = MutableStateFlow(false)
     val isSigningIn: StateFlow<Boolean> = _isSigningIn.asStateFlow()
 
     private val _authErrorMessage = MutableStateFlow<String?>(null)
     val authErrorMessage: StateFlow<String?> = _authErrorMessage.asStateFlow()
+
+    private val _authInfoMessage = MutableStateFlow<String?>(null)
+    val authInfoMessage: StateFlow<String?> = _authInfoMessage.asStateFlow()
 
     private val _accountStatus = MutableStateFlow(AccountStatus.ACTIVE)
     val accountStatus: StateFlow<AccountStatus> = _accountStatus.asStateFlow()
@@ -189,6 +217,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _otaPayload = MutableStateFlow<RemoteLiveContentPayload?>(null)
     val otaPayload: StateFlow<RemoteLiveContentPayload?> = _otaPayload.asStateFlow()
+
+    val featuredCampaign: StateFlow<FeaturedCampaignSpec?> = _otaPayload
+        .map { payload -> payload?.featuredCampaign?.takeIf { it.active } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _otaState = MutableStateFlow(
         OtaClientState(feedUrl = prefs.loadOtaFeedUrl())
@@ -326,9 +358,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.startMusic()
         haptics.enabled = _settings.value.vibrationEnabled
 
-        // Apply cached OTA immediately before network
-        prefs.loadCachedOtaPayload()?.let { cached ->
-            applyOtaPayload(cached, OtaSourceLabel.CACHE, markAsSynced = false)
+        // Apply cached OTA (or initial bundled baseline) immediately before checking remote diff
+        val initialBaseline = prefs.loadCachedOtaPayload() ?: otaService.loadBundledPayload()
+        if (initialBaseline != null) {
+            val src = if (prefs.loadCachedOtaPayload() != null) OtaSourceLabel.CACHE else OtaSourceLabel.BUNDLED
+            applyOtaPayload(initialBaseline, src, markAsSynced = false)
+            if (prefs.loadCachedOtaPayload() == null) {
+                prefs.saveCachedOtaPayload(initialBaseline)
+                prefs.saveLastSeenOtaRevision(initialBaseline.contentRevision)
+            }
         }
         viewModelScope.launch {
             syncOtaNow(isAuto = true)
@@ -464,29 +502,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }.collectLatest { _clanMessagesState.value = it }
         }
 
-        // Developer-only admin streams
+        // Developer-only admin streams (react to both user changes and email-verification reloads)
         viewModelScope.launch {
-            _currentUser.flatMapLatest { user ->
-                if (user == null || !AuthHelper.isDeveloperUser(user)) {
-                    flowOf(CloudUiState.Success(emptyList()))
-                } else {
-                    repository.observeAllUsersAdmin(user.uid)
-                        .map<List<CloudUserProfile>, CloudUiState<List<CloudUserProfile>>> { CloudUiState.Success(it) }
-                        .catch { emit(CloudUiState.Error(it.message ?: "Admin access denied")) }
-                }
-            }.collectLatest { _adminUsersState.value = it }
+            combine(_currentUser, _authRefreshTick) { user, _ -> user }
+                .flatMapLatest { user ->
+                    if (user == null || !AuthHelper.isDeveloperUser(user)) {
+                        flowOf(CloudUiState.Success(emptyList()))
+                    } else {
+                        repository.observeAllUsersAdmin(user.uid)
+                            .map<List<CloudUserProfile>, CloudUiState<List<CloudUserProfile>>> { CloudUiState.Success(it) }
+                            .catch { emit(CloudUiState.Error(it.message ?: "Admin access denied")) }
+                    }
+                }.collectLatest { _adminUsersState.value = it }
         }
 
         viewModelScope.launch {
-            _currentUser.flatMapLatest { user ->
-                if (user == null || !AuthHelper.isDeveloperUser(user)) {
-                    flowOf(CloudUiState.Success(emptyList()))
-                } else {
-                    repository.observeAllEventsAdmin(user.uid)
-                        .map<List<LiveEvent>, CloudUiState<List<LiveEvent>>> { CloudUiState.Success(it) }
-                        .catch { emit(CloudUiState.Error(it.message ?: "Admin access denied")) }
-                }
-            }.collectLatest { _adminEventsState.value = it }
+            combine(_currentUser, _authRefreshTick) { user, _ -> user }
+                .flatMapLatest { user ->
+                    if (user == null || !AuthHelper.isDeveloperUser(user)) {
+                        flowOf(CloudUiState.Success(emptyList()))
+                    } else {
+                        repository.observeAllEventsAdmin(user.uid)
+                            .map<List<LiveEvent>, CloudUiState<List<LiveEvent>>> { CloudUiState.Success(it) }
+                            .catch { emit(CloudUiState.Error(it.message ?: "Admin access denied")) }
+                    }
+                }.collectLatest { _adminEventsState.value = it }
         }
 
         // Debounced local profile -> cloud push whenever local state changes meaningfully
@@ -720,6 +760,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppResume() {
         soundEngine.onAppResume()
+        val user = _currentUser.value
+        if (user != null && AuthHelper.isDeveloperEmail(user) && !user.isEmailVerified) {
+            refreshUserVerification(silent = true)
+        }
     }
 
     override fun onCleared() {
@@ -741,9 +785,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- OTA Sync ---
 
-    private fun applyOtaPayload(payload: RemoteLiveContentPayload, source: OtaSourceLabel, markAsSynced: Boolean) {
+    private fun applyOtaPayload(
+        payload: RemoteLiveContentPayload,
+        source: OtaSourceLabel,
+        markAsSynced: Boolean,
+        byteCount: Long = 0L
+    ) {
         _otaPayload.value = payload
-        LevelCatalog.setDynamicOtaOverlay(payload.levels, payload.chapters)
+        LevelCatalog.setDynamicOtaOverlay(payload.levels, payload.chapters, payload.editableLevels)
         MetaCatalog.setDynamicMilestoneOverlay(payload.milestoneRewards)
 
         val currentVer = BuildConfig.VERSION_NAME
@@ -760,8 +809,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 errorMessage = null,
                 appUpdate = payload.appUpdate,
                 hasNewerAppVersion = hasUpdate,
-                remoteLevelsCount = payload.levels.size,
-                remoteEventsCount = payload.events.count { it.activeFlag }
+                remoteLevelsCount = payload.levels.size + payload.editableLevels.size,
+                remoteEventsCount = payload.events.count { it.activeFlag },
+                lastDownloadBytes = if (byteCount > 0L) byteCount else prev.lastDownloadBytes
             )
         }
     }
@@ -771,20 +821,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _otaState.update { it.copy(phase = OtaSyncPhase.SYNCING, feedUrl = targetUrl, errorMessage = null) }
             try {
-                val res = otaService.fetchLiveContent(targetUrl)
-                val prevRev = prefs.loadLastSeenOtaRevision()
-                applyOtaPayload(res.payload, res.source, markAsSynced = true)
-                if (res.payload.contentRevision > prevRev) {
-                    prefs.saveLastSeenOtaRevision(res.payload.contentRevision)
-                    if (!isAuto && (res.payload.levels.isNotEmpty() || res.payload.events.isNotEmpty())) {
-                        setOnlineBanner(
-                            strings.value.newContentArrivedBanner(res.payload.contentRevision, res.payload.levels.size)
-                        )
+                val baseline = _otaPayload.value ?: prefs.loadCachedOtaPayload() ?: otaService.loadBundledPayload()
+                val eTag = if (isAuto) prefs.loadOtaEtag() else null
+                when (val check = otaService.checkRemoteFeedForUpdate(targetUrl, baseline, eTag)) {
+                    is OtaCheckResult.UpToDate -> {
+                        check.eTag?.let { prefs.saveOtaEtag(it) }
+                        _otaState.update {
+                            it.copy(
+                                phase = OtaSyncPhase.SYNCED,
+                                lastSyncedAtMs = System.currentTimeMillis(),
+                                sourceLabel = OtaSourceLabel.GITHUB,
+                                pendingUpdate = null,
+                                errorMessage = null
+                            )
+                        }
+                        if (!isAuto) {
+                            setOnlineBanner(strings.value.otaUpToDateNote)
+                        }
+                    }
+                    is OtaCheckResult.UpdateAvailable -> {
+                        val pending = check.pending
+                        val shouldPrompt = !isAuto ||
+                            pending.diff.newRevision != prefs.loadDismissedOtaRevision() ||
+                            pending.incomingPayload.appUpdate?.forceUpdate == true
+
+                        _otaState.update {
+                            it.copy(
+                                phase = OtaSyncPhase.SYNCED,
+                                lastSyncedAtMs = System.currentTimeMillis(),
+                                sourceLabel = pending.source,
+                                pendingUpdate = pending,
+                                errorMessage = null
+                            )
+                        }
+                        if (shouldPrompt) {
+                            _showInGameUpdateDialog.value = true
+                            soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+                        }
                     }
                 }
             } catch (e: Exception) {
                 val cached = prefs.loadCachedOtaPayload()
-                if (cached != null) {
+                if (cached != null && _otaPayload.value == null) {
                     applyOtaPayload(cached, OtaSourceLabel.CACHE, markAsSynced = false)
                 }
                 _otaState.update {
@@ -797,14 +875,141 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openPendingUpdateDialog() {
+        if (_otaState.value.pendingUpdate != null) {
+            soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+            _showInGameUpdateDialog.value = true
+        }
+    }
+
+    fun dismissInGameUpdateDialog() {
+        val pendingRev = _otaState.value.pendingUpdate?.diff?.newRevision
+        if (pendingRev != null && _otaState.value.pendingUpdate?.incomingPayload?.appUpdate?.forceUpdate != true) {
+            prefs.saveDismissedOtaRevision(pendingRev)
+        }
+        soundEngine.playSfx(SoundEffect.PANEL_CLOSE)
+        _showInGameUpdateDialog.value = false
+    }
+
+    fun applyPendingOtaUpdate() {
+        val pending = _otaState.value.pendingUpdate ?: return
+        _otaState.update { it.copy(isApplyingUpdate = true) }
+        val merged = pending.mergedPayload
+        applyOtaPayload(merged, pending.source, markAsSynced = true, byteCount = pending.diff.payloadBytes)
+        prefs.saveCachedOtaPayload(merged)
+        prefs.saveLastSeenOtaRevision(merged.contentRevision)
+        pending.eTag?.let { prefs.saveOtaEtag(it) }
+        _otaState.update { it.copy(pendingUpdate = null, isApplyingUpdate = false) }
+        _showInGameUpdateDialog.value = false
+        soundEngine.playSfx(SoundEffect.VICTORY)
+        haptics.trigger(HapticKind.VICTORY)
+        setOnlineBanner(
+            strings.value.inGameUpdateSuccessBanner(
+                merged.contentRevision,
+                pending.diff.totalLevelChanges,
+                pending.diff.totalEventChanges
+            )
+        )
+    }
+
     fun setAndSyncOtaFeedUrl(url: String) {
         val saved = prefs.saveOtaFeedUrl(url)
+        prefs.saveOtaEtag(null)
         _otaState.update { it.copy(feedUrl = saved) }
         syncOtaNow(overrideUrl = saved, isAuto = false)
     }
 
     fun exportOtaJsonString(payload: RemoteLiveContentPayload): String =
         prefs.json.encodeToString(payload)
+
+    fun exportMergedOtaJsonString(): String {
+        val base = _otaPayload.value ?: otaService.loadBundledPayload() ?: RemoteLiveContentPayload()
+        return prefs.json.encodeToString(base)
+    }
+
+    fun getAiUpdatePromptTemplate(): String {
+        val nextRev = (_otaPayload.value?.contentRevision ?: 1) + 1
+        return GithubOtaService.buildAiUpdatePromptTemplate(_settings.value.language, nextRev)
+    }
+
+    fun stageInternalUpdateFile(inputStream: InputStream, fileName: String, sizeBytes: Long?) {
+        val cleanName = fileName.trim().ifBlank { "update.json" }
+        val maxJsonBytes = 5L * 1024L * 1024L
+        if (sizeBytes != null && sizeBytes > 10L * 1024L * 1024L) {
+            val isAr = _settings.value.language == GameLanguage.AR
+            _internalUpdateMessage.value = if (isAr) "حجم ملف التحديث يتجاوز 10 ميجابايت." else "Update file exceeds 10 MB limit."
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+
+        val rawBytes = runCatching { inputStream.readBytes() }.getOrElse { err ->
+            _internalUpdateMessage.value = err.message ?: "Read error"
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+
+        val looksLikeZip = cleanName.endsWith(".zip", ignoreCase = true) ||
+            (rawBytes.size >= 2 && rawBytes[0] == 0x50.toByte() && rawBytes[1] == 0x4B.toByte())
+
+        if (looksLikeZip) {
+            _stagedInternalUpdate.value = null
+            stageZipPack(rawBytes.inputStream(), rawBytes.size.toLong())
+            _internalUpdateMessage.value = _packImportMessage.value
+            return
+        }
+
+        if (rawBytes.size > maxJsonBytes) {
+            val isAr = _settings.value.language == GameLanguage.AR
+            _internalUpdateMessage.value = if (isAr) "حجم ملف JSON يتجاوز الحد الآمن (5 ميجابايت)." else "JSON update file exceeds 5 MB limit."
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+
+        val rawText = rawBytes.toString(Charsets.UTF_8)
+        when (val parsed = otaService.parseInternalUpdateFile(rawText, _otaPayload.value, cleanName, rawBytes.size.toLong())) {
+            is InternalUpdateParseResult.Success -> {
+                _stagedInternalUpdate.value = parsed.staged
+                _internalUpdateMessage.value = strings.value.internalUpdateStagedSuccess(
+                    parsed.staged.fileName,
+                    parsed.staged.diff.totalChangedItems
+                )
+                recordAudit("LOCAL", "STAGE_INTERNAL_UPDATE", "$cleanName (${parsed.staged.diff.totalChangedItems} changes)")
+                soundEngine.playSfx(SoundEffect.REWARD)
+            }
+            is InternalUpdateParseResult.Failure -> {
+                _stagedInternalUpdate.value = null
+                val isAr = _settings.value.language == GameLanguage.AR
+                _internalUpdateMessage.value = if (isAr) parsed.reasonAr else parsed.reasonEn
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                haptics.trigger(HapticKind.ERROR)
+            }
+        }
+    }
+
+    fun applyStagedInternalUpdate(mergeIncremental: Boolean = true) {
+        val staged = _stagedInternalUpdate.value ?: return
+        val base = _otaPayload.value ?: prefs.loadCachedOtaPayload() ?: otaService.loadBundledPayload()
+        val merged = otaService.mergePayloads(base, staged.incomingPayload, forceIncrementalMerge = mergeIncremental)
+            .let { result ->
+                val curRev = base?.contentRevision ?: 0
+                if (result.contentRevision <= curRev) result.copy(contentRevision = curRev + 1) else result
+            }
+        applyOtaPayload(merged, OtaSourceLabel.LOCAL_FILE, markAsSynced = true, byteCount = staged.fileSizeBytes)
+        prefs.saveCachedOtaPayload(merged)
+        prefs.saveLastSeenOtaRevision(merged.contentRevision)
+        _stagedInternalUpdate.value = null
+        val msg = strings.value.internalUpdateAppliedNotice(merged.contentRevision, staged.diff.totalChangedItems)
+        _internalUpdateMessage.value = msg
+        setOnlineBanner(msg)
+        recordAudit("LOCAL", "APPLY_INTERNAL_UPDATE", "${staged.fileName} -> Rev #${merged.contentRevision}")
+        soundEngine.playSfx(SoundEffect.VICTORY)
+        haptics.trigger(HapticKind.VICTORY)
+    }
+
+    fun clearStagedInternalUpdate() {
+        _stagedInternalUpdate.value = null
+        _internalUpdateMessage.value = null
+    }
 
     // --- Navigation & Dialogs ---
 
@@ -818,6 +1023,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.playSfx(SoundEffect.UI_PRESS)
         haptics.trigger(HapticKind.TAP)
         _route.value = ScreenRoute.NIGHTMARE_HUB
+    }
+
+    fun navigateToFeaturedEvent() {
+        if (featuredCampaign.value == null) return
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        haptics.trigger(HapticKind.TAP)
+        _route.value = ScreenRoute.FEATURED_EVENT
     }
 
     fun navigateToOnlineHub() {
@@ -1070,10 +1282,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             AuthFailure.WEAK_PASSWORD -> st.authErrWeakPassword
             AuthFailure.WRONG_CREDENTIALS -> st.authErrWrongCredentials
             AuthFailure.EMAIL_IN_USE -> st.authErrEmailInUse
+            AuthFailure.OPERATION_NOT_ALLOWED -> st.authErrOperationNotAllowed
+            AuthFailure.TOO_MANY_REQUESTS -> st.authErrTooManyRequests
             AuthFailure.NETWORK -> st.authErrNetwork
             AuthFailure.NOT_CONFIGURED -> st.authErrNotConfigured
             AuthFailure.GENERIC -> st.authErrGeneric
         }
+    }
+
+    fun clearAuthFeedback() {
+        _authErrorMessage.value = null
+        _authInfoMessage.value = null
     }
 
     fun signInWithEmail(email: String, password: String, createAccount: Boolean) {
@@ -1081,11 +1300,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSigningIn.value = true
             _authErrorMessage.value = null
+            _authInfoMessage.value = null
             when (val res = AuthHelper.signInWithEmail(email, password, createAccount, getApplication())) {
                 is AuthHelper.SignInResult.Success -> {
                     _currentUser.value = res.user
+                    _authRefreshTick.update { it + 1 }
                     _showAuthPromptDialog.value = false
                     soundEngine.playSfx(SoundEffect.REWARD)
+                    if (AuthHelper.isDeveloperEmail(res.user) && !res.user.isEmailVerified) {
+                        _onlineStatusBanner.value = strings.value.verificationSentNotice
+                    }
                     if (pendingNavigateToOnlineAfterAuth) {
                         pendingNavigateToOnlineAfterAuth = false
                         _route.value = ScreenRoute.ONLINE_HUB
@@ -1104,9 +1328,55 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (_isSigningIn.value) return
         viewModelScope.launch {
             _isSigningIn.value = true
+            _authErrorMessage.value = null
+            _authInfoMessage.value = null
             val failure = AuthHelper.sendPasswordReset(email, getApplication())
-            _authErrorMessage.value = failure?.let { authMessage(it) } ?: strings.value.passwordResetSent
+            if (failure != null) {
+                _authErrorMessage.value = authMessage(failure)
+            } else {
+                _authInfoMessage.value = strings.value.passwordResetSent
+            }
             _isSigningIn.value = false
+        }
+    }
+
+    fun resendEmailVerification() {
+        if (_isSigningIn.value) return
+        viewModelScope.launch {
+            _isSigningIn.value = true
+            _authErrorMessage.value = null
+            _authInfoMessage.value = null
+            val failure = AuthHelper.resendEmailVerification(getApplication())
+            if (failure != null) {
+                val msg = authMessage(failure)
+                _authErrorMessage.value = msg
+                _onlineStatusBanner.value = msg
+            } else {
+                val msg = strings.value.verificationSentNotice
+                _authInfoMessage.value = msg
+                _onlineStatusBanner.value = msg
+                soundEngine.playSfx(SoundEffect.REWARD)
+            }
+            _isSigningIn.value = false
+        }
+    }
+
+    fun refreshUserVerification(silent: Boolean = false) {
+        viewModelScope.launch {
+            val reloaded = AuthHelper.reloadCurrentUser(getApplication())
+            _currentUser.value = reloaded
+            _authRefreshTick.update { it + 1 }
+            if (reloaded != null && reloaded.isEmailVerified) {
+                val msg = strings.value.verificationSuccessNotice
+                _authInfoMessage.value = msg
+                _authErrorMessage.value = null
+                _onlineStatusBanner.value = msg
+                soundEngine.playSfx(SoundEffect.REWARD)
+            } else if (!silent) {
+                val msg = strings.value.verificationStillPendingNotice
+                _authErrorMessage.value = msg
+                _onlineStatusBanner.value = msg
+            }
         }
     }
 
@@ -1114,6 +1384,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             AuthHelper.signOut(context)
             _currentUser.value = null
+            _authRefreshTick.update { it + 1 }
+            _authErrorMessage.value = null
+            _authInfoMessage.value = null
             if (_route.value == ScreenRoute.ONLINE_HUB) {
                 _route.value = ScreenRoute.MAIN_MENU
             }
@@ -1446,6 +1719,55 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
         setOnlineBanner(strings.value.rewardsEarned)
+    }
+
+    fun campaignTierClaimKey(campaignId: String, tierId: String): String =
+        "camp_${campaignId}_${tierId}"
+
+    fun getCampaignTierProgress(tier: FeaturedCampaignTier): Int {
+        val prof = _profile.value
+        return when (EventGoalKind.safeParse(tier.goalKind)) {
+            EventGoalKind.WIN_LEVELS -> prof.totalLevelsWon
+            EventGoalKind.COLLECT_STARS -> prof.totalStars
+            EventGoalKind.CLEAR_NIGHTMARES -> prof.clearedNightmares.size
+            EventGoalKind.MATCH_PIECES -> prof.totalPiecesMatched
+        }
+    }
+
+    fun claimCampaignTier(campaignId: String, tier: FeaturedCampaignTier) {
+        val prof = _profile.value
+        val key = campaignTierClaimKey(campaignId, tier.id)
+        if (key in prof.claimedEventIds) return
+        if (getCampaignTierProgress(tier) < tier.targetCount) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            haptics.trigger(HapticKind.ERROR)
+            return
+        }
+        val nextPowerUps = prof.powerUps.toMutableMap()
+        PowerUpType.safeParse(tier.rewardPowerUp)?.let { pu ->
+            nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + tier.rewardPowerUpCount.coerceIn(1, 10)
+        }
+        _profile.value = prof.copy(
+            coins = prof.coins + tier.rewardCoins,
+            earnedCoins = prof.earnedCoins + tier.rewardCoins,
+            xp = prof.xp + 75,
+            powerUps = nextPowerUps,
+            claimedEventIds = prof.claimedEventIds + key
+        )
+        soundEngine.playSfx(SoundEffect.VICTORY)
+        haptics.trigger(HapticKind.VICTORY)
+        setOnlineBanner(strings.value.rewardsEarned)
+    }
+
+    fun playFeaturedCampaignLevel(levelNumber: Int) {
+        if (_accountStatus.value == AccountStatus.SUSPENDED) {
+            setOnlineBanner(strings.value.accountSuspendedNotice)
+            return
+        }
+        _isEditorPlaytest.value = false
+        soundEngine.playSfx(SoundEffect.LEVEL_SELECT)
+        haptics.trigger(HapticKind.TAP)
+        startLevelFromDefinition(LevelCatalog.levelByNumber(levelNumber), isPlaytest = false)
     }
 
     // --- Social & Admin Cloud Operations ---

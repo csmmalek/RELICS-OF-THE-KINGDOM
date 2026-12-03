@@ -452,6 +452,11 @@ fun SettingsDialog(vm: GameViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
     val user by vm.currentUser.collectAsStateWithLifecycle()
+    val isDeveloperEmail by vm.isDeveloperEmail.collectAsStateWithLifecycle()
+    val isEmailVerified by vm.isEmailVerified.collectAsStateWithLifecycle()
+    val isSigningIn by vm.isSigningIn.collectAsStateWithLifecycle()
+    val authError by vm.authErrorMessage.collectAsStateWithLifecycle()
+    val authInfo by vm.authInfoMessage.collectAsStateWithLifecycle()
     val otaState by vm.otaState.collectAsStateWithLifecycle()
 
     Dialog(onDismissRequest = { vm.closeSettings() }) {
@@ -561,6 +566,7 @@ fun SettingsDialog(vm: GameViewModel) {
                     OtaSourceLabel.GITHUB -> strings.serverSourceGithub
                     OtaSourceLabel.BUNDLED -> strings.serverSourceLocal
                     OtaSourceLabel.CACHE -> strings.serverSourceCache
+                    OtaSourceLabel.LOCAL_FILE -> strings.serverSourceLocalFile
                     OtaSourceLabel.NONE -> strings.serverOffline
                 }
                 Surface(
@@ -583,6 +589,18 @@ fun SettingsDialog(vm: GameViewModel) {
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             testTag = "settings_ota_sync_button"
                         )
+                        otaState.pendingUpdate?.let { pending ->
+                            RoyalButton(
+                                text = "${strings.inGameUpdateInstallButton} (Rev #${pending.diff.newRevision})",
+                                onClick = {
+                                    vm.closeSettings()
+                                    vm.openPendingUpdateDialog()
+                                },
+                                tone = RoyalButtonTone.EMERALD,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                testTag = "settings_ota_install_pending_button"
+                            )
+                        }
                     }
                 }
 
@@ -599,6 +617,66 @@ fun SettingsDialog(vm: GameViewModel) {
                         testTag = "settings_signin_button"
                     )
                 } else {
+                    if (isDeveloperEmail && !isEmailVerified) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = RoyalColors.NavyCard,
+                            border = BorderStroke(1.2.dp, RoyalColors.Amber.copy(alpha = 0.7f))
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = strings.devUnverifiedTitle,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = RoyalColors.Amber
+                                )
+                                Text(
+                                    text = strings.devUnverifiedBody(user?.email.orEmpty()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = RoyalColors.CreamMuted
+                                )
+                                if (!authInfo.isNullOrBlank()) {
+                                    Text(
+                                        text = authInfo.orEmpty(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = RoyalColors.Emerald
+                                    )
+                                } else if (!authError.isNullOrBlank()) {
+                                    Text(
+                                        text = authError.orEmpty(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = RoyalColors.Crimson
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    RoyalButton(
+                                        text = strings.resendVerificationButton,
+                                        onClick = { vm.resendEmailVerification() },
+                                        enabled = !isSigningIn,
+                                        modifier = Modifier.weight(1f),
+                                        tone = RoyalButtonTone.GOLD,
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        testTag = "settings_resend_verification_button"
+                                    )
+                                    RoyalButton(
+                                        text = strings.refreshVerificationButton,
+                                        onClick = { vm.refreshUserVerification(silent = false) },
+                                        enabled = !isSigningIn,
+                                        modifier = Modifier.weight(1f),
+                                        tone = RoyalButtonTone.EMERALD,
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        testTag = "settings_refresh_verification_button"
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     RoyalButton(
                         text = "${strings.signOut} (${user?.email.orEmpty()})",
                         onClick = {

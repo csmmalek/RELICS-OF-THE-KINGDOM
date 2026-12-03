@@ -21,7 +21,17 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /** أسباب فشل الدخول بالبريد؛ تُترجم إلى نص في الواجهة. */
-enum class AuthFailure { INVALID_EMAIL, WEAK_PASSWORD, WRONG_CREDENTIALS, EMAIL_IN_USE, NETWORK, NOT_CONFIGURED, GENERIC }
+enum class AuthFailure {
+    INVALID_EMAIL,
+    WEAK_PASSWORD,
+    WRONG_CREDENTIALS,
+    EMAIL_IN_USE,
+    OPERATION_NOT_ALLOWED,
+    TOO_MANY_REQUESTS,
+    NETWORK,
+    NOT_CONFIGURED,
+    GENERIC
+}
 
 object AuthHelper {
     private const val TAG = "RelicsAuth"
@@ -52,11 +62,16 @@ object AuthHelper {
     fun safeCurrentUser(context: Context? = null): FirebaseUser? =
         runCatching { safeAuth(context)?.currentUser }.getOrNull()
 
-    /** صلاحية المطوّر تتطلب بريداً موثّقاً حتى لا ينتحلها من يسجّل ببريد غيره. */
+    /** يتحقق فقط من انتماء البريد لقائمة المطوّرين (سواءً كان موثّقاً بعد أم بانتظار التفعيل). */
+    fun isDeveloperEmail(user: FirebaseUser?): Boolean {
+        val email = user?.email?.trim()?.lowercase() ?: return false
+        return email in DEVELOPER_ADMIN_EMAILS
+    }
+
+    /** صلاحية المطوّر السحابية الكاملة تتطلب بريداً موثّقاً متطابقاً مع قواعد Firestore. */
     fun isDeveloperUser(user: FirebaseUser?): Boolean {
         if (user == null || !user.isEmailVerified) return false
-        val email = user.email?.lowercase() ?: return false
-        return email in DEVELOPER_ADMIN_EMAILS
+        return isDeveloperEmail(user)
     }
 
     fun observeAuthState(): Flow<FirebaseUser?> = callbackFlow {
@@ -112,11 +127,41 @@ object AuthHelper {
                 firebaseAuth.signInWithEmailAndPassword(cleanEmail, password).await()
             }
             val user = result.user ?: return SignInResult.Failure(AuthFailure.GENERIC)
+            if (!createAccount) {
+                runCatching { user.reload().await() }
+                if (user.isEmailVerified) {
+                    runCatching { user.getIdToken(true).await() }
+                }
+            }
             SignInResult.Success(user)
         } catch (e: Exception) {
             Log.w(TAG, "Email auth failed", e)
             SignInResult.Failure(classify(e))
         }
+    }
+
+    /** يعيد إرسال رابط تأكيد البريد الإلكتروني للمستخدم الحالي. */
+    suspend fun resendEmailVerification(context: Context? = null): AuthFailure? {
+        val user = safeCurrentUser(context) ?: return AuthFailure.NOT_CONFIGURED
+        return try {
+            user.sendEmailVerification().await()
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "Resend verification failed", e)
+            classify(e)
+        }
+    }
+
+    /** يحدّث بيانات المستخدم من خادم FirebaseAuth ويجدّد رمز المصادقة بعد تأكيد البريد. */
+    suspend fun reloadCurrentUser(context: Context? = null): FirebaseUser? {
+        val user = safeCurrentUser(context) ?: return null
+        return runCatching {
+            user.reload().await()
+            if (user.isEmailVerified) {
+                runCatching { user.getIdToken(true).await() }
+            }
+            safeCurrentUser(context) ?: user
+        }.getOrElse { user }
     }
 
     /** يرسل رسالة استعادة كلمة المرور؛ يرجع null عند النجاح أو سبب الفشل. */
@@ -133,17 +178,21 @@ object AuthHelper {
         }
     }
 
-    private fun classify(e: Exception): AuthFailure = when (e) {
-        is FirebaseAuthWeakPasswordException -> AuthFailure.WEAK_PASSWORD
-        is FirebaseAuthUserCollisionException -> AuthFailure.EMAIL_IN_USE
-        is FirebaseAuthInvalidUserException, is FirebaseAuthInvalidCredentialsException ->
-            if ((e as? FirebaseAuthException)?.errorCode == "ERROR_INVALID_EMAIL") {
-                AuthFailure.INVALID_EMAIL
-            } else {
-                AuthFailure.WRONG_CREDENTIALS
-            }
-        is FirebaseNetworkException -> AuthFailure.NETWORK
-        else -> AuthFailure.GENERIC
+    private fun classify(e: Exception): AuthFailure {
+        val code = (e as? FirebaseAuthException)?.errorCode.orEmpty()
+        return when {
+            e is FirebaseAuthWeakPasswordException -> AuthFailure.WEAK_PASSWORD
+            e is FirebaseAuthUserCollisionException || code == "ERROR_EMAIL_ALREADY_IN_USE" ->
+                AuthFailure.EMAIL_IN_USE
+            code == "ERROR_OPERATION_NOT_ALLOWED" -> AuthFailure.OPERATION_NOT_ALLOWED
+            code == "ERROR_TOO_MANY_REQUESTS" -> AuthFailure.TOO_MANY_REQUESTS
+            code == "ERROR_INVALID_EMAIL" -> AuthFailure.INVALID_EMAIL
+            e is FirebaseAuthInvalidUserException || e is FirebaseAuthInvalidCredentialsException ||
+                code == "ERROR_INVALID_CREDENTIAL" || code == "ERROR_WRONG_PASSWORD" ||
+                code == "ERROR_USER_NOT_FOUND" -> AuthFailure.WRONG_CREDENTIALS
+            e is FirebaseNetworkException -> AuthFailure.NETWORK
+            else -> AuthFailure.GENERIC
+        }
     }
 
     suspend fun signOut(@Suppress("UNUSED_PARAMETER") context: Context) {

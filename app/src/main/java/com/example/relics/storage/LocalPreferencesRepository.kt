@@ -79,6 +79,22 @@ class LocalPreferencesRepository(context: Context) {
         prefs.edit().putInt(KEY_OTA_SEEN_REV, revision).apply()
     }
 
+    fun loadOtaEtag(): String? = prefs.getString(KEY_OTA_ETAG, null)?.takeIf { it.isNotBlank() }
+
+    fun saveOtaEtag(etag: String?) {
+        if (etag.isNullOrBlank()) {
+            prefs.edit().remove(KEY_OTA_ETAG).apply()
+        } else {
+            prefs.edit().putString(KEY_OTA_ETAG, etag.trim()).apply()
+        }
+    }
+
+    fun loadDismissedOtaRevision(): Int = prefs.getInt(KEY_OTA_DISMISSED_REV, 0)
+
+    fun saveDismissedOtaRevision(revision: Int) {
+        prefs.edit().putInt(KEY_OTA_DISMISSED_REV, revision).apply()
+    }
+
     fun exportBackupJson(profile: PlayerProfile, settings: GameSettings): String {
         val wrapper = mapOf(
             "schema" to "relics_backup_v1",
@@ -110,6 +126,8 @@ class LocalPreferencesRepository(context: Context) {
         private const val KEY_OTA_URL = "relics_github_ota_url_v1"
         private const val KEY_OTA_CACHE = "relics_github_ota_cache_v1"
         private const val KEY_OTA_SEEN_REV = "relics_github_ota_seen_rev_v1"
+        private const val KEY_OTA_ETAG = "relics_github_ota_etag_v1"
+        private const val KEY_OTA_DISMISSED_REV = "relics_github_ota_dismissed_rev_v1"
 
         fun defaultProfile(): PlayerProfile = PlayerProfile(
             powerUps = mapOf(

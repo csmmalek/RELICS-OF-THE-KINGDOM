@@ -366,6 +366,7 @@ enum class ScreenRoute {
     MAIN_MENU,
     LEVEL_MAP,
     NIGHTMARE_HUB,
+    FEATURED_EVENT,
     GAMEPLAY,
     ONLINE_HUB,
     PLAYER_PROFILE,

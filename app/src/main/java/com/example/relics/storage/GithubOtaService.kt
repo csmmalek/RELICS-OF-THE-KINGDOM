@@ -1,20 +1,30 @@
 package com.example.relics.storage
 
 import android.content.Context
+import com.example.relics.model.EditableLevelSpec
 import com.example.relics.model.EventCategory
 import com.example.relics.model.EventGoalKind
+import com.example.relics.model.EventUiHeroArtwork
+import com.example.relics.model.EventUiIconPreset
+import com.example.relics.model.FeaturedCampaignCardBlock
+import com.example.relics.model.FeaturedCampaignSpec
+import com.example.relics.model.FeaturedCampaignTier
+import com.example.relics.model.GameLanguage
 import com.example.relics.model.LevelGoal
 import com.example.relics.model.LiveEvent
 import com.example.relics.model.MilestoneReward
 import com.example.relics.model.OtaConstants
+import com.example.relics.model.OtaDiffSummary
+import com.example.relics.model.OtaPatchMode
 import com.example.relics.model.OtaSourceLabel
-import com.example.relics.model.PowerUpType
+import com.example.relics.model.PendingOtaUpdate
 import com.example.relics.model.RemoteAppUpdate
 import com.example.relics.model.RemoteChapterMeta
 import com.example.relics.model.RemoteConfigOverride
 import com.example.relics.model.RemoteLevelSpec
 import com.example.relics.model.RemoteLiveContentPayload
 import com.example.relics.model.RemoteObstaclePreset
+import com.example.relics.model.StagedInternalUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
@@ -27,11 +37,26 @@ data class OtaFetchResult(
     val source: OtaSourceLabel
 )
 
+sealed interface OtaCheckResult {
+    data class UpToDate(val eTag: String?) : OtaCheckResult
+    data class UpdateAvailable(val pending: PendingOtaUpdate) : OtaCheckResult
+}
+
+sealed interface InternalUpdateParseResult {
+    data class Success(val staged: StagedInternalUpdate) : InternalUpdateParseResult
+    data class Failure(val reasonAr: String, val reasonEn: String) : InternalUpdateParseResult
+}
+
 class GithubOtaService(
     private val context: Context,
     private val prefs: LocalPreferencesRepository
 ) {
     private val validPowerUpNames = setOf("NONE", "ROYAL_HAMMER", "SIEGE_BOMB", "LIGHTNING_SWORD", "KINGS_SEAL")
+
+    fun loadBundledPayload(): RemoteLiveContentPayload? = runCatching {
+        val bundledRaw = context.assets.open("live-content.json").bufferedReader().use { it.readText() }
+        parseAndSanitize(bundledRaw)
+    }.getOrNull()
 
     fun parseAndSanitize(rawJson: String): RemoteLiveContentPayload? {
         val parsed = runCatching {
@@ -40,7 +65,76 @@ class GithubOtaService(
         return sanitizePayload(parsed)
     }
 
-    private fun sanitizePayload(raw: RemoteLiveContentPayload): RemoteLiveContentPayload {
+    private fun sanitizeHexColor(raw: String?, fallback: String): String {
+        val candidate = raw?.trim().orEmpty()
+        return if (Regex("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$").matches(candidate)) candidate else fallback
+    }
+
+    private fun sanitizeFeaturedCampaign(raw: FeaturedCampaignSpec?): FeaturedCampaignSpec? {
+        raw ?: return null
+        val tAr = raw.titleAr.trim().take(80)
+        val tEn = raw.titleEn.trim().take(80)
+        if (tAr.isBlank() && tEn.isBlank()) return null
+
+        val cleanTiers = raw.tiers.mapIndexedNotNull { idx, tier ->
+            val tierAr = tier.titleAr.trim().take(80)
+            val tierEn = tier.titleEn.trim().take(80)
+            if (tierAr.isBlank() && tierEn.isBlank()) null
+            else FeaturedCampaignTier(
+                id = tier.id.trim().ifBlank { "tier_${idx + 1}" }.take(60),
+                titleAr = tierAr.ifBlank { tierEn },
+                titleEn = tierEn.ifBlank { tierAr },
+                goalKind = EventGoalKind.safeParse(tier.goalKind).name,
+                targetCount = tier.targetCount.coerceIn(1, 100_000),
+                rewardCoins = tier.rewardCoins.coerceIn(0, 100_000),
+                rewardPowerUp = if (tier.rewardPowerUp in validPowerUpNames) tier.rewardPowerUp else "ROYAL_HAMMER",
+                rewardPowerUpCount = tier.rewardPowerUpCount.coerceIn(1, 10),
+                highlightBadgeAr = tier.highlightBadgeAr?.trim()?.take(40)?.ifBlank { null },
+                highlightBadgeEn = tier.highlightBadgeEn?.trim()?.take(40)?.ifBlank { null }
+            )
+        }.take(16)
+
+        val cleanCards = raw.cards.mapNotNull { card ->
+            val cTitleAr = card.titleAr.trim().take(80)
+            val cTitleEn = card.titleEn.trim().take(80)
+            if (cTitleAr.isBlank() && cTitleEn.isBlank()) null
+            else FeaturedCampaignCardBlock(
+                titleAr = cTitleAr.ifBlank { cTitleEn },
+                titleEn = cTitleEn.ifBlank { cTitleAr },
+                bodyAr = card.bodyAr.trim().ifBlank { card.bodyEn.trim() }.take(300),
+                bodyEn = card.bodyEn.trim().ifBlank { card.bodyAr.trim() }.take(300),
+                badgeAr = card.badgeAr?.trim()?.take(40)?.ifBlank { null },
+                badgeEn = card.badgeEn?.trim()?.take(40)?.ifBlank { null }
+            )
+        }.take(10)
+
+        return FeaturedCampaignSpec(
+            id = raw.id.trim().ifBlank { "featured_event" }.take(64),
+            active = raw.active,
+            badgeAr = raw.badgeAr.trim().ifBlank { "حدث موسمي كبير" }.take(50),
+            badgeEn = raw.badgeEn.trim().ifBlank { "Major Seasonal Event" }.take(50),
+            titleAr = tAr.ifBlank { tEn },
+            titleEn = tEn.ifBlank { tAr },
+            subtitleAr = raw.subtitleAr.trim().ifBlank { raw.subtitleEn.trim() }.take(140),
+            subtitleEn = raw.subtitleEn.trim().ifBlank { raw.subtitleAr.trim() }.take(140),
+            storyAr = raw.storyAr.trim().ifBlank { raw.storyEn.trim() }.take(400),
+            storyEn = raw.storyEn.trim().ifBlank { raw.storyAr.trim() }.take(400),
+            scheduleLabelAr = raw.scheduleLabelAr.trim().ifBlank { raw.scheduleLabelEn.trim() }.take(80),
+            scheduleLabelEn = raw.scheduleLabelEn.trim().ifBlank { raw.scheduleLabelAr.trim() }.take(80),
+            ctaLabelAr = raw.ctaLabelAr.trim().ifBlank { "دخول الحدث الكبير" }.take(45),
+            ctaLabelEn = raw.ctaLabelEn.trim().ifBlank { "Enter Major Event" }.take(45),
+            accentColorHex = sanitizeHexColor(raw.accentColorHex, "#F2C14E"),
+            secondaryColorHex = sanitizeHexColor(raw.secondaryColorHex, "#4CC9F0"),
+            surfaceTintHex = sanitizeHexColor(raw.surfaceTintHex, "#142354"),
+            iconPreset = raw.iconPreset,
+            heroArtwork = raw.heroArtwork,
+            featuredLevelNumbers = raw.featuredLevelNumbers.filter { it in 1..1000 }.distinct().take(24),
+            tiers = cleanTiers,
+            cards = cleanCards
+        )
+    }
+
+    fun sanitizePayload(raw: RemoteLiveContentPayload): RemoteLiveContentPayload {
         val cleanUpdate = raw.appUpdate?.let { au ->
             if (au.latestVersion.isBlank()) null
             else RemoteAppUpdate(
@@ -118,6 +212,17 @@ class GithubOtaService(
             }
         }
 
+        val cleanEditableLevels = raw.editableLevels.mapNotNull { ed ->
+            if (ed.number !in 1..9999) null
+            else {
+                val normalized = ed.copy(
+                    cellMask = LevelValidator.resolveCellMask(ed),
+                    updatedAtMs = if (ed.updatedAtMs > 0L) ed.updatedAtMs else System.currentTimeMillis()
+                )
+                if (LevelValidator.validate(normalized).isValid) normalized else null
+            }
+        }
+
         val cleanEvents = raw.events.mapIndexedNotNull { idx, ev ->
             val tAr = ev.titleAr.trim().take(80)
             val tEn = ev.titleEn.trim().take(80)
@@ -153,13 +258,317 @@ class GithubOtaService(
             schemaVersion = raw.schemaVersion.coerceIn(1, 10),
             contentRevision = raw.contentRevision.coerceAtLeast(1),
             updatedAtIso = raw.updatedAtIso?.take(40),
+            patchMode = raw.patchMode,
             appUpdate = cleanUpdate,
             liveConfigOverride = cleanConfig,
+            featuredCampaign = sanitizeFeaturedCampaign(raw.featuredCampaign),
             chapters = cleanChapters,
             levels = cleanLevels,
+            editableLevels = cleanEditableLevels,
             events = cleanEvents,
             milestoneRewards = cleanMilestones
         )
+    }
+
+    fun computeDiff(
+        current: RemoteLiveContentPayload?,
+        incoming: RemoteLiveContentPayload,
+        payloadBytes: Long
+    ): OtaDiffSummary {
+        val baseRemoteLevels = current?.levels?.associateBy { it.number }.orEmpty()
+        val baseEditableLevels = current?.editableLevels?.associateBy { it.number }.orEmpty()
+        val baseEvents = current?.events?.associateBy { it.id }.orEmpty()
+        val baseChapters = current?.chapters?.associateBy { it.chapter }.orEmpty()
+        val baseMilestones = current?.milestoneRewards?.associateBy { it.level }.orEmpty()
+
+        val addedLevels = mutableListOf<Int>()
+        val updatedLevels = mutableListOf<Int>()
+
+        incoming.levels.forEach { lv ->
+            val prev = baseRemoteLevels[lv.number]
+            if (prev == null && !baseEditableLevels.containsKey(lv.number)) {
+                addedLevels.add(lv.number)
+            } else if (prev != lv) {
+                updatedLevels.add(lv.number)
+            }
+        }
+        incoming.editableLevels.forEach { ed ->
+            val prev = baseEditableLevels[ed.number]
+            if (prev == null && !baseRemoteLevels.containsKey(ed.number)) {
+                if (ed.number !in addedLevels) addedLevels.add(ed.number)
+            } else if (prev != ed) {
+                if (ed.number !in updatedLevels) updatedLevels.add(ed.number)
+            }
+        }
+
+        val addedEvents = mutableListOf<String>()
+        val updatedEvents = mutableListOf<String>()
+        incoming.events.forEach { ev ->
+            val prev = baseEvents[ev.id]
+            if (prev == null) addedEvents.add(ev.id)
+            else if (prev != ev) updatedEvents.add(ev.id)
+        }
+
+        val addedChapters = incoming.chapters
+            .filter { baseChapters[it.chapter] != it }
+            .map { it.chapter }
+            .sorted()
+
+        val addedMilestones = incoming.milestoneRewards
+            .filter { baseMilestones[it.level] != it }
+            .map { it.level }
+            .sorted()
+
+        val hasConfigChanges = incoming.liveConfigOverride != null &&
+            incoming.liveConfigOverride != current?.liveConfigOverride
+        val hasFeaturedCampaignChange = incoming.featuredCampaign != null &&
+            incoming.featuredCampaign != current?.featuredCampaign
+
+        return OtaDiffSummary(
+            previousRevision = current?.contentRevision ?: 0,
+            newRevision = incoming.contentRevision,
+            addedLevelNumbers = addedLevels.sorted(),
+            updatedLevelNumbers = updatedLevels.sorted(),
+            addedEventIds = addedEvents,
+            updatedEventIds = updatedEvents,
+            addedChapters = addedChapters,
+            addedMilestones = addedMilestones,
+            hasConfigChanges = hasConfigChanges,
+            hasFeaturedCampaignChange = hasFeaturedCampaignChange,
+            payloadBytes = payloadBytes,
+            isIncrementalPatch = incoming.patchMode == OtaPatchMode.INCREMENTAL
+        )
+    }
+
+    fun mergePayloads(
+        base: RemoteLiveContentPayload?,
+        incoming: RemoteLiveContentPayload,
+        forceIncrementalMerge: Boolean = (incoming.patchMode == OtaPatchMode.INCREMENTAL)
+    ): RemoteLiveContentPayload {
+        if (base == null || !forceIncrementalMerge) {
+            return incoming.copy(patchMode = OtaPatchMode.FULL)
+        }
+
+        val mergedChapters = linkedMapOf<Int, RemoteChapterMeta>().apply {
+            base.chapters.forEach { put(it.chapter, it) }
+            incoming.chapters.forEach { put(it.chapter, it) }
+        }
+        val mergedRemoteLevels = linkedMapOf<Int, RemoteLevelSpec>().apply {
+            base.levels.forEach { put(it.number, it) }
+            incoming.levels.forEach { put(it.number, it) }
+        }
+        val mergedEditableLevels = linkedMapOf<Int, EditableLevelSpec>().apply {
+            base.editableLevels.forEach { put(it.number, it) }
+            incoming.editableLevels.forEach { put(it.number, it) }
+        }
+        val mergedEvents = linkedMapOf<String, LiveEvent>().apply {
+            base.events.forEach { put(it.id, it) }
+            incoming.events.forEach { put(it.id, it) }
+        }
+        val mergedMilestones = linkedMapOf<Int, MilestoneReward>().apply {
+            base.milestoneRewards.forEach { put(it.level, it) }
+            incoming.milestoneRewards.forEach { put(it.level, it) }
+        }
+
+        val mergedConfig = when {
+            incoming.liveConfigOverride == null -> base.liveConfigOverride
+            base.liveConfigOverride == null -> incoming.liveConfigOverride
+            else -> RemoteConfigOverride(
+                guestMaxLevel = incoming.liveConfigOverride.guestMaxLevel ?: base.liveConfigOverride.guestMaxLevel,
+                globalCoinMultiplier = incoming.liveConfigOverride.globalCoinMultiplier ?: base.liveConfigOverride.globalCoinMultiplier,
+                announcementAr = incoming.liveConfigOverride.announcementAr ?: base.liveConfigOverride.announcementAr,
+                announcementEn = incoming.liveConfigOverride.announcementEn ?: base.liveConfigOverride.announcementEn,
+                seasonTitleAr = incoming.liveConfigOverride.seasonTitleAr ?: base.liveConfigOverride.seasonTitleAr,
+                seasonTitleEn = incoming.liveConfigOverride.seasonTitleEn ?: base.liveConfigOverride.seasonTitleEn,
+                maintenanceMode = incoming.liveConfigOverride.maintenanceMode ?: base.liveConfigOverride.maintenanceMode
+            )
+        }
+
+        return RemoteLiveContentPayload(
+            schemaVersion = maxOf(base.schemaVersion, incoming.schemaVersion),
+            contentRevision = maxOf(incoming.contentRevision, base.contentRevision + 1),
+            updatedAtIso = incoming.updatedAtIso ?: base.updatedAtIso,
+            patchMode = OtaPatchMode.FULL,
+            appUpdate = incoming.appUpdate ?: base.appUpdate,
+            liveConfigOverride = mergedConfig,
+            featuredCampaign = incoming.featuredCampaign ?: base.featuredCampaign,
+            chapters = mergedChapters.values.sortedBy { it.chapter },
+            levels = mergedRemoteLevels.values.sortedBy { it.number },
+            editableLevels = mergedEditableLevels.values.sortedBy { it.number },
+            events = mergedEvents.values.toList(),
+            milestoneRewards = mergedMilestones.values.sortedBy { it.level }
+        )
+    }
+
+    fun parseInternalUpdateFile(
+        rawJson: String,
+        currentPayload: RemoteLiveContentPayload?,
+        fileName: String,
+        fileSizeBytes: Long?
+    ): InternalUpdateParseResult {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty()) {
+            return InternalUpdateParseResult.Failure(
+                reasonAr = "ملف التحديث فارغ.",
+                reasonEn = "Update file is empty."
+            )
+        }
+
+        val byteCount = fileSizeBytes ?: trimmed.toByteArray(Charsets.UTF_8).size.toLong()
+        val warnings = mutableListOf<String>()
+
+        // 1. Try RemoteLiveContentPayload (full or INCREMENTAL patch)
+        val asPayload = runCatching { prefs.json.decodeFromString<RemoteLiveContentPayload>(trimmed) }.getOrNull()
+        if (asPayload != null && (
+                asPayload.levels.isNotEmpty() ||
+                    asPayload.editableLevels.isNotEmpty() ||
+                    asPayload.events.isNotEmpty() ||
+                    asPayload.chapters.isNotEmpty() ||
+                    asPayload.milestoneRewards.isNotEmpty() ||
+                    asPayload.liveConfigOverride != null ||
+                    asPayload.featuredCampaign != null ||
+                    asPayload.appUpdate != null
+                )
+        ) {
+            asPayload.editableLevels.forEach { ed ->
+                val v = LevelValidator.validate(ed)
+                if (!v.isValid) {
+                    return InternalUpdateParseResult.Failure(
+                        reasonAr = "خطأ في المرحلة #${ed.number}: ${v.errorsAr.firstOrNull().orEmpty()}",
+                        reasonEn = "Invalid level #${ed.number}: ${v.errorsEn.firstOrNull().orEmpty()}"
+                    )
+                }
+                warnings.addAll(v.warningsAr)
+            }
+            val sanitized = sanitizePayload(asPayload)
+            val diff = computeDiff(currentPayload, sanitized, byteCount)
+            return InternalUpdateParseResult.Success(
+                StagedInternalUpdate(
+                    fileName = fileName,
+                    fileSizeBytes = byteCount,
+                    incomingPayload = sanitized,
+                    diff = diff,
+                    warnings = warnings.distinct()
+                )
+            )
+        }
+
+        // 2. Try List<EditableLevelSpec>
+        val asLevelList = runCatching { prefs.json.decodeFromString<List<EditableLevelSpec>>(trimmed) }.getOrNull()
+        if (asLevelList != null && asLevelList.isNotEmpty()) {
+            val bad = asLevelList.map { it to LevelValidator.validate(it) }.firstOrNull { !it.second.isValid }
+            if (bad != null) {
+                return InternalUpdateParseResult.Failure(
+                    reasonAr = "خطأ في المرحلة #${bad.first.number}: ${bad.second.errorsAr.firstOrNull().orEmpty()}",
+                    reasonEn = "Invalid level #${bad.first.number}: ${bad.second.errorsEn.firstOrNull().orEmpty()}"
+                )
+            }
+            val wrapped = sanitizePayload(
+                RemoteLiveContentPayload(
+                    contentRevision = (currentPayload?.contentRevision ?: 1) + 1,
+                    patchMode = OtaPatchMode.INCREMENTAL,
+                    editableLevels = asLevelList
+                )
+            )
+            val diff = computeDiff(currentPayload, wrapped, byteCount)
+            return InternalUpdateParseResult.Success(
+                StagedInternalUpdate(
+                    fileName = fileName,
+                    fileSizeBytes = byteCount,
+                    incomingPayload = wrapped,
+                    diff = diff
+                )
+            )
+        }
+
+        // 3. Try single EditableLevelSpec
+        val asSingleLevel = runCatching { prefs.json.decodeFromString<EditableLevelSpec>(trimmed) }.getOrNull()
+        if (asSingleLevel != null && asSingleLevel.number >= 1) {
+            val validation = LevelValidator.validate(asSingleLevel)
+            if (!validation.isValid) {
+                return InternalUpdateParseResult.Failure(
+                    reasonAr = "فشل التحقق للمرحلة #${asSingleLevel.number}: ${validation.errorsAr.firstOrNull().orEmpty()}",
+                    reasonEn = "Level #${asSingleLevel.number} failed validation: ${validation.errorsEn.firstOrNull().orEmpty()}"
+                )
+            }
+            val wrapped = sanitizePayload(
+                RemoteLiveContentPayload(
+                    contentRevision = (currentPayload?.contentRevision ?: 1) + 1,
+                    patchMode = OtaPatchMode.INCREMENTAL,
+                    editableLevels = listOf(asSingleLevel)
+                )
+            )
+            val diff = computeDiff(currentPayload, wrapped, byteCount)
+            return InternalUpdateParseResult.Success(
+                StagedInternalUpdate(
+                    fileName = fileName,
+                    fileSizeBytes = byteCount,
+                    incomingPayload = wrapped,
+                    diff = diff,
+                    warnings = validation.warningsAr
+                )
+            )
+        }
+
+        // 4. Try standalone FeaturedCampaignSpec (Major Event UI screen JSON)
+        val asCampaign = runCatching { prefs.json.decodeFromString<FeaturedCampaignSpec>(trimmed) }.getOrNull()
+        if (asCampaign != null && (asCampaign.titleAr.isNotBlank() || asCampaign.titleEn.isNotBlank())) {
+            val wrapped = sanitizePayload(
+                RemoteLiveContentPayload(
+                    contentRevision = (currentPayload?.contentRevision ?: 1) + 1,
+                    patchMode = OtaPatchMode.INCREMENTAL,
+                    featuredCampaign = asCampaign
+                )
+            )
+            if (wrapped.featuredCampaign != null) {
+                val diff = computeDiff(currentPayload, wrapped, byteCount)
+                return InternalUpdateParseResult.Success(
+                    StagedInternalUpdate(
+                        fileName = fileName,
+                        fileSizeBytes = byteCount,
+                        incomingPayload = wrapped,
+                        diff = diff
+                    )
+                )
+            }
+        }
+
+        return InternalUpdateParseResult.Failure(
+            reasonAr = "صيغة ملف التحديث JSON غير مدعومة (استخدم live-content.json أو ملف واجهة حدث كبير أو مرحلة).",
+            reasonEn = "Unsupported JSON update format (expected live-content.json, FeaturedCampaignSpec, or EditableLevelSpec)."
+        )
+    }
+
+    suspend fun checkRemoteFeedForUpdate(
+        preferredUrl: String,
+        currentPayload: RemoteLiveContentPayload?,
+        lastETag: String?
+    ): OtaCheckResult = withContext(Dispatchers.IO) {
+        val cleanUrl = preferredUrl.trim().ifBlank { OtaConstants.DEFAULT_GITHUB_OTA_URL }
+        val response = downloadJsonConditional(cleanUrl, timeoutMs = 7500, ifNoneMatch = lastETag)
+        if (response.notModified) {
+            return@withContext OtaCheckResult.UpToDate(response.eTag ?: lastETag)
+        }
+        val parsed = parseAndSanitize(response.body) ?: error("Invalid remote live-content JSON")
+        val diff = computeDiff(currentPayload, parsed, response.byteCount)
+        val merged = mergePayloads(currentPayload, parsed)
+
+        val currentRev = currentPayload?.contentRevision ?: 0
+        val hasNewContent = parsed.contentRevision > currentRev || diff.totalChangedItems > 0
+
+        if (!hasNewContent) {
+            OtaCheckResult.UpToDate(response.eTag)
+        } else {
+            OtaCheckResult.UpdateAvailable(
+                PendingOtaUpdate(
+                    incomingPayload = parsed,
+                    mergedPayload = merged,
+                    source = OtaSourceLabel.GITHUB,
+                    diff = diff,
+                    eTag = response.eTag
+                )
+            )
+        }
     }
 
     suspend fun fetchLiveContent(preferredUrl: String): OtaFetchResult = withContext(Dispatchers.IO) {
@@ -167,9 +576,10 @@ class GithubOtaService(
         var lastError: Throwable? = null
 
         runCatching {
-            val raw = downloadJsonString(cleanUrl, timeoutMs = 7500)
-            val parsed = parseAndSanitize(raw) ?: error("Invalid remote live-content JSON")
+            val response = downloadJsonConditional(cleanUrl, timeoutMs = 7500, ifNoneMatch = null)
+            val parsed = parseAndSanitize(response.body) ?: error("Invalid remote live-content JSON")
             prefs.saveCachedOtaPayload(parsed)
+            response.eTag?.let { prefs.saveOtaEtag(it) }
             return@withContext OtaFetchResult(parsed, OtaSourceLabel.GITHUB)
         }.onFailure { lastError = it }
 
@@ -184,7 +594,18 @@ class GithubOtaService(
         throw lastError ?: IllegalStateException("Failed to sync live content")
     }
 
-    private fun downloadJsonString(urlString: String, timeoutMs: Int): String {
+    private data class ConditionalDownload(
+        val notModified: Boolean,
+        val body: String,
+        val eTag: String?,
+        val byteCount: Long
+    )
+
+    private fun downloadJsonConditional(
+        urlString: String,
+        timeoutMs: Int,
+        ifNoneMatch: String?
+    ): ConditionalDownload {
         val sep = if ('?' in urlString) "&" else "?"
         val busted = "$urlString${sep}_cb=${System.currentTimeMillis() / 15000L}"
         val conn = (URL(busted).openConnection() as HttpURLConnection).apply {
@@ -193,13 +614,127 @@ class GithubOtaService(
             readTimeout = timeoutMs
             useCaches = false
             setRequestProperty("Accept", "application/json")
+            if (!ifNoneMatch.isNullOrBlank()) {
+                setRequestProperty("If-None-Match", ifNoneMatch)
+            }
         }
         try {
             val code = conn.responseCode
+            val eTag = conn.getHeaderField("ETag")
+            if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                return ConditionalDownload(notModified = true, body = "", eTag = eTag, byteCount = 0L)
+            }
             if (code !in 200..299) throw IllegalStateException("HTTP $code")
-            return BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
+            val text = BufferedReader(InputStreamReader(conn.inputStream)).use { it.readText() }
+            return ConditionalDownload(
+                notModified = false,
+                body = text,
+                eTag = eTag,
+                byteCount = text.toByteArray(Charsets.UTF_8).size.toLong()
+            )
         } finally {
             conn.disconnect()
+        }
+    }
+
+    companion object {
+        fun buildAiUpdatePromptTemplate(language: GameLanguage, nextRevision: Int): String {
+            val header = if (language == GameLanguage.AR) {
+                """
+                أنشئ لي ملف تحديث JSON صالح للعبة Relics of the Kingdom بصيغة INCREMENTAL لإضافته مباشرة عبر خيار (ملف تحديث داخلي) أو رفعه إلى public/live-content.json.
+                المحتوى المطلوب: [اكتب هنا ما تريده مثل: واجهة حدث صيد التنين + 3 مراحل جديدة 201..203 + جوائز]
+                التزم تماماً بهذه البنية والأسماء (لا تضف تعليقات داخل JSON):
+                """.trimIndent()
+            } else {
+                """
+                Generate a valid INCREMENTAL JSON update file for Relics of the Kingdom ready for Internal Update File import or public/live-content.json.
+                Requested content: [Describe your major event UI / levels / rewards here]
+                Follow this exact JSON schema (no comments inside JSON):
+                """.trimIndent()
+            }
+
+            val templateJson = """
+{
+  "schemaVersion": 1,
+  "contentRevision": $nextRevision,
+  "patchMode": "INCREMENTAL",
+  "featuredCampaign": {
+    "id": "dragon_festival_s1",
+    "active": true,
+    "badgeAr": "حدث موسمي كبير",
+    "badgeEn": "Major Seasonal Event",
+    "titleAr": "مهرجان التنين الذهبي",
+    "titleEn": "Golden Dragon Festival",
+    "subtitleAr": "اكسر الجواهر واحصل على كنوز التنين الحصرية",
+    "subtitleEn": "Match royal relics to unlock Dragon vaults",
+    "storyAr": "استيقظ التنين الحارس فوق القلعة السماوية حاملاً صناديق نادرة.",
+    "storyEn": "The Celestial Dragon awakens above the keep bearing rare treasure vaults.",
+    "scheduleLabelAr": "متاح هذا الأسبوع",
+    "scheduleLabelEn": "Live This Week",
+    "ctaLabelAr": "دخول الحدث الكبير",
+    "ctaLabelEn": "Enter Major Event",
+    "accentColorHex": "#F2C14E",
+    "secondaryColorHex": "#4CC9F0",
+    "surfaceTintHex": "#142354",
+    "iconPreset": "DRAGON",
+    "heroArtwork": "DRAGON_WARDEN",
+    "featuredLevelNumbers": [201, 202],
+    "tiers": [
+      {
+        "id": "tier_1",
+        "titleAr": "الفوز بـ 3 مراحل",
+        "titleEn": "Win 3 Stages",
+        "goalKind": "WIN_LEVELS",
+        "targetCount": 3,
+        "rewardCoins": 500,
+        "rewardPowerUp": "ROYAL_HAMMER",
+        "rewardPowerUpCount": 1,
+        "highlightBadgeAr": "المكافأة 1",
+        "highlightBadgeEn": "Tier 1"
+      }
+    ],
+    "cards": [
+      {
+        "titleAr": "قواعد الحدث",
+        "titleEn": "Event Rules",
+        "bodyAr": "كل فوز يحتسب تلقائياً في مسار الجوائز أعلاه.",
+        "bodyEn": "Every victory automatically advances the reward track above.",
+        "badgeAr": "ميزة جديدة",
+        "badgeEn": "New Feature"
+      }
+    ]
+  },
+  "levels": [
+    {
+      "number": 201,
+      "chapter": 11,
+      "nameAr": "بوابة التنين",
+      "nameEn": "Dragon Gate",
+      "moves": 25,
+      "obstaclePreset": "MONSTERS_AND_FIRE",
+      "obstacleCount": 12,
+      "coinReward": 700,
+      "isBossStage": true
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_dragon_1",
+      "titleAr": "تحدي 500 جوهرة",
+      "titleEn": "Match 500 Gems",
+      "descriptionAr": "اجمع 500 جوهرة خلال الحدث",
+      "descriptionEn": "Match 500 gems during the festival",
+      "category": "SEASONAL",
+      "goalKind": "MATCH_PIECES",
+      "targetCount": 500,
+      "rewardCoins": 600,
+      "rewardPowerUp": "SIEGE_BOMB",
+      "activeFlag": true
+    }
+  ]
+}
+            """.trimIndent()
+            return "$header\n\n$templateJson"
         }
     }
 }

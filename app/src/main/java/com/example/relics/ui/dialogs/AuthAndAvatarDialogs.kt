@@ -27,8 +27,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -50,6 +53,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,9 +79,11 @@ fun AuthPromptDialog(vm: GameViewModel) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var createMode by remember { mutableStateOf(false) }
+    var showPassword by remember { mutableStateOf(false) }
     val strings by vm.strings.collectAsStateWithLifecycle()
     val isSigningIn by vm.isSigningIn.collectAsStateWithLifecycle()
     val errorMsg by vm.authErrorMessage.collectAsStateWithLifecycle()
+    val infoMsg by vm.authInfoMessage.collectAsStateWithLifecycle()
 
     Dialog(onDismissRequest = { vm.dismissAuthPrompt() }) {
         RoyalPanel(borderColor = RoyalColors.Cyan) {
@@ -110,6 +116,21 @@ fun AuthPromptDialog(vm: GameViewModel) {
                     )
                 }
             }
+            if (!infoMsg.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = RoyalColors.EmeraldDeep,
+                    border = BorderStroke(1.dp, RoyalColors.Emerald)
+                ) {
+                    Text(
+                        text = infoMsg.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RoyalColors.Cream,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+            }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = email,
@@ -128,7 +149,16 @@ fun AuthPromptDialog(vm: GameViewModel) {
                 label = { Text(strings.passwordLabel) },
                 singleLine = true,
                 enabled = !isSigningIn,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showPassword = !showPassword }) {
+                        Icon(
+                            imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = null,
+                            tint = RoyalColors.Gold
+                        )
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 colors = royalTextFieldColors(),
                 modifier = Modifier.fillMaxWidth().testTag("auth_password_input")
@@ -157,7 +187,10 @@ fun AuthPromptDialog(vm: GameViewModel) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { createMode = !createMode }
+                        .clickable {
+                            createMode = !createMode
+                            vm.clearAuthFeedback()
+                        }
                         .padding(vertical = 8.dp)
                         .testTag("auth_toggle_mode")
                 )

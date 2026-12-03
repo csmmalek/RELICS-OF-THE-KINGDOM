@@ -88,15 +88,109 @@ data class RemoteConfigOverride(
 )
 
 @Serializable
+enum class EventUiIconPreset {
+    CROWN,
+    DRAGON,
+    CRYSTAL,
+    FLAME,
+    TREASURE,
+    CASTLE,
+    STAR;
+
+    companion object {
+        fun safeParse(raw: String?): EventUiIconPreset =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: CROWN
+    }
+}
+
+@Serializable
+enum class EventUiHeroArtwork {
+    COURTYARD,
+    KINGDOM_MAP,
+    ROYAL_KING,
+    EMERALD_QUEEN,
+    BASTION_KNIGHT,
+    COURT_SORCERESS,
+    DRAGON_WARDEN;
+
+    companion object {
+        fun safeParse(raw: String?): EventUiHeroArtwork =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: DRAGON_WARDEN
+    }
+}
+
+@Serializable
+@Immutable
+data class FeaturedCampaignTier(
+    val id: String,
+    val titleAr: String,
+    val titleEn: String,
+    val goalKind: String = "WIN_LEVELS",
+    val targetCount: Int = 3,
+    val rewardCoins: Int = 500,
+    val rewardPowerUp: String = "ROYAL_HAMMER",
+    val rewardPowerUpCount: Int = 1,
+    val highlightBadgeAr: String? = null,
+    val highlightBadgeEn: String? = null
+)
+
+@Serializable
+@Immutable
+data class FeaturedCampaignCardBlock(
+    val titleAr: String,
+    val titleEn: String,
+    val bodyAr: String,
+    val bodyEn: String,
+    val badgeAr: String? = null,
+    val badgeEn: String? = null
+)
+
+@Serializable
+@Immutable
+data class FeaturedCampaignSpec(
+    val id: String,
+    val active: Boolean = true,
+    val badgeAr: String = "حدث موسمي كبير",
+    val badgeEn: String = "Major Seasonal Event",
+    val titleAr: String,
+    val titleEn: String,
+    val subtitleAr: String = "",
+    val subtitleEn: String = "",
+    val storyAr: String = "",
+    val storyEn: String = "",
+    val scheduleLabelAr: String = "",
+    val scheduleLabelEn: String = "",
+    val ctaLabelAr: String = "دخول الحدث الكبير",
+    val ctaLabelEn: String = "Enter Major Event",
+    val accentColorHex: String = "#F2C14E",
+    val secondaryColorHex: String = "#4CC9F0",
+    val surfaceTintHex: String = "#142354",
+    val iconPreset: EventUiIconPreset = EventUiIconPreset.CROWN,
+    val heroArtwork: EventUiHeroArtwork = EventUiHeroArtwork.DRAGON_WARDEN,
+    val featuredLevelNumbers: List<Int> = emptyList(),
+    val tiers: List<FeaturedCampaignTier> = emptyList(),
+    val cards: List<FeaturedCampaignCardBlock> = emptyList()
+)
+
+@Serializable
+enum class OtaPatchMode {
+    FULL,
+    INCREMENTAL
+}
+
+@Serializable
 @Immutable
 data class RemoteLiveContentPayload(
     val schemaVersion: Int = 1,
     val contentRevision: Int = 1,
     val updatedAtIso: String? = null,
+    val patchMode: OtaPatchMode = OtaPatchMode.FULL,
     val appUpdate: RemoteAppUpdate? = null,
     val liveConfigOverride: RemoteConfigOverride? = null,
+    val featuredCampaign: FeaturedCampaignSpec? = null,
     val chapters: List<RemoteChapterMeta> = emptyList(),
     val levels: List<RemoteLevelSpec> = emptyList(),
+    val editableLevels: List<EditableLevelSpec> = emptyList(),
     val events: List<LiveEvent> = emptyList(),
     val milestoneRewards: List<MilestoneReward> = emptyList()
 )
@@ -113,8 +207,57 @@ enum class OtaSourceLabel {
     GITHUB,
     BUNDLED,
     CACHE,
+    LOCAL_FILE,
     NONE
 }
+
+@Immutable
+data class OtaDiffSummary(
+    val previousRevision: Int,
+    val newRevision: Int,
+    val addedLevelNumbers: List<Int> = emptyList(),
+    val updatedLevelNumbers: List<Int> = emptyList(),
+    val addedEventIds: List<String> = emptyList(),
+    val updatedEventIds: List<String> = emptyList(),
+    val addedChapters: List<Int> = emptyList(),
+    val addedMilestones: List<Int> = emptyList(),
+    val hasConfigChanges: Boolean = false,
+    val hasFeaturedCampaignChange: Boolean = false,
+    val payloadBytes: Long = 0L,
+    val isIncrementalPatch: Boolean = false
+) {
+    val totalLevelChanges: Int
+        get() = (addedLevelNumbers + updatedLevelNumbers).distinct().size
+
+    val totalEventChanges: Int
+        get() = (addedEventIds + updatedEventIds).distinct().size
+
+    val totalExtraChanges: Int
+        get() = addedChapters.size + addedMilestones.size
+
+    val totalChangedItems: Int
+        get() = totalLevelChanges + totalEventChanges + totalExtraChanges +
+            (if (hasConfigChanges) 1 else 0) +
+            (if (hasFeaturedCampaignChange) 1 else 0)
+}
+
+@Immutable
+data class PendingOtaUpdate(
+    val incomingPayload: RemoteLiveContentPayload,
+    val mergedPayload: RemoteLiveContentPayload,
+    val source: OtaSourceLabel,
+    val diff: OtaDiffSummary,
+    val eTag: String? = null
+)
+
+@Immutable
+data class StagedInternalUpdate(
+    val fileName: String,
+    val fileSizeBytes: Long,
+    val incomingPayload: RemoteLiveContentPayload,
+    val diff: OtaDiffSummary,
+    val warnings: List<String> = emptyList()
+)
 
 @Immutable
 data class OtaClientState(
@@ -127,7 +270,10 @@ data class OtaClientState(
     val appUpdate: RemoteAppUpdate? = null,
     val hasNewerAppVersion: Boolean = false,
     val remoteLevelsCount: Int = 0,
-    val remoteEventsCount: Int = 0
+    val remoteEventsCount: Int = 0,
+    val pendingUpdate: PendingOtaUpdate? = null,
+    val isApplyingUpdate: Boolean = false,
+    val lastDownloadBytes: Long = 0L
 )
 
 fun compareSemver(a: String, b: String): Int {

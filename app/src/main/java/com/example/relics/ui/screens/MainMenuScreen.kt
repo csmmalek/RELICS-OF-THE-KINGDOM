@@ -81,6 +81,7 @@ import com.example.relics.data.AvatarFrameCatalog
 import com.example.relics.data.MetaCatalog
 import com.example.relics.data.MetaProgression
 import com.example.relics.model.CloudUiState
+import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.OtaSyncPhase
 import androidx.annotation.DrawableRes
@@ -106,6 +107,7 @@ fun MainMenuScreen(vm: GameViewModel) {
     val effectiveConfig by vm.effectiveConfig.collectAsStateWithLifecycle()
     val otaState by vm.otaState.collectAsStateWithLifecycle()
     val activeEventsState by vm.activeEventsState.collectAsStateWithLifecycle()
+    val featuredCampaign by vm.featuredCampaign.collectAsStateWithLifecycle()
 
     val isAr = settings.language == GameLanguage.AR
     val isMuted = !settings.musicEnabled && !settings.sfxEnabled
@@ -306,6 +308,19 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 color = RoyalColors.Cream
                             )
                         }
+                    }
+
+                    featuredCampaign?.let { campaign ->
+                        val unclaimedTiers = campaign.tiers.count { tier ->
+                            val claimKey = vm.campaignTierClaimKey(campaign.id, tier.id)
+                            claimKey !in profile.claimedEventIds && vm.getCampaignTierProgress(tier) >= tier.targetCount
+                        }
+                        FeaturedCampaignEntryBanner(
+                            campaign = campaign,
+                            isAr = isAr,
+                            readyRewardsCount = unclaimedTiers,
+                            onEnter = { vm.navigateToFeaturedEvent() }
+                        )
                     }
 
                     // Responsive Body: Side-by-Side on Wide Tablets, Vertical on Phones
@@ -875,3 +890,128 @@ private fun MetaHubSmallButton(
         }
     }
 }
+
+@Composable
+private fun FeaturedCampaignEntryBanner(
+    campaign: FeaturedCampaignSpec,
+    isAr: Boolean,
+    readyRewardsCount: Int,
+    onEnter: () -> Unit
+) {
+    val accent = remember(campaign.accentColorHex) {
+        parseHexColorSafely(campaign.accentColorHex, RoyalColors.Gold)
+    }
+    val secondary = remember(campaign.secondaryColorHex) {
+        parseHexColorSafely(campaign.secondaryColorHex, RoyalColors.Cyan)
+    }
+    val surfaceTint = remember(campaign.surfaceTintHex) {
+        parseHexColorSafely(campaign.surfaceTintHex, RoyalColors.NavyCard)
+    }
+    val heroRes = eventHeroDrawableRes(campaign.heroArtwork)
+    val badgeIcon = eventPresetIcon(campaign.iconPreset)
+    val badgeText = if (isAr) campaign.badgeAr else campaign.badgeEn
+    val titleText = if (isAr) campaign.titleAr else campaign.titleEn
+    val subtitleText = if (isAr) campaign.subtitleAr else campaign.subtitleEn
+    val ctaText = if (isAr) campaign.ctaLabelAr else campaign.ctaLabelEn
+
+    Surface(
+        onClick = onEnter,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("menu_featured_campaign_banner"),
+        shape = RoundedCornerShape(20.dp),
+        color = surfaceTint,
+        border = BorderStroke(1.6.dp, accent.copy(alpha = 0.85f)),
+        tonalElevation = 6.dp
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(heroRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+                alpha = 0.24f
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                surfaceTint.copy(alpha = 0.92f),
+                                surfaceTint.copy(alpha = 0.72f)
+                            )
+                        )
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.2f))
+                        .border(1.4.dp, accent, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(badgeIcon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = secondary
+                        )
+                        if (readyRewardsCount > 0) {
+                            Spacer(Modifier.width(6.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = RoyalColors.Emerald
+                            ) {
+                                Text(
+                                    text = "$readyRewardsCount!",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = RoyalColors.NavyDeep,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = RoyalColors.Cream,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (subtitleText.isNotBlank()) {
+                        Text(
+                            text = subtitleText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RoyalColors.CreamMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = accent
+                ) {
+                    Text(
+                        text = ctaText,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = RoyalColors.NavyDeep,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
