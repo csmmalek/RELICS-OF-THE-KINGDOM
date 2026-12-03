@@ -2,14 +2,15 @@ package com.example.relics.firebase
 
 import android.content.Context
 import android.util.Log
-import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
-import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.NonCancellable
@@ -31,8 +32,20 @@ object AuthHelper {
         "zmalqpgg77@gmail.com"
     )
 
-    val auth: FirebaseAuth
-        get() = Firebase.auth
+    fun isFirebaseConfigured(context: Context? = null): Boolean = runCatching {
+        if (context != null) {
+            FirebaseApp.getApps(context.applicationContext).isNotEmpty()
+        } else {
+            FirebaseApp.getInstance()
+            true
+        }
+    }.getOrDefault(false)
+
+    fun safeAuth(): FirebaseAuth? =
+        if (isFirebaseConfigured()) runCatching { Firebase.auth }.getOrNull() else null
+
+    fun safeCurrentUser(): FirebaseUser? =
+        runCatching { safeAuth()?.currentUser }.getOrNull()
 
     /** صلاحية المطوّر تتطلب بريداً موثّقاً حتى لا ينتحلها من يسجّل ببريد غيره. */
     fun isDeveloperUser(user: FirebaseUser?): Boolean {
@@ -42,12 +55,24 @@ object AuthHelper {
     }
 
     fun observeAuthState(): Flow<FirebaseUser?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-            trySend(firebaseAuth.currentUser)
+        val firebaseAuth = safeAuth()
+        if (firebaseAuth == null) {
+            trySend(null)
+            awaitClose { }
+            return@callbackFlow
         }
-        auth.addAuthStateListener(listener)
-        trySend(auth.currentUser)
-        awaitClose { auth.removeAuthStateListener(listener) }
+        val listener = FirebaseAuth.AuthStateListener { authInstance ->
+            trySend(authInstance.currentUser)
+        }
+        runCatching {
+            firebaseAuth.addAuthStateListener(listener)
+            trySend(firebaseAuth.currentUser)
+        }.onFailure {
+            trySend(null)
+        }
+        awaitClose {
+            runCatching { firebaseAuth.removeAuthStateListener(listener) }
+        }
     }
 
     sealed interface SignInResult {
@@ -60,6 +85,7 @@ object AuthHelper {
 
     /** يسجّل الدخول، أو ينشئ حساباً جديداً إن كان [createAccount] صحيحاً. */
     suspend fun signInWithEmail(email: String, password: String, createAccount: Boolean): SignInResult {
+        val firebaseAuth = safeAuth() ?: return SignInResult.Failure(AuthFailure.NETWORK)
         val cleanEmail = email.trim()
         if (!isValidEmail(cleanEmail)) return SignInResult.Failure(AuthFailure.INVALID_EMAIL)
         if (createAccount && password.length < MIN_PASSWORD_LENGTH) {
@@ -68,12 +94,12 @@ object AuthHelper {
         if (password.isEmpty()) return SignInResult.Failure(AuthFailure.WRONG_CREDENTIALS)
         return try {
             val result = if (createAccount) {
-                auth.createUserWithEmailAndPassword(cleanEmail, password).await().also {
+                firebaseAuth.createUserWithEmailAndPassword(cleanEmail, password).await().also {
                     // رسالة التحقق مطلوبة لصلاحيات المطوّر؛ فشلها لا يمنع إنشاء الحساب.
                     runCatching { it.user?.sendEmailVerification()?.await() }
                 }
             } else {
-                auth.signInWithEmailAndPassword(cleanEmail, password).await()
+                firebaseAuth.signInWithEmailAndPassword(cleanEmail, password).await()
             }
             val user = result.user ?: return SignInResult.Failure(AuthFailure.GENERIC)
             SignInResult.Success(user)
@@ -85,10 +111,11 @@ object AuthHelper {
 
     /** يرسل رسالة استعادة كلمة المرور؛ يرجع null عند النجاح أو سبب الفشل. */
     suspend fun sendPasswordReset(email: String): AuthFailure? {
+        val firebaseAuth = safeAuth() ?: return AuthFailure.NETWORK
         val cleanEmail = email.trim()
         if (!isValidEmail(cleanEmail)) return AuthFailure.INVALID_EMAIL
         return try {
-            auth.sendPasswordResetEmail(cleanEmail).await()
+            firebaseAuth.sendPasswordResetEmail(cleanEmail).await()
             null
         } catch (e: Exception) {
             Log.w(TAG, "Password reset failed", e)
@@ -110,6 +137,8 @@ object AuthHelper {
     }
 
     suspend fun signOut(@Suppress("UNUSED_PARAMETER") context: Context) {
-        withContext(NonCancellable) { auth.signOut() }
+        withContext(NonCancellable) {
+            runCatching { safeAuth()?.signOut() }
+        }
     }
 }

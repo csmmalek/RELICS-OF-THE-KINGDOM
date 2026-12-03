@@ -1,7 +1,6 @@
 package com.example.relics.firebase
 
 import android.util.Log
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 
 enum class FirestoreOpType {
@@ -21,7 +20,7 @@ object FirestoreErrorHandler {
         opType: FirestoreOpType,
         path: String
     ): String {
-        val user = FirebaseAuth.getInstance().currentUser
+        val user = AuthHelper.safeCurrentUser()
         val detail = if (error is FirebaseFirestoreException) {
             "code=${error.code} msg=${error.message}"
         } else {

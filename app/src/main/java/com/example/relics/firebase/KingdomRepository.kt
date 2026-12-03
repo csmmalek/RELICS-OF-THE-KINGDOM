@@ -30,13 +30,19 @@ import java.util.UUID
 class KingdomRepository(context: Context) {
     private val appContext = context.applicationContext
 
-    private val db: FirebaseFirestore by lazy {
-        val dbId = appContext.getString(R.string.firestore_database_id)
-        FirebaseFirestore.getInstance(dbId)
+    private val db: FirebaseFirestore? by lazy {
+        if (!AuthHelper.isFirebaseConfigured(appContext)) null
+        else runCatching {
+            val dbId = appContext.getString(R.string.firestore_database_id)
+            FirebaseFirestore.getInstance(dbId)
+        }.getOrNull()
     }
 
+    private fun requireDb(): FirebaseFirestore =
+        db ?: throw IllegalStateException("Firebase is not configured in this build.")
+
     private fun requireUserId(): String =
-        AuthHelper.auth.currentUser?.uid
+        AuthHelper.safeCurrentUser()?.uid
             ?: throw IllegalStateException("User must be signed in before accessing Firestore.")
 
     fun pairKey(uidA: String, uidB: String): String =
@@ -46,11 +52,17 @@ class KingdomRepository(context: Context) {
         UUID.randomUUID().toString().replace("-", "").take(len)
 
     fun observeMyUserProfile(uid: String): Flow<CloudUserProfile?> = callbackFlow {
+        val firestore = db
+        if (firestore == null) {
+            trySend(null)
+            awaitClose { }
+            return@callbackFlow
+        }
         val path = "users/$uid"
-        val reg = db.collection("users").document(uid)
+        val reg = firestore.collection("users").document(uid)
             .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
                 if (err != null) {
-                    if (AuthHelper.auth.currentUser?.uid == uid) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
                         FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.GET, path)
                     }
                     return@addSnapshotListener
@@ -62,11 +74,12 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeGameConfig(uid: String): Flow<GameConfig> = callbackFlow {
+        val firestore = db ?: run { trySend(GameConfig.DEFAULT); awaitClose { }; return@callbackFlow }
         val path = "config/gameSettings"
-        val reg = db.collection("config").document("gameSettings")
+        val reg = firestore.collection("config").document("gameSettings")
             .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
                 if (err != null) {
-                    if (AuthHelper.auth.currentUser?.uid == uid) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
                         FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.GET, path)
                     }
                     return@addSnapshotListener
@@ -78,13 +91,14 @@ class KingdomRepository(context: Context) {
     }
 
     fun observePublicLeaderboard(uid: String): Flow<List<PublicPlayerCard>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "players"
-        val q: Query = db.collection("players")
+        val q: Query = firestore.collection("players")
             .whereEqualTo("publicVisible", true)
             .limit(100)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -102,11 +116,12 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeActiveEvents(uid: String): Flow<List<LiveEvent>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "events"
-        val q = db.collection("events").whereEqualTo("activeFlag", true)
+        val q = firestore.collection("events").whereEqualTo("activeFlag", true)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -120,10 +135,11 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeAllEventsAdmin(uid: String): Flow<List<LiveEvent>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "events"
-        val reg = db.collection("events").addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+        val reg = firestore.collection("events").addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -137,11 +153,12 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeAllUsersAdmin(uid: String): Flow<List<CloudUserProfile>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "users"
-        val reg = db.collection("users").limit(100)
+        val reg = firestore.collection("users").limit(100)
             .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
                 if (err != null) {
-                    if (AuthHelper.auth.currentUser?.uid == uid) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
                         FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                     }
                     return@addSnapshotListener
@@ -155,11 +172,12 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeMyFriendships(uid: String): Flow<List<Friendship>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "friendships"
-        val q = db.collection("friendships").whereArrayContains("memberUids", uid)
+        val q = firestore.collection("friendships").whereArrayContains("memberUids", uid)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -171,12 +189,13 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeFriendMessages(chatId: String, uid: String): Flow<List<ChatMessage>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "friendChats/$chatId/messages"
-        val q = db.collection("friendChats").document(chatId).collection("messages")
+        val q = firestore.collection("friendChats").document(chatId).collection("messages")
             .whereArrayContains("memberUids", uid)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -190,11 +209,12 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeOpenClans(uid: String): Flow<List<Clan>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "clans"
-        val q = db.collection("clans").whereEqualTo("openToJoin", true).limit(50)
+        val q = firestore.collection("clans").whereEqualTo("openToJoin", true).limit(50)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -208,11 +228,12 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeMyClans(uid: String): Flow<List<Clan>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "clans"
-        val q = db.collection("clans").whereArrayContains("memberUids", uid)
+        val q = firestore.collection("clans").whereArrayContains("memberUids", uid)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -224,12 +245,13 @@ class KingdomRepository(context: Context) {
     }
 
     fun observeClanMessages(clanId: String, uid: String): Flow<List<ChatMessage>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
         val path = "clans/$clanId/messages"
-        val q = db.collection("clans").document(clanId).collection("messages")
+        val q = firestore.collection("clans").document(clanId).collection("messages")
             .whereArrayContains("memberUids", uid)
         val reg = q.addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
             if (err != null) {
-                if (AuthHelper.auth.currentUser?.uid == uid) {
+                if (AuthHelper.safeCurrentUser()?.uid == uid) {
                     FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
                 }
                 return@addSnapshotListener
@@ -251,8 +273,8 @@ class KingdomRepository(context: Context) {
         var path = "users"
         try {
             val uid = requireUserId()
-            val userRef = db.collection("users").document(uid)
-            val playerRef = db.collection("players").document(uid)
+            val userRef = requireDb().collection("users").document(uid)
+            val playerRef = requireDb().collection("players").document(uid)
             path = userRef.path
 
             val safeName = (profile.displayName.trim().ifBlank { fallbackDisplayName.trim() }.ifBlank { "Royal Hero" }).take(40)
@@ -435,7 +457,7 @@ class KingdomRepository(context: Context) {
             val safeAvatar = AvatarCatalog.normalizeAvatarId(avatarId).take(50)
             val safeFrame = frameId?.trim()?.take(50) ?: ""
 
-            val userRef = db.collection("users").document(uid)
+            val userRef = requireDb().collection("users").document(uid)
             path = userRef.path
             if (userRef.get().await().exists()) {
                 userRef.update(
@@ -448,7 +470,7 @@ class KingdomRepository(context: Context) {
                 ).await()
             }
 
-            val playerRef = db.collection("players").document(uid)
+            val playerRef = requireDb().collection("players").document(uid)
             path = playerRef.path
             if (playerRef.get().await().exists()) {
                 playerRef.update(
@@ -470,12 +492,12 @@ class KingdomRepository(context: Context) {
         var path = "users"
         try {
             val uid = requireUserId()
-            val userRef = db.collection("users").document(uid)
+            val userRef = requireDb().collection("users").document(uid)
             path = userRef.path
             if (userRef.get().await().exists()) {
                 userRef.update(mapOf("publicVisible" to publicVisible, "updatedAt" to FieldValue.serverTimestamp())).await()
             }
-            val playerRef = db.collection("players").document(uid)
+            val playerRef = requireDb().collection("players").document(uid)
             path = playerRef.path
             if (playerRef.get().await().exists()) {
                 playerRef.update(mapOf("publicVisible" to publicVisible, "updatedAt" to FieldValue.serverTimestamp())).await()
@@ -490,7 +512,7 @@ class KingdomRepository(context: Context) {
         val uid = requireUserId()
         val path = "users/$uid"
         try {
-            val userRef = db.collection("users").document(uid)
+            val userRef = requireDb().collection("users").document(uid)
             if (userRef.get().await().exists()) {
                 userRef.update(
                     mapOf(
@@ -511,7 +533,7 @@ class KingdomRepository(context: Context) {
             val uid = requireUserId()
             require(uid != targetCard.userId) { "Cannot add yourself as friend" }
             val pairId = pairKey(uid, targetCard.userId)
-            val docRef = db.collection("friendships").document(pairId)
+            val docRef = requireDb().collection("friendships").document(pairId)
             path = docRef.path
             if (docRef.get().await().exists()) return
 
@@ -540,7 +562,7 @@ class KingdomRepository(context: Context) {
         try {
             requireUserId()
             require(friendshipId.isNotBlank()) { "Invalid friendship ID" }
-            db.collection("friendships").document(friendshipId).update(
+            requireDb().collection("friendships").document(friendshipId).update(
                 mapOf(
                     "status" to "ACCEPTED",
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -556,7 +578,7 @@ class KingdomRepository(context: Context) {
         val path = "friendships/$friendshipId"
         try {
             requireUserId()
-            db.collection("friendships").document(friendshipId).delete().await()
+            requireDb().collection("friendships").document(friendshipId).delete().await()
         } catch (e: Exception) {
             FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.DELETE, path)
             throw e
@@ -576,7 +598,7 @@ class KingdomRepository(context: Context) {
             require(trimmed.isNotEmpty()) { "Message cannot be empty" }
             require(memberUids.size == 2 && uid in memberUids) { "Invalid chat members" }
             val msgId = "msg_${randomShortId(16)}"
-            val docRef = db.collection("friendChats").document(chatId).collection("messages").document(msgId)
+            val docRef = requireDb().collection("friendChats").document(chatId).collection("messages").document(msgId)
             path = docRef.path
             docRef.set(
                 mapOf(
@@ -608,7 +630,7 @@ class KingdomRepository(context: Context) {
             require(cleanName.length >= 2) { "Group name must be at least 2 characters" }
             val cleanDesc = description.trim().take(160)
             val clanId = "clan_${randomShortId(14)}"
-            val docRef = db.collection("clans").document(clanId)
+            val docRef = requireDb().collection("clans").document(clanId)
             path = docRef.path
 
             docRef.set(
@@ -627,12 +649,12 @@ class KingdomRepository(context: Context) {
             ).await()
 
             path = "users/$uid"
-            db.collection("users").document(uid).update(
+            requireDb().collection("users").document(uid).update(
                 mapOf("clanId" to clanId, "clanName" to cleanName, "updatedAt" to FieldValue.serverTimestamp())
             ).await()
 
             path = "players/$uid"
-            db.collection("players").document(uid).update(
+            requireDb().collection("players").document(uid).update(
                 mapOf("clanId" to clanId, "clanName" to cleanName, "updatedAt" to FieldValue.serverTimestamp())
             ).await()
 
@@ -653,7 +675,7 @@ class KingdomRepository(context: Context) {
             val nextMembers = (clan.memberUids + uid).distinct()
             val nextStars = (clan.totalStars + myCard.totalStars).coerceIn(0, 100_000)
 
-            db.collection("clans").document(clan.id).update(
+            requireDb().collection("clans").document(clan.id).update(
                 mapOf(
                     "memberUids" to nextMembers,
                     "memberCount" to nextMembers.size,
@@ -663,12 +685,12 @@ class KingdomRepository(context: Context) {
             ).await()
 
             path = "users/$uid"
-            db.collection("users").document(uid).update(
+            requireDb().collection("users").document(uid).update(
                 mapOf("clanId" to clan.id, "clanName" to clan.name.take(40), "updatedAt" to FieldValue.serverTimestamp())
             ).await()
 
             path = "players/$uid"
-            db.collection("players").document(uid).update(
+            requireDb().collection("players").document(uid).update(
                 mapOf("clanId" to clan.id, "clanName" to clan.name.take(40), "updatedAt" to FieldValue.serverTimestamp())
             ).await()
         } catch (e: Exception) {
@@ -682,7 +704,7 @@ class KingdomRepository(context: Context) {
         try {
             val uid = requireUserId()
             require(clan.id.isNotBlank()) { "Invalid clan ID" }
-            val clanRef = db.collection("clans").document(clan.id)
+            val clanRef = requireDb().collection("clans").document(clan.id)
 
             if (clan.ownerUid == uid) {
                 clanRef.delete().await()
@@ -700,12 +722,12 @@ class KingdomRepository(context: Context) {
             }
 
             path = "users/$uid"
-            db.collection("users").document(uid).update(
+            requireDb().collection("users").document(uid).update(
                 mapOf("clanId" to "", "clanName" to "", "updatedAt" to FieldValue.serverTimestamp())
             ).await()
 
             path = "players/$uid"
-            db.collection("players").document(uid).update(
+            requireDb().collection("players").document(uid).update(
                 mapOf("clanId" to "", "clanName" to "", "updatedAt" to FieldValue.serverTimestamp())
             ).await()
         } catch (e: Exception) {
@@ -727,7 +749,7 @@ class KingdomRepository(context: Context) {
             require(trimmed.isNotEmpty()) { "Message cannot be empty" }
             val safeMembers = (if (uid in memberUids) memberUids else memberUids + uid).distinct().take(30)
             val msgId = "msg_${randomShortId(16)}"
-            val docRef = db.collection("clans").document(clanId).collection("messages").document(msgId)
+            val docRef = requireDb().collection("clans").document(clanId).collection("messages").document(msgId)
             path = docRef.path
             docRef.set(
                 mapOf(
@@ -751,7 +773,7 @@ class KingdomRepository(context: Context) {
         val path = "config/gameSettings"
         try {
             requireUserId()
-            val docRef = db.collection("config").document("gameSettings")
+            val docRef = requireDb().collection("config").document("gameSettings")
             val payload = hashMapOf<String, Any>(
                 "guestMaxLevel" to config.guestMaxLevel.coerceIn(1, maxOf(200, LevelCatalog.levelCatalog.size)),
                 "globalCoinMultiplier" to config.globalCoinMultiplier.coerceIn(1, 5),
@@ -782,7 +804,7 @@ class KingdomRepository(context: Context) {
             val titleEn = event.titleEn.trim().take(80)
             require(titleAr.length >= 2 && titleEn.length >= 2) { "Event title must be at least 2 characters" }
             val eventId = event.id.trim().ifBlank { "evt_${randomShortId(12)}" }
-            val docRef = db.collection("events").document(eventId)
+            val docRef = requireDb().collection("events").document(eventId)
             path = docRef.path
             val existing = docRef.get().await()
 
@@ -817,7 +839,7 @@ class KingdomRepository(context: Context) {
         try {
             requireUserId()
             require(eventId.isNotBlank()) { "Invalid event ID" }
-            db.collection("events").document(eventId).delete().await()
+            requireDb().collection("events").document(eventId).delete().await()
         } catch (e: Exception) {
             FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.DELETE, path)
             throw e
@@ -892,7 +914,7 @@ class KingdomRepository(context: Context) {
             val safeCoins = newCoins.coerceIn(0, 10_000_000)
             val safeLevel = newHighestLevel.coerceIn(1, maxOf(200, LevelCatalog.levelCatalog.size))
 
-            db.collection("users").document(safeUid).update(
+            requireDb().collection("users").document(safeUid).update(
                 mapOf(
                     "coins" to safeCoins,
                     "highestUnlockedLevel" to safeLevel,
@@ -903,7 +925,7 @@ class KingdomRepository(context: Context) {
             ).await()
 
             path = "players/$safeUid"
-            val playerDoc = db.collection("players").document(safeUid)
+            val playerDoc = requireDb().collection("players").document(safeUid)
             if (playerDoc.get().await().exists()) {
                 playerDoc.update(
                     mapOf(

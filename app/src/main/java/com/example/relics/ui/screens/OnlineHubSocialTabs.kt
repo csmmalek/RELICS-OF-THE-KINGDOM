@@ -432,7 +432,8 @@ fun FriendsTabContent(vm: GameViewModel) {
         }
     }
 
-    if (selectedFriendChatId != null && activeChatFriendUid != null) {
+    val chatFriendUid = activeChatFriendUid
+    if (selectedFriendChatId != null && chatFriendUid != null) {
         ChatModalDialog(
             title = activeChatFriendName,
             messagesState = friendMessagesState,
@@ -442,7 +443,7 @@ fun FriendsTabContent(vm: GameViewModel) {
                 activeChatFriendUid = null
                 vm.closeFriendChat()
             },
-            onSend = { msg -> vm.sendFriendChatMessage(activeChatFriendUid!!, msg) }
+            onSend = { msg -> vm.sendFriendChatMessage(chatFriendUid, msg) }
         )
     }
 }

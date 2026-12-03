@@ -312,9 +312,10 @@ fun GameplayScreen(vm: GameViewModel) {
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    val isTargeting = state.activePowerUp != null
-                    val label = if (isTargeting) {
-                        val puName = when (state.activePowerUp!!) {
+                    val activePu = state.activePowerUp
+                    val isTargeting = activePu != null
+                    val label = if (activePu != null) {
+                        val puName = when (activePu) {
                             PowerUpType.ROYAL_HAMMER -> strings.powerHammer
                             PowerUpType.SIEGE_BOMB -> strings.powerBomb
                             PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
@@ -341,13 +342,13 @@ fun GameplayScreen(vm: GameViewModel) {
                                 color = RoyalColors.Cream,
                                 modifier = Modifier.weight(1f)
                             )
-                            if (isTargeting) {
+                            if (activePu != null) {
                                 Text(
                                     text = strings.cancelTargeting,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = RoyalColors.GoldBright,
                                     modifier = Modifier
-                                        .clickable { vm.togglePowerUpSelection(state.activePowerUp!!) }
+                                        .clickable { vm.togglePowerUpSelection(activePu) }
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                         .testTag("cancel_targeting_button")
                                 )

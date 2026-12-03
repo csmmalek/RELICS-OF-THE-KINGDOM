@@ -523,8 +523,8 @@ fun LiveEventsOtaDialog(vm: GameViewModel) {
                 )
             }
 
-            if (otaState.hasNewerAppVersion && otaState.appUpdate != null) {
-                val upd = otaState.appUpdate!!
+            val upd = otaState.appUpdate
+            if (otaState.hasNewerAppVersion && upd != null) {
                 Spacer(Modifier.height(8.dp))
                 RoyalPanel(borderColor = RoyalColors.Emerald, containerColor = RoyalColors.EmeraldDeep.copy(alpha = 0.55f), contentPadding = PaddingValues(12.dp)) {
                     Text(

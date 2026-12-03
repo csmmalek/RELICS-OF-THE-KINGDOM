@@ -660,7 +660,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                     2 -> {
                         // Frames Gallery + Live Preview + Non-Buyable Badges + Shard Sources
                         val previewDef = AvatarFrameCatalog.FRAMES.firstOrNull { it.id == previewFrameId }
-                        val previewOwned = previewFrameId != null && previewFrameId!!.name in profile.unlockedFrames
+                        val previewOwned = previewFrameId?.let { it.name in profile.unlockedFrames } == true
                         RoyalPanel(borderColor = RoyalColors.Amethyst.copy(alpha = 0.7f)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

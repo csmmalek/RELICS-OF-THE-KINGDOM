@@ -168,12 +168,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val showLiveEventsDialog: StateFlow<Boolean> = _showLiveEventsDialog.asStateFlow()
 
     // Auth & Cloud States
-    private val _currentUser = MutableStateFlow(AuthHelper.auth.currentUser)
+    private val _currentUser = MutableStateFlow(AuthHelper.safeCurrentUser())
     val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
 
     val isDeveloper: StateFlow<Boolean> = _currentUser
         .map { AuthHelper.isDeveloperUser(it) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AuthHelper.isDeveloperUser(AuthHelper.auth.currentUser))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AuthHelper.isDeveloperUser(AuthHelper.safeCurrentUser()))
 
     private val _isSigningIn = MutableStateFlow(false)
     val isSigningIn: StateFlow<Boolean> = _isSigningIn.asStateFlow()

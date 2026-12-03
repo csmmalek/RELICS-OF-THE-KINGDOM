@@ -1,5 +1,11 @@
 package com.example
 
+import com.example.relics.data.LevelCatalog
+import com.example.relics.firebase.AuthHelper
+import com.example.relics.model.RemoteLiveContentPayload
+import com.example.relics.storage.LevelPackManager
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Font
@@ -54,5 +60,35 @@ class AssetIntegrityTest {
             val awtFont = Font.createFont(Font.TRUETYPE_FONT, file)
             assertTrue("Font ${file.name} has no glyphs", awtFont.numGlyphs > 0)
         }
+    }
+
+    @Test
+    fun bundledLiveContentAssetIsValidJson() {
+        val jsonFile = listOf(
+            File("src/main/assets/live-content.json"),
+            File("app/src/main/assets/live-content.json")
+        ).firstOrNull { it.exists() } ?: error("Could not locate live-content.json")
+
+        val parsed = LevelPackManager.json
+            .decodeFromString<RemoteLiveContentPayload>(jsonFile.readText())
+        assertTrue(parsed.schemaVersion >= 1)
+        assertTrue(parsed.levels.isNotEmpty())
+    }
+
+    @Test
+    fun campaignLevelsHaveValidDimensionsAndGoals() {
+        val levels = LevelCatalog.levelCatalog
+        assertTrue("Expected at least 200 campaign levels", levels.size >= 200)
+        levels.forEach { lv ->
+            assertTrue("Invalid rows/cols at level ${lv.number}", lv.rows in 6..9 && lv.cols in 6..9)
+            assertTrue("CellMask mismatch at level ${lv.number}", lv.cellMask.size == lv.rows && lv.cellMask.all { it.size == lv.cols })
+            assertTrue("Missing goals at level ${lv.number}", lv.goals.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun authHelperSafelyHandlesUninitializedFirebase() {
+        assertFalse(AuthHelper.isFirebaseConfigured())
+        assertNull(AuthHelper.safeCurrentUser())
     }
 }

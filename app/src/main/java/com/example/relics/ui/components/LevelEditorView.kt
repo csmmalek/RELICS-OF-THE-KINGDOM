@@ -259,11 +259,12 @@ fun LevelEditorView(vm: GameViewModel) {
 
             if (activeBrush is EditorBrushTool.PaintPortalPair) {
                 Spacer(Modifier.height(6.dp))
+                val pendingStart = pendingPortalStart
                 Text(
-                    text = if (pendingPortalStart == null) {
+                    text = if (pendingStart == null) {
                         if (isAr) "اضغط خلية المدخل أولاً" else "Tap Portal ENTRY cell first"
                     } else {
-                        if (isAr) "المدخل (${pendingPortalStart!!.row},${pendingPortalStart!!.col}) — اضغط خلية المخرج" else "Entry (${pendingPortalStart!!.row},${pendingPortalStart!!.col}) — tap EXIT cell"
+                        if (isAr) "المدخل (${pendingStart.row},${pendingStart.col}) — اضغط خلية المخرج" else "Entry (${pendingStart.row},${pendingStart.col}) — tap EXIT cell"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = RoyalColors.Cyan
