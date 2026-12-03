@@ -37,7 +37,7 @@ class KingdomRepository(context: Context) {
 
     private fun requireUserId(): String =
         AuthHelper.auth.currentUser?.uid
-            ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
+            ?: throw IllegalStateException("User must be signed in before accessing Firestore.")
 
     fun pairKey(uidA: String, uidB: String): String =
         if (uidA <= uidB) "${uidA}_${uidB}" else "${uidB}_${uidA}"

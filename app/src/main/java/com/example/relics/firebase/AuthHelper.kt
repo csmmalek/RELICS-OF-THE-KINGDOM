@@ -2,20 +2,15 @@ package com.example.relics.firebase
 
 import android.content.Context
 import android.util.Log
-import androidx.credentials.ClearCredentialStateRequest
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
@@ -24,8 +19,12 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+/** أسباب فشل الدخول بالبريد؛ تُترجم إلى نص في الواجهة. */
+enum class AuthFailure { INVALID_EMAIL, WEAK_PASSWORD, WRONG_CREDENTIALS, EMAIL_IN_USE, NETWORK, GENERIC }
+
 object AuthHelper {
     private const val TAG = "RelicsAuth"
+    const val MIN_PASSWORD_LENGTH = 6
 
     val DEVELOPER_ADMIN_EMAILS: Set<String> = setOf(
         "zmalqpgg7777@gmail.com",
@@ -35,8 +34,10 @@ object AuthHelper {
     val auth: FirebaseAuth
         get() = Firebase.auth
 
+    /** صلاحية المطوّر تتطلب بريداً موثّقاً حتى لا ينتحلها من يسجّل ببريد غيره. */
     fun isDeveloperUser(user: FirebaseUser?): Boolean {
-        val email = user?.email?.lowercase() ?: return false
+        if (user == null || !user.isEmailVerified) return false
+        val email = user.email?.lowercase() ?: return false
         return email in DEVELOPER_ADMIN_EMAILS
     }
 
@@ -51,70 +52,64 @@ object AuthHelper {
 
     sealed interface SignInResult {
         data class Success(val user: FirebaseUser) : SignInResult
-        data object Cancelled : SignInResult
-        data class Failure(val message: String) : SignInResult
+        data class Failure(val reason: AuthFailure) : SignInResult
     }
 
-    suspend fun signInWithGoogle(activityContext: Context): SignInResult {
-        val webClientId = activityContext.getString(R.string.default_web_client_id)
-        val credentialManager = CredentialManager.create(activityContext)
+    fun isValidEmail(email: String): Boolean =
+        android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
 
-        suspend fun attempt(useSignInButtonOption: Boolean): SignInResult {
-            val request = if (useSignInButtonOption) {
-                val opt = GetSignInWithGoogleOption.Builder(webClientId).build()
-                GetCredentialRequest.Builder().addCredentialOption(opt).build()
-            } else {
-                val opt = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(webClientId)
-                    .setAutoSelectEnabled(false)
-                    .build()
-                GetCredentialRequest.Builder().addCredentialOption(opt).build()
-            }
-
-            val result = credentialManager.getCredential(
-                request = request,
-                context = activityContext
-            )
-            val cred = result.credential
-            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val tokenCred = GoogleIdTokenCredential.createFrom(cred.data)
-                val firebaseCred = GoogleAuthProvider.getCredential(tokenCred.idToken, null)
-                val authResult = auth.signInWithCredential(firebaseCred).await()
-                val user = authResult.user
-                    ?: return SignInResult.Failure("Firebase sign-in returned no user.")
-                return SignInResult.Success(user)
-            }
-            return SignInResult.Failure("Unsupported credential type: ${cred.type}")
+    /** يسجّل الدخول، أو ينشئ حساباً جديداً إن كان [createAccount] صحيحاً. */
+    suspend fun signInWithEmail(email: String, password: String, createAccount: Boolean): SignInResult {
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) return SignInResult.Failure(AuthFailure.INVALID_EMAIL)
+        if (createAccount && password.length < MIN_PASSWORD_LENGTH) {
+            return SignInResult.Failure(AuthFailure.WEAK_PASSWORD)
         }
-
+        if (password.isEmpty()) return SignInResult.Failure(AuthFailure.WRONG_CREDENTIALS)
         return try {
-            attempt(useSignInButtonOption = true)
-        } catch (_: NoCredentialException) {
-            try {
-                attempt(useSignInButtonOption = false)
-            } catch (e: GetCredentialCancellationException) {
-                Log.i(TAG, "Google sign-in cancelled by user", e)
-                SignInResult.Cancelled
-            } catch (e: Exception) {
-                Log.w(TAG, "Google sign-in failed", e)
-                SignInResult.Failure(e.message ?: "Google sign-in failed")
+            val result = if (createAccount) {
+                auth.createUserWithEmailAndPassword(cleanEmail, password).await().also {
+                    // رسالة التحقق مطلوبة لصلاحيات المطوّر؛ فشلها لا يمنع إنشاء الحساب.
+                    runCatching { it.user?.sendEmailVerification()?.await() }
+                }
+            } else {
+                auth.signInWithEmailAndPassword(cleanEmail, password).await()
             }
-        } catch (e: GetCredentialCancellationException) {
-            Log.i(TAG, "Google sign-in cancelled by user", e)
-            SignInResult.Cancelled
+            val user = result.user ?: return SignInResult.Failure(AuthFailure.GENERIC)
+            SignInResult.Success(user)
         } catch (e: Exception) {
-            Log.w(TAG, "Google sign-in failed", e)
-            SignInResult.Failure(e.message ?: "Google sign-in failed")
+            Log.w(TAG, "Email auth failed", e)
+            SignInResult.Failure(classify(e))
         }
     }
 
-    suspend fun signOut(context: Context) {
-        withContext(NonCancellable) {
-            auth.signOut()
-            runCatching {
-                CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
-            }
+    /** يرسل رسالة استعادة كلمة المرور؛ يرجع null عند النجاح أو سبب الفشل. */
+    suspend fun sendPasswordReset(email: String): AuthFailure? {
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) return AuthFailure.INVALID_EMAIL
+        return try {
+            auth.sendPasswordResetEmail(cleanEmail).await()
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "Password reset failed", e)
+            classify(e)
         }
+    }
+
+    private fun classify(e: Exception): AuthFailure = when (e) {
+        is FirebaseAuthWeakPasswordException -> AuthFailure.WEAK_PASSWORD
+        is FirebaseAuthUserCollisionException -> AuthFailure.EMAIL_IN_USE
+        is FirebaseAuthInvalidUserException, is FirebaseAuthInvalidCredentialsException ->
+            if ((e as? FirebaseAuthException)?.errorCode == "ERROR_INVALID_EMAIL") {
+                AuthFailure.INVALID_EMAIL
+            } else {
+                AuthFailure.WRONG_CREDENTIALS
+            }
+        is FirebaseNetworkException -> AuthFailure.NETWORK
+        else -> AuthFailure.GENERIC
+    }
+
+    suspend fun signOut(@Suppress("UNUSED_PARAMETER") context: Context) {
+        withContext(NonCancellable) { auth.signOut() }
     }
 }

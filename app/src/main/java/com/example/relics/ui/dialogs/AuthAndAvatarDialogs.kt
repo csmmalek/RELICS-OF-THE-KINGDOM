@@ -46,6 +46,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -66,7 +71,9 @@ import com.example.relics.viewmodel.GameViewModel
 
 @Composable
 fun AuthPromptDialog(vm: GameViewModel) {
-    val context = LocalContext.current
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var createMode by remember { mutableStateOf(false) }
     val strings by vm.strings.collectAsStateWithLifecycle()
     val isSigningIn by vm.isSigningIn.collectAsStateWithLifecycle()
     val errorMsg by vm.authErrorMessage.collectAsStateWithLifecycle()
@@ -74,7 +81,7 @@ fun AuthPromptDialog(vm: GameViewModel) {
     Dialog(onDismissRequest = { vm.dismissAuthPrompt() }) {
         RoyalPanel(borderColor = RoyalColors.Cyan) {
             RoyalDialogHeader(
-                title = strings.linkGoogleTitle,
+                title = strings.accountTitle,
                 onClose = { vm.dismissAuthPrompt() },
                 closeContentDescription = strings.cancel,
                 icon = Icons.Filled.VerifiedUser,
@@ -83,7 +90,7 @@ fun AuthPromptDialog(vm: GameViewModel) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = strings.linkGoogleBody,
+                text = strings.accountBody,
                 style = MaterialTheme.typography.bodyLarge,
                 color = RoyalColors.CreamMuted
             )
@@ -102,7 +109,30 @@ fun AuthPromptDialog(vm: GameViewModel) {
                     )
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it.take(120) },
+                label = { Text(strings.emailLabel) },
+                singleLine = true,
+                enabled = !isSigningIn,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                colors = royalTextFieldColors(),
+                modifier = Modifier.fillMaxWidth().testTag("auth_email_input")
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it.take(64) },
+                label = { Text(strings.passwordLabel) },
+                singleLine = true,
+                enabled = !isSigningIn,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                colors = royalTextFieldColors(),
+                modifier = Modifier.fillMaxWidth().testTag("auth_password_input")
+            )
+            Spacer(Modifier.height(12.dp))
             if (isSigningIn) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -112,13 +142,37 @@ fun AuthPromptDialog(vm: GameViewModel) {
                 }
             } else {
                 RoyalButton(
-                    text = strings.signInWithGoogle,
-                    onClick = { vm.signInWithGoogle(context) },
+                    text = if (createMode) strings.createAccountButton else strings.signInButton,
+                    onClick = { vm.signInWithEmail(email, password, createMode) },
                     modifier = Modifier.fillMaxWidth(),
                     tone = RoyalButtonTone.GOLD,
                     icon = Icons.Filled.VerifiedUser,
-                    testTag = "auth_google_signin_button"
+                    testTag = "auth_email_submit_button"
                 )
+                Text(
+                    text = if (createMode) strings.switchToSignIn else strings.switchToCreateAccount,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = RoyalColors.Gold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { createMode = !createMode }
+                        .padding(vertical = 8.dp)
+                        .testTag("auth_toggle_mode")
+                )
+                if (!createMode) {
+                    Text(
+                        text = strings.forgotPassword,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RoyalColors.CreamMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { vm.sendPasswordReset(email) }
+                            .padding(vertical = 4.dp)
+                            .testTag("auth_forgot_password")
+                    )
+                }
             }
             Spacer(Modifier.height(8.dp))
             RoyalButton(

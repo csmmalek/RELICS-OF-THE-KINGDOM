@@ -181,7 +181,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                 color = RoyalColors.Cream
                             )
                             Text(
-                                text = if (user != null) strings.linkedGoogleBadge else strings.guestTrialBanner(15),
+                                text = if (user != null) strings.signedInBadge else strings.guestTrialBanner(15),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (user != null) RoyalColors.Emerald else RoyalColors.Amber
                             )
@@ -1016,7 +1016,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 RoyalButton(
-                                    text = strings.signInWithGoogle,
+                                    text = strings.signInButton,
                                     onClick = { vm.openAuthPrompt() },
                                     tone = RoyalButtonTone.GOLD,
                                     icon = Icons.Filled.VerifiedUser,

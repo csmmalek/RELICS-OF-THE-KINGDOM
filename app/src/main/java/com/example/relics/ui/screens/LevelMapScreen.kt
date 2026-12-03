@@ -398,7 +398,7 @@ fun LevelMapScreen(vm: GameViewModel) {
                                             treasureBadge = strings.treasureRushBadge,
                                             nightmareBadge = strings.nightmareModeTitle,
                                             lockReason = when {
-                                                guestLocked -> if (isAr) "يتطلب Google لفتح المراحل فوق ${effectiveConfig.guestMaxLevel}" else "Google Sign-In required above Lv.${effectiveConfig.guestMaxLevel}"
+                                                guestLocked -> if (isAr) "يتطلب تسجيل الدخول لفتح المراحل فوق ${effectiveConfig.guestMaxLevel}" else "Sign-in required above Lv.${effectiveConfig.guestMaxLevel}"
                                                 !isUnlocked -> if (isAr) "أكمل المرحلة ${level.number - 1} أولاً" else "Clear Lv.${level.number - 1} first"
                                                 else -> null
                                             },

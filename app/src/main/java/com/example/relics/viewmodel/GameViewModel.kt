@@ -15,6 +15,7 @@ import com.example.relics.data.LevelCatalog
 import com.example.relics.data.MetaCatalog
 import com.example.relics.data.MetaProgression
 import com.example.relics.engine.Match3Engine
+import com.example.relics.firebase.AuthFailure
 import com.example.relics.firebase.AuthHelper
 import com.example.relics.firebase.KingdomRepository
 import com.example.relics.i18n.GameStrings
@@ -1062,12 +1063,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Auth Actions ---
 
-    fun signInWithGoogle(activityContext: Context) {
+    private fun authMessage(reason: AuthFailure): String {
+        val st = strings.value
+        return when (reason) {
+            AuthFailure.INVALID_EMAIL -> st.authErrInvalidEmail
+            AuthFailure.WEAK_PASSWORD -> st.authErrWeakPassword
+            AuthFailure.WRONG_CREDENTIALS -> st.authErrWrongCredentials
+            AuthFailure.EMAIL_IN_USE -> st.authErrEmailInUse
+            AuthFailure.NETWORK -> st.authErrNetwork
+            AuthFailure.GENERIC -> st.authErrGeneric
+        }
+    }
+
+    fun signInWithEmail(email: String, password: String, createAccount: Boolean) {
         if (_isSigningIn.value) return
         viewModelScope.launch {
             _isSigningIn.value = true
             _authErrorMessage.value = null
-            when (val res = AuthHelper.signInWithGoogle(activityContext)) {
+            when (val res = AuthHelper.signInWithEmail(email, password, createAccount)) {
                 is AuthHelper.SignInResult.Success -> {
                     _currentUser.value = res.user
                     _showAuthPromptDialog.value = false
@@ -1077,11 +1090,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         _route.value = ScreenRoute.ONLINE_HUB
                     }
                 }
-                is AuthHelper.SignInResult.Cancelled -> {
-                    pendingNavigateToOnlineAfterAuth = false
-                }
                 is AuthHelper.SignInResult.Failure -> {
-                    _authErrorMessage.value = res.message
+                    _authErrorMessage.value = authMessage(res.reason)
                     soundEngine.playSfx(SoundEffect.INVALID_SWAP)
                 }
             }
@@ -1089,7 +1099,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun signOutFromGoogle(context: Context) {
+    fun sendPasswordReset(email: String) {
+        if (_isSigningIn.value) return
+        viewModelScope.launch {
+            _isSigningIn.value = true
+            val failure = AuthHelper.sendPasswordReset(email)
+            _authErrorMessage.value = failure?.let { authMessage(it) } ?: strings.value.passwordResetSent
+            _isSigningIn.value = false
+        }
+    }
+
+    fun signOut(context: Context) {
         viewModelScope.launch {
             AuthHelper.signOut(context)
             _currentUser.value = null
