@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -232,7 +231,7 @@ fun FeaturedEventScreen(vm: GameViewModel) {
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                BoxWithConstraints(modifier = Modifier.widthIn(max = 920.dp)) {
+                Box(modifier = Modifier.widthIn(max = 920.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         // Hero Event Banner Card
                         Surface(

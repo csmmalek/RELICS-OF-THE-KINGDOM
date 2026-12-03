@@ -70,6 +70,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -134,12 +135,17 @@ private val STUDIO_SECTIONS = listOf(
 
 @Composable
 fun DeveloperConsoleScreen(vm: GameViewModel) {
+    val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
+    if (!isDeveloper) {
+        LaunchedEffect(Unit) { vm.closeDevConsole() }
+        return
+    }
+
     BackHandler { vm.closeDevConsole() }
 
     val settings by vm.settings.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
-    val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
     val user by vm.currentUser.collectAsStateWithLifecycle()
     val overlaySnapshot by vm.levelOverlaySnapshot.collectAsStateWithLifecycle()
     val devAuditLog by vm.devAuditLog.collectAsStateWithLifecycle()

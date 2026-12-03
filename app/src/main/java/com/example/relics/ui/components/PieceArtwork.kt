@@ -142,14 +142,14 @@ fun PieceArtwork(
             return@Box
         }
 
-        // 3D glossy sculpted medallion casing with subtle inner bevel & top sheen
-        Canvas(modifier = Modifier.fillMaxSize(0.94f)) {
-            val w = size.width
-            val h = size.height
-            val corner = w * 0.28f
+        // Clean ambient radial aura & circular selection/special highlights without any translucent square cube
+        if (isSelected || isHinted || piece.special != SpecialType.NONE || feverActive || isExploding) {
+            Canvas(modifier = Modifier.fillMaxSize(0.96f)) {
+                val w = size.width
+                val h = size.height
+                val radius = minOf(w, h) * 0.48f
+                val centerPt = Offset(w / 2f, h / 2f)
 
-            // Ambient glow halo when selected, hinted, special, or fever-charged
-            if (isSelected || isHinted || piece.special != SpecialType.NONE || feverActive) {
                 val glowColor = when {
                     isSelected -> RoyalColors.GoldBright
                     isHinted -> RoyalColors.Emerald
@@ -158,96 +158,67 @@ fun PieceArtwork(
                     piece.special == SpecialType.LIGHTNING_H || piece.special == SpecialType.LIGHTNING_V -> RoyalColors.Cyan
                     else -> accent
                 }
-                drawRoundRect(
-                    color = glowColor.copy(alpha = 0.22f + 0.18f * pulsePhase),
-                    topLeft = Offset(-w * 0.02f, -h * 0.02f),
-                    size = Size(w * 1.04f, h * 1.04f),
-                    cornerRadius = CornerRadius(corner * 1.15f, corner * 1.15f)
-                )
-            }
-
-            // Drop shadow bevel
-            drawRoundRect(
-                color = Color.Black.copy(alpha = 0.45f),
-                topLeft = Offset(w * 0.04f, h * 0.10f),
-                size = Size(w * 0.92f, h * 0.88f),
-                cornerRadius = CornerRadius(corner, corner)
-            )
-
-            // Sculpted gradient tile body
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        accent.copy(alpha = 0.46f),
-                        RoyalColors.NavyElevated.copy(alpha = 0.92f),
-                        RoyalColors.NavyDeep.copy(alpha = 0.95f)
-                    )
-                ),
-                topLeft = Offset(w * 0.04f, h * 0.04f),
-                size = Size(w * 0.92f, h * 0.90f),
-                cornerRadius = CornerRadius(corner, corner)
-            )
-
-            // Crisp metallic rim light
-            val rimColor = when {
-                isSelected -> RoyalColors.GoldBright
-                isHinted -> RoyalColors.Emerald
-                else -> accent.copy(alpha = 0.78f)
-            }
-            drawRoundRect(
-                color = rimColor,
-                topLeft = Offset(w * 0.04f, h * 0.04f),
-                size = Size(w * 0.92f, h * 0.90f),
-                cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(width = (w * if (isSelected || isHinted) 0.072f else 0.042f).coerceAtLeast(1.2f))
-            )
-
-            // Top glossy specular gleam
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.36f), Color.Transparent)
-                ),
-                topLeft = Offset(w * 0.13f, h * 0.075f),
-                size = Size(w * 0.74f, h * 0.28f),
-                cornerRadius = CornerRadius(corner * 0.75f, corner * 0.75f)
-            )
-
-            // Rotating arcane ring for special pieces or explosion flash
-            if (piece.special != SpecialType.NONE) {
-                val ringColor = when (piece.special) {
-                    SpecialType.KINGS_SEAL -> Color(0xFFFFD86B)
-                    SpecialType.SIEGE_BOMB -> RoyalColors.Amber
-                    SpecialType.LIGHTNING_H, SpecialType.LIGHTNING_V -> RoyalColors.Cyan
-                    SpecialType.NONE -> Color.Transparent
-                }
-                rotate(degrees = rotatePhase * 360f, pivot = Offset(w / 2f, h / 2f)) {
-                    drawArc(
-                        color = ringColor.copy(alpha = 0.85f),
-                        startAngle = 0f,
-                        sweepAngle = 70f,
-                        useCenter = false,
-                        topLeft = Offset(w * 0.06f, h * 0.06f),
-                        size = Size(w * 0.88f, h * 0.88f),
-                        style = Stroke(width = (w * 0.055f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        color = Color.White.copy(alpha = 0.75f),
-                        startAngle = 180f,
-                        sweepAngle = 60f,
-                        useCenter = false,
-                        topLeft = Offset(w * 0.06f, h * 0.06f),
-                        size = Size(w * 0.88f, h * 0.88f),
-                        style = Stroke(width = (w * 0.055f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
-                    )
-                }
-            }
-
-            if (isExploding) {
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.82f),
-                    radius = w * 0.44f,
-                    center = Offset(w / 2f, h / 2f)
+                    brush = Brush.radialGradient(
+                        listOf(
+                            glowColor.copy(alpha = 0.36f + 0.16f * pulsePhase),
+                            glowColor.copy(alpha = 0.10f),
+                            Color.Transparent
+                        ),
+                        center = centerPt,
+                        radius = radius * 1.08f
+                    ),
+                    radius = radius * 1.08f,
+                    center = centerPt
                 )
+
+                if (isSelected || isHinted) {
+                    val ringColor = if (isSelected) RoyalColors.GoldBright else RoyalColors.Emerald
+                    drawCircle(
+                        color = ringColor.copy(alpha = 0.92f),
+                        radius = radius * 0.94f,
+                        center = centerPt,
+                        style = Stroke(width = (w * 0.06f).coerceAtLeast(1.6f))
+                    )
+                }
+
+                // Rotating arcane ring for special pieces
+                if (piece.special != SpecialType.NONE) {
+                    val ringColor = when (piece.special) {
+                        SpecialType.KINGS_SEAL -> Color(0xFFFFD86B)
+                        SpecialType.SIEGE_BOMB -> RoyalColors.Amber
+                        SpecialType.LIGHTNING_H, SpecialType.LIGHTNING_V -> RoyalColors.Cyan
+                        SpecialType.NONE -> Color.Transparent
+                    }
+                    rotate(degrees = rotatePhase * 360f, pivot = centerPt) {
+                        drawArc(
+                            color = ringColor.copy(alpha = 0.85f),
+                            startAngle = 0f,
+                            sweepAngle = 70f,
+                            useCenter = false,
+                            topLeft = Offset(w * 0.06f, h * 0.06f),
+                            size = Size(w * 0.88f, h * 0.88f),
+                            style = Stroke(width = (w * 0.055f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.75f),
+                            startAngle = 180f,
+                            sweepAngle = 60f,
+                            useCenter = false,
+                            topLeft = Offset(w * 0.06f, h * 0.06f),
+                            size = Size(w * 0.88f, h * 0.88f),
+                            style = Stroke(width = (w * 0.055f).coerceAtLeast(1.5f), cap = StrokeCap.Round)
+                        )
+                    }
+                }
+
+                if (isExploding) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.82f),
+                        radius = w * 0.44f,
+                        center = centerPt
+                    )
+                }
             }
         }
 
@@ -258,7 +229,7 @@ fun PieceArtwork(
                     painter = painterResource(R.drawable.kit_special_rainbow_orb),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(0.86f)
+                    modifier = Modifier.fillMaxSize(0.90f)
                 )
             }
             SpecialType.SIEGE_BOMB -> {
@@ -267,8 +238,8 @@ fun PieceArtwork(
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxSize(0.68f)
-                        .alpha(0.76f)
+                        .fillMaxSize(0.76f)
+                        .alpha(0.84f)
                 )
                 Image(
                     painter = painterResource(R.drawable.kit_special_royal_bomb),
@@ -285,7 +256,7 @@ fun PieceArtwork(
                     painter = painterResource(pieceDrawableRes(piece.type)),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(0.68f)
+                    modifier = Modifier.fillMaxSize(0.76f)
                 )
                 // Crisp directional electric rail so Horizontal vs Vertical line-clear is unmistakable
                 Canvas(modifier = Modifier.fillMaxSize(0.92f)) {
@@ -338,7 +309,7 @@ fun PieceArtwork(
                     painter = painterResource(pieceDrawableRes(piece.type)),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(0.78f)
+                    modifier = Modifier.fillMaxSize(0.90f)
                 )
             }
         }

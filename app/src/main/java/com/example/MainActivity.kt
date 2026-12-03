@@ -90,6 +90,7 @@ private fun RelicsAppShell(vm: GameViewModel) {
     val showAuthPrompt by vm.showAuthPromptDialog.collectAsStateWithLifecycle()
     val showAvatarPicker by vm.showAvatarPickerDialog.collectAsStateWithLifecycle()
     val showDevConsole by vm.showDevConsoleDialog.collectAsStateWithLifecycle()
+    val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
 
     val layoutDir = if (settings.language == GameLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -108,7 +109,7 @@ private fun RelicsAppShell(vm: GameViewModel) {
                         ScreenRoute.ONLINE_HUB -> OnlineHubScreen(vm = vm)
                         ScreenRoute.GAMEPLAY -> GameplayScreen(vm = vm)
                         ScreenRoute.PLAYER_PROFILE -> PlayerProfileScreen(vm = vm)
-                        ScreenRoute.DEV_CONSOLE -> DeveloperConsoleScreen(vm = vm)
+                        ScreenRoute.DEV_CONSOLE -> if (isDeveloper) DeveloperConsoleScreen(vm = vm) else MainMenuScreen(vm = vm)
                     }
 
                     if (route == ScreenRoute.GAMEPLAY && activeLevel?.phase == BoardPhase.VICTORY) {
@@ -182,7 +183,7 @@ private fun RelicsAppShell(vm: GameViewModel) {
                         BackHandler { vm.closeAvatarPicker() }
                         AvatarPickerDialog(vm = vm)
                     }
-                    if (showDevConsole) {
+                    if (showDevConsole && isDeveloper) {
                         BackHandler { vm.closeDevConsole() }
                         DeveloperConsoleDialog(vm = vm)
                     }

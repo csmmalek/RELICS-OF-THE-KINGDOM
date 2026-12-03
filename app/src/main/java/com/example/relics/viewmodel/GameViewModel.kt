@@ -117,7 +117,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _route = MutableStateFlow(ScreenRoute.MAIN_MENU)
     val route: StateFlow<ScreenRoute> = _route.asStateFlow()
 
-    private val _profile = MutableStateFlow(prefs.loadProfile())
+    private val initialSignedInUid: String? = AuthHelper.safeCurrentUser()?.uid
+    private var activeProfileUid: String? = initialSignedInUid
+    private var activeScopeHadLocalSave: Boolean = run {
+        prefs.migrateLegacyProfileIfNeeded(initialSignedInUid)
+        prefs.hasSavedProfileForAccount(initialSignedInUid)
+    }
+
+    private val _profile = MutableStateFlow(prefs.loadProfileForAccount(initialSignedInUid))
     val profile: StateFlow<PlayerProfile> = _profile.asStateFlow()
 
     private val _settings = MutableStateFlow(prefs.loadSettings())
@@ -388,10 +395,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Observe Firebase Auth state
         viewModelScope.launch {
             AuthHelper.observeAuthState().collectLatest { user ->
+                switchActiveProfileScope(user?.uid)
                 _currentUser.value = user
-                if (user == null) {
-                    resetCloudSyncState()
-                }
+                _authRefreshTick.update { it + 1 }
             }
         }
 
@@ -515,6 +521,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }.collectLatest { _clanMessagesState.value = it }
         }
 
+        // Kick non-developers out of Developer Console automatically if auth changes
+        viewModelScope.launch {
+            isDeveloper.collectLatest { dev ->
+                if (!dev) {
+                    _showDevConsoleDialog.value = false
+                    if (_route.value == ScreenRoute.DEV_CONSOLE) {
+                        _route.value = ScreenRoute.MAIN_MENU
+                    }
+                }
+            }
+        }
+
         // Developer-only admin streams (react to both user changes and email-verification reloads)
         viewModelScope.launch {
             combine(_currentUser, _authRefreshTick) { user, _ -> user }
@@ -545,8 +563,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Debounced local profile -> cloud push whenever local state changes meaningfully
         viewModelScope.launch {
             _profile.collectLatest { prof ->
-                prefs.saveProfile(prof)
+                val scopeUid = activeProfileUid
+                prefs.saveProfileForAccount(scopeUid, prof)
                 val user = _currentUser.value ?: return@collectLatest
+                if (user.uid != scopeUid) return@collectLatest
                 if (!hasCompletedInitialSync) return@collectLatest
                 if (_accountStatus.value == AccountStatus.SUSPENDED) return@collectLatest
                 val sig = profileSyncSignature(prof)
@@ -588,16 +608,42 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _showDevConsoleDialog.value = false
     }
 
+    private fun normalizeLoadedProfile(prof: PlayerProfile): PlayerProfile {
+        val normalizedAvatar = AvatarCatalog.normalizeAvatarId(prof.equippedAvatarId)
+        val unlockedAv = AvatarCatalog.computeUnlockedAvatars(prof)
+        return prof.copy(
+            equippedAvatarId = if (normalizedAvatar in unlockedAv) normalizedAvatar else "avatar_prince",
+            unlockedAvatars = unlockedAv
+        )
+    }
+
+    private fun switchActiveProfileScope(newUid: String?) {
+        if (activeProfileUid == newUid) {
+            if (newUid == null) {
+                resetCloudSyncState()
+            }
+            return
+        }
+        pushDebounceJob?.cancel()
+        prefs.saveProfileForAccount(activeProfileUid, _profile.value)
+        resetCloudSyncState()
+        activeProfileUid = newUid
+        activeScopeHadLocalSave = prefs.hasSavedProfileForAccount(newUid)
+        _profile.value = normalizeLoadedProfile(prefs.loadProfileForAccount(newUid))
+    }
+
     private fun handleCloudProfileSnapshot(user: FirebaseUser, cloud: CloudUserProfile?) {
+        if (user.uid != activeProfileUid) return
         if (cloud == null) {
             if (!hasCompletedInitialSync) {
                 hasCompletedInitialSync = true
-                val localSig = profileSyncSignature(_profile.value)
+                val cleanAccountProfile = _profile.value
+                val localSig = profileSyncSignature(cleanAccountProfile)
                 lastPushedSignature = localSig
                 viewModelScope.launch {
                     runCatching {
                         repository.syncProfileToCloud(
-                            profile = _profile.value,
+                            profile = cleanAccountProfile,
                             fallbackDisplayName = user.displayName ?: "Royal Hero"
                         )
                     }
@@ -618,8 +664,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         if (!hasCompletedInitialSync) {
             hasCompletedInitialSync = true
-            val merged = mergeLocalAndCloudProfiles(_profile.value, cloud, forceRemoteEconomy = false)
+            val baseLocal = if (activeScopeHadLocalSave) _profile.value else PlayerProfile(coins = 0, powerUps = emptyMap())
+            val merged = mergeLocalAndCloudProfiles(
+                local = baseLocal,
+                cloud = cloud,
+                forceRemoteEconomy = !activeScopeHadLocalSave
+            )
             _profile.value = merged
+            activeScopeHadLocalSave = true
             val mergedSig = profileSyncSignature(merged)
             lastPushedSignature = mergedSig
             if (mergedSig != cloudSig && _accountStatus.value != AccountStatus.SUSPENDED) {
@@ -1072,6 +1124,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun navigateToDevConsole() {
+        if (!isDeveloper.value) return
         soundEngine.playSfx(SoundEffect.PANEL_OPEN)
         haptics.trigger(HapticKind.TAP)
         _showSettingsDialog.value = false
@@ -1323,6 +1376,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _authInfoMessage.value = null
             when (val res = AuthHelper.signInWithEmail(email, password, createAccount, getApplication())) {
                 is AuthHelper.SignInResult.Success -> {
+                    switchActiveProfileScope(res.user.uid)
                     _currentUser.value = res.user
                     _authRefreshTick.update { it + 1 }
                     _showAuthPromptDialog.value = false
@@ -1402,12 +1456,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut(context: Context) {
         viewModelScope.launch {
+            pushDebounceJob?.cancel()
+            prefs.saveProfileForAccount(activeProfileUid, _profile.value)
             AuthHelper.signOut(context)
+            switchActiveProfileScope(null)
             _currentUser.value = null
             _authRefreshTick.update { it + 1 }
             _authErrorMessage.value = null
             _authInfoMessage.value = null
-            if (_route.value == ScreenRoute.ONLINE_HUB) {
+            if (_route.value == ScreenRoute.ONLINE_HUB || _route.value == ScreenRoute.DEV_CONSOLE) {
                 _route.value = ScreenRoute.MAIN_MENU
             }
             _showDevConsoleDialog.value = false
@@ -1547,7 +1604,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importProfileBackupJson(rawJson: String): Result<Unit> {
-        val res = prefs.restoreBackupJson(rawJson)
+        val res = prefs.restoreBackupJson(rawJson, activeProfileUid)
         res.onSuccess { (restoredProf, restoredSet) ->
             _profile.value = restoredProf.copy(
                 equippedAvatarId = AvatarCatalog.normalizeAvatarId(restoredProf.equippedAvatarId),
@@ -2126,7 +2183,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _showPauseDialog.value = false
         _showExitConfirmDialog.value = false
         _showRestartConfirmDialog.value = false
-        _route.value = ScreenRoute.DEV_CONSOLE
+        _route.value = if (isDeveloper.value) ScreenRoute.DEV_CONSOLE else ScreenRoute.MAIN_MENU
         soundEngine.playSfx(SoundEffect.PANEL_CLOSE)
     }
 

@@ -20,15 +20,46 @@ class LocalPreferencesRepository(context: Context) {
         isLenient = true
     }
 
-    fun loadProfile(): PlayerProfile {
-        val raw = prefs.getString(KEY_PROFILE, null) ?: return defaultProfile()
+    private fun profileKeyForAccount(uid: String?): String {
+        val cleanUid = uid?.trim()?.takeIf { it.isNotEmpty() }
+        return if (cleanUid == null) {
+            KEY_PROFILE_GUEST
+        } else {
+            "${KEY_PROFILE_UID_PREFIX}${cleanUid}_v1"
+        }
+    }
+
+    fun migrateLegacyProfileIfNeeded(initialUid: String?) {
+        val legacyRaw = prefs.getString(KEY_PROFILE, null) ?: return
+        val targetKey = profileKeyForAccount(initialUid)
+        prefs.edit().apply {
+            if (!prefs.contains(targetKey)) {
+                putString(targetKey, legacyRaw)
+            }
+            remove(KEY_PROFILE)
+        }.apply()
+    }
+
+    fun hasSavedProfileForAccount(uid: String?): Boolean =
+        prefs.contains(profileKeyForAccount(uid))
+
+    fun loadProfileForAccount(uid: String?): PlayerProfile {
+        val key = profileKeyForAccount(uid)
+        val raw = prefs.getString(key, null) ?: return defaultProfile()
         return runCatching { json.decodeFromString<PlayerProfile>(raw) }.getOrElse { defaultProfile() }
     }
 
-    fun saveProfile(profile: PlayerProfile) {
+    fun saveProfileForAccount(uid: String?, profile: PlayerProfile) {
+        val key = profileKeyForAccount(uid)
         runCatching {
-            prefs.edit().putString(KEY_PROFILE, json.encodeToString(profile)).apply()
+            prefs.edit().putString(key, json.encodeToString(profile)).apply()
         }
+    }
+
+    fun loadProfile(): PlayerProfile = loadProfileForAccount(null)
+
+    fun saveProfile(profile: PlayerProfile) {
+        saveProfileForAccount(null, profile)
     }
 
     fun loadSettings(): GameSettings {
@@ -105,7 +136,7 @@ class LocalPreferencesRepository(context: Context) {
         return json.encodeToString(wrapper)
     }
 
-    fun restoreBackupJson(rawJson: String): Result<Pair<PlayerProfile, GameSettings>> = runCatching {
+    fun restoreBackupJson(rawJson: String, targetUid: String? = null): Result<Pair<PlayerProfile, GameSettings>> = runCatching {
         val wrapper = json.decodeFromString<Map<String, String>>(rawJson)
         require(wrapper["schema"] == "relics_backup_v1") { "Invalid backup schema" }
         val profRaw = wrapper["profile"] ?: error("Missing profile payload")
@@ -114,7 +145,7 @@ class LocalPreferencesRepository(context: Context) {
         val restoredSettings = json.decodeFromString<GameSettings>(setRaw)
         require(restoredProfile.highestUnlockedLevel >= 1) { "Invalid profile level" }
         require(restoredProfile.coins >= 0) { "Invalid coins value" }
-        saveProfile(restoredProfile)
+        saveProfileForAccount(targetUid, restoredProfile)
         saveSettings(restoredSettings)
         restoredProfile to restoredSettings
     }
@@ -122,6 +153,8 @@ class LocalPreferencesRepository(context: Context) {
     companion object {
         private const val PREFS_NAME = "relics_kingdom_prefs_v1"
         private const val KEY_PROFILE = "relics_kingdom_profile_v1"
+        private const val KEY_PROFILE_GUEST = "relics_kingdom_profile_guest_v1"
+        private const val KEY_PROFILE_UID_PREFIX = "relics_kingdom_profile_uid_"
         private const val KEY_SETTINGS = "relics_kingdom_settings_v1"
         private const val KEY_OTA_URL = "relics_github_ota_url_v1"
         private const val KEY_OTA_CACHE = "relics_github_ota_cache_v1"

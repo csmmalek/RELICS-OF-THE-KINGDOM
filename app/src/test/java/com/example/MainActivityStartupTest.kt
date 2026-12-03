@@ -2,7 +2,9 @@ package com.example
 
 import android.content.Context
 import android.os.Looper
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -39,11 +41,30 @@ class MainActivityStartupTest {
     fun navigatingMainMenuScreensAndDialogsDoesNotCrash() {
         composeRule.waitForIdle()
 
-        // Settings dialog open & close
+        // Verify Developer Console button is completely hidden for non-developers
+        composeRule.onAllNodes(hasTestTag("menu_dev_console_button"))
+            .assertCountEquals(0)
+
+        // Settings dialog open, verify no Developer Console button for non-developers, & close
         composeRule.onNodeWithTag("menu_settings_button").performClick()
         composeRule.waitForIdle()
+        composeRule.onAllNodes(hasTestTag("settings_dev_console_button"))
+            .assertCountEquals(0)
         composeRule.onNodeWithTag("settings_close_button").performClick()
         composeRule.waitForIdle()
+
+        // Direct programmatic call to navigateToDevConsole must stay blocked for non-developers
+        val vm = androidx.lifecycle.ViewModelProvider(composeRule.activity)[com.example.relics.viewmodel.GameViewModel::class.java]
+        composeRule.runOnUiThread {
+            vm.navigateToDevConsole()
+        }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertNotEquals(
+            com.example.relics.model.ScreenRoute.DEV_CONSOLE,
+            vm.route.value
+        )
+        composeRule.onAllNodes(hasTestTag("studio_back_button"))
+            .assertCountEquals(0)
 
         // Shop, Daily, Quests, Relic Hall, Live Events
         composeRule.onNodeWithTag("menu_shop_button").performScrollTo().performClick()

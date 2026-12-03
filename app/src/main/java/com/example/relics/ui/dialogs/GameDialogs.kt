@@ -452,6 +452,7 @@ fun SettingsDialog(vm: GameViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
     val user by vm.currentUser.collectAsStateWithLifecycle()
+    val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
     val isDeveloperEmail by vm.isDeveloperEmail.collectAsStateWithLifecycle()
     val isEmailVerified by vm.isEmailVerified.collectAsStateWithLifecycle()
     val isSigningIn by vm.isSigningIn.collectAsStateWithLifecycle()
@@ -690,17 +691,19 @@ fun SettingsDialog(vm: GameViewModel) {
                     )
                 }
 
-                RoyalButton(
-                    text = strings.devConsoleOpenStudioButton,
-                    onClick = {
-                        vm.closeSettings()
-                        vm.navigateToDevConsole()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    tone = RoyalButtonTone.AMETHYST,
-                    icon = Icons.Filled.AdminPanelSettings,
-                    testTag = "settings_dev_console_button"
-                )
+                if (isDeveloper) {
+                    RoyalButton(
+                        text = strings.devConsoleOpenStudioButton,
+                        onClick = {
+                            vm.closeSettings()
+                            vm.navigateToDevConsole()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        tone = RoyalButtonTone.AMETHYST,
+                        icon = Icons.Filled.AdminPanelSettings,
+                        testTag = "settings_dev_console_button"
+                    )
+                }
 
                 RoyalButton(
                     text = strings.resetSettings,
