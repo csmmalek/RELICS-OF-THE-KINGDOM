@@ -19,7 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi")
+@Config(sdk = [29, 35], qualifiers = "w412dp-h915dp-xxhdpi")
 class MainActivityStartupTest {
 
     @get:Rule

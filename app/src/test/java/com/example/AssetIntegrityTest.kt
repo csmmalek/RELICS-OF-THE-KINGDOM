@@ -2,6 +2,14 @@ package com.example
 
 import com.example.relics.data.LevelCatalog
 import com.example.relics.firebase.AuthHelper
+import com.example.relics.i18n.GameStrings
+import com.example.relics.i18n.StringsProvider
+import com.example.relics.model.BoardShapeKind
+import com.example.relics.model.GameLanguage
+import com.example.relics.model.GravityDirection
+import com.example.relics.model.NightmareScenario
+import com.example.relics.model.ObstacleGoalKind
+import com.example.relics.model.RelicBuffType
 import com.example.relics.model.RemoteLiveContentPayload
 import com.example.relics.storage.LevelPackManager
 import org.junit.Assert.assertFalse
@@ -91,4 +99,39 @@ class AssetIntegrityTest {
         assertFalse(AuthHelper.isFirebaseConfigured())
         assertNull(AuthHelper.safeCurrentUser())
     }
+
+    @Test
+    fun stringsProviderInitializesBothLocalesWithCompleteTranslations() {
+        listOf(GameLanguage.AR, GameLanguage.EN).forEach { lang ->
+            val strings = StringsProvider.stringsFor(lang)
+            assertTrue("Expected 10 chapter names for $lang", strings.chapterNames.size == 10)
+            assertTrue(strings.relicNames.isNotEmpty() && strings.relicNames.values.all { it.isNotBlank() })
+            assertTrue(strings.questTitles.isNotEmpty() && strings.questTitles.values.all { it.isNotBlank() })
+            assertTrue(strings.achievementTitles.isNotEmpty() && strings.achievementTitles.values.all { it.isNotBlank() })
+            assertTrue(strings.avatarNames.size == 10 && strings.avatarNames.values.all { it.isNotBlank() })
+            assertTrue(strings.avatarUnlockHints.size == 10 && strings.avatarUnlockHints.values.all { it.isNotBlank() })
+
+            // Verify every String getter on GameStrings is non-blank
+            GameStrings::class.java.methods
+                .filter { it.parameterCount == 0 && it.returnType == String::class.java && it.name.startsWith("get") }
+                .forEach { method ->
+                    val value = method.invoke(strings) as? String
+                    assertTrue("Blank string property ${method.name} in $lang", !value.isNullOrBlank())
+                }
+
+            for (lv in 1..200) {
+                assertTrue("Blank levelName($lv) in $lang", strings.levelName(lv).isNotBlank())
+                assertTrue("Blank levelPrefix($lv) in $lang", strings.levelPrefix(lv).isNotBlank())
+            }
+            BoardShapeKind.entries.forEach { assertTrue(strings.shapeName(it).isNotBlank()) }
+            GravityDirection.entries.forEach { assertTrue(strings.gravityName(it).isNotBlank()) }
+            NightmareScenario.entries.forEach {
+                assertTrue(strings.nightmareTitle(it).isNotBlank())
+                assertTrue(strings.nightmareDesc(it).isNotBlank())
+            }
+            ObstacleGoalKind.entries.forEach { assertTrue(strings.obstacleGoalLabel(it).isNotBlank()) }
+            RelicBuffType.entries.forEach { assertTrue(strings.relicBuffText(it, 2).isNotBlank()) }
+        }
+    }
 }
+
