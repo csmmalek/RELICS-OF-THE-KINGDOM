@@ -516,7 +516,7 @@ fun SettingsDialog(vm: GameViewModel) {
 
                 if (user == null) {
                     RoyalButton(
-                        text = strings.signInWithGoogle,
+                        text = strings.signInButton,
                         onClick = {
                             vm.closeSettings()
                             vm.openAuthPrompt()
@@ -530,7 +530,7 @@ fun SettingsDialog(vm: GameViewModel) {
                     RoyalButton(
                         text = "${strings.signOut} (${user?.email.orEmpty()})",
                         onClick = {
-                            vm.signOutFromGoogle(context)
+                            vm.signOut(context)
                             vm.closeSettings()
                         },
                         modifier = Modifier.fillMaxWidth(),

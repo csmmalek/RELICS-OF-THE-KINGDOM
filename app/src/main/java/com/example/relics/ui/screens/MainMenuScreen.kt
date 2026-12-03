@@ -248,7 +248,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = if (user != null) {
-                                            "${strings.linkedGoogleBadge} • ${if (isAr) xpInfo.titleAr else xpInfo.titleEn}"
+                                            "${strings.signedInBadge} • ${if (isAr) xpInfo.titleAr else xpInfo.titleEn}"
                                         } else {
                                             strings.guestTrialBanner(effectiveConfig.guestMaxLevel)
                                         },
@@ -274,7 +274,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "Google",
+                                            text = strings.signInButton,
                                             style = MaterialTheme.typography.labelLarge,
                                             color = RoyalColors.NavyDeep
                                         )

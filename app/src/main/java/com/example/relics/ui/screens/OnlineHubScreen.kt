@@ -139,7 +139,7 @@ fun OnlineHubScreen(vm: GameViewModel) {
                     RoyalCircleIconButton(
                         icon = Icons.AutoMirrored.Filled.Logout,
                         contentDescription = strings.signOut,
-                        onClick = { vm.signOutFromGoogle(context) },
+                        onClick = { vm.signOut(context) },
                         iconTint = RoyalColors.Crimson,
                         borderColor = RoyalColors.Crimson.copy(alpha = 0.5f),
                         testTag = "online_signout_button"
