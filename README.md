@@ -23,13 +23,12 @@ Automated builds are configured in `.github/workflows/android-build.yml`:
 - Optional signed release APK builds automatically when repository secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD` are configured.
 
 
-## Firebase setup (Google sign-in & cloud save)
+## Firebase setup (email sign-in & cloud save)
 Without `app/google-services.json` the game runs fully offline and the online hub/sign-in is disabled.
 1. In the Firebase console, register the Android app with package `com.aistudio.relicsofthekingdom.mkrqvx`.
-2. Add the **SHA-1** of the signing key under *Project settings → Your apps*. Debug builds use the committed `debug.keystore`
-   (SHA-1 `C6:29:DE:2C:25:50:42:77:C5:25:08:FC:32:0C:BB:69:56:08:84:A9`); for release builds add the SHA-1 of your own release key.
-3. Enable **Google** under *Authentication → Sign-in method*, then download `google-services.json`.
-4. Add its contents as the GitHub secret `GOOGLE_SERVICES_JSON` (CI restores it) or place it at `app/google-services.json` locally. Never commit it.
-5. Make sure the Firestore database named in `firebase.json` exists, then deploy `firestore.rules` to it.
+2. Enable **Email/Password** under *Authentication → Sign-in method*. No SHA-1 is needed for email sign-in.
+3. Download `google-services.json` and add its contents as the GitHub secret `GOOGLE_SERVICES_JSON` (CI restores it), or place it at `app/google-services.json` locally. Never commit it.
+4. Make sure the Firestore database named in `firebase.json` exists, then deploy `firestore.rules` to it.
+5. Developer features require a verified email: after creating the account, open the verification link Firebase sends.
 
-`debug.keystore` is a public, throw-away debug key (password `android`); never use it for release builds.
+`debug.keystore` is a public, throw-away debug key (password `android`) so debug APKs can update each other; never use it for release builds.

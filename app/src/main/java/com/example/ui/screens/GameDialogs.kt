@@ -235,7 +235,7 @@ fun SettingsDialog(
     onUpdateSettings: ((GameSettings) -> GameSettings) -> Unit,
     onToggleFeedback: () -> Unit,
     onResetSettings: () -> Unit,
-    onSignInGoogle: () -> Unit,
+    onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onOpenDevConsole: () -> Unit,
     onClose: () -> Unit
@@ -268,7 +268,7 @@ fun SettingsDialog(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = if (isSignedIn) {
-                                "${strings.linkedGoogleBadge}${if (!userEmail.isNullOrBlank()) ": $userEmail" else ""}"
+                                "${strings.signedInBadge}${if (!userEmail.isNullOrBlank()) ": $userEmail" else ""}"
                             } else {
                                 strings.guestModeBadge
                             },
@@ -285,10 +285,10 @@ fun SettingsDialog(
                             )
                         } else {
                             RoyalButton(
-                                text = strings.signInWithGoogle,
-                                onClick = onSignInGoogle,
+                                text = strings.signInButton,
+                                onClick = onSignIn,
                                 style = RoyalButtonStyle.PRIMARY_EMERALD,
-                                testTag = "settings_google_signin_button"
+                                testTag = "settings_signin_button"
                             )
                         }
                         if (isDeveloper) {

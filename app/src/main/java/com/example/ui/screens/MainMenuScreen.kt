@@ -151,7 +151,7 @@ fun MainMenuScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // Player Identity Strip (Avatar + Name + Guest/Google/Dev Badge)
+            // Player Identity Strip (Avatar + Name + Guest/Signed-in/Dev Badge)
             Surface(
                 onClick = onOpenAvatarPicker,
                 shape = RoundedCornerShape(18.dp),
@@ -188,7 +188,7 @@ fun MainMenuScreen(
                         val statusBadge = when {
                             isDeveloper -> strings.devTag
                             uiState.accountStatus == AccountStatus.VIP -> strings.vipTag
-                            uiState.isSignedIn -> strings.linkedGoogleBadge
+                            uiState.isSignedIn -> strings.signedInBadge
                             else -> strings.guestModeBadge
                         }
                         Text(
@@ -208,7 +208,7 @@ fun MainMenuScreen(
                             modifier = Modifier.testTag("menu_link_google_chip")
                         ) {
                             Text(
-                                text = strings.linkGoogleTitle,
+                                text = strings.accountTitle,
                                 color = WarmIvory,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
