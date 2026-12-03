@@ -44,6 +44,28 @@ jobs:
               echo "::warning::No google-services.json: building without Firebase (online features disabled)."
             fi
           fi
+          if [ -d app/src/main/res/drawable ]; then
+            mkdir -p app/src/main/res/drawable-nodpi
+            for f in app/src/main/res/drawable/*.jpg app/src/main/res/drawable/*.jpeg app/src/main/res/drawable/*.png app/src/main/res/drawable/*.webp; do
+              [ -e "$f" ] || continue
+              base=$(basename "$f")
+              if [ -e "app/src/main/res/drawable-nodpi/$base" ]; then
+                rm -f "$f"
+                echo "Removed duplicate stale drawable/$base (already in drawable-nodpi)"
+              else
+                case "$base" in
+                  relics_dev_studio_ui_*|relics_kingdom_map_ui_*|relics_profile_frames_ui_*)
+                    rm -f "$f"
+                    echo "Removed unused mockup drawable/$base"
+                    ;;
+                  *)
+                    mv -f "$f" "app/src/main/res/drawable-nodpi/$base"
+                    echo "Moved drawable/$base to drawable-nodpi/"
+                    ;;
+                esac
+              fi
+            done
+          fi
           chmod +x ./gradlew
 
       - name: Run unit tests
