@@ -36,6 +36,7 @@ import com.example.model.ScreenRoute
 import com.example.ui.GameUiState
 import com.example.ui.GameViewModel
 import com.example.ui.screens.AuthPromptDialog
+import com.example.ui.screens.UpdatePrompt
 import com.example.ui.screens.AvatarPickerDialog
 import com.example.ui.screens.ConfirmActionDialog
 import com.example.ui.screens.DailyRewardsDialog
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val isArabic = uiState.settings.language == GameLanguage.ARABIC
             RelicsTheme(isArabic = isArabic) {
                 RelicsGameApp(uiState = uiState, viewModel = viewModel)
+                UpdatePrompt(uiState.strings)
             }
         }
     }

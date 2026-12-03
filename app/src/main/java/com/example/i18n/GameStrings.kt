@@ -211,6 +211,13 @@ data class GameStrings(
     val devGiftPlayerButton: String,
     val devUnlockMaxButton: String,
     val devSavedSuccess: String,
+    val updateTitle: String,
+    val updateBody: (String) -> String,
+    val updateNow: String,
+    val updateLater: String,
+    val updateDownloading: (Int) -> String,
+    val updateFailed: String,
+    val updateAllowInstall: String,
     val loadingLabel: String
 ) {
     fun obstacleGoalLabel(kind: ObstacleGoalKind): String = when (kind) {
@@ -523,6 +530,13 @@ private val ArabicStrings = GameStrings(
     devGiftPlayerButton = "+٥٠٠ عملة و ترقية",
     devUnlockMaxButton = "فتح ٣٠ مرحلة",
     devSavedSuccess = "تم الحفظ في السحابة بنجاح!",
+    updateTitle = "يرجى التحديث إلى آخر إصدار",
+    updateBody = { v -> "يتوفر إصدار جديد من اللعبة ($v). حدّث الآن للحصول على آخر التحسينات." },
+    updateNow = "تحديث الآن",
+    updateLater = "لاحقاً",
+    updateDownloading = { p -> "جارٍ تنزيل التحديث… $p٪" },
+    updateFailed = "تعذّر تنزيل التحديث. تحقق من الإنترنت وحاول مجدداً.",
+    updateAllowInstall = "اسمح للعبة بتثبيت التطبيقات في الصفحة التالية، ثم ارجع واضغط «تحديث الآن».",
     loadingLabel = "جاري التحميل..."
 )
 
@@ -822,6 +836,13 @@ private val EnglishStrings = GameStrings(
     devGiftPlayerButton = "+500 Coins & Boost",
     devUnlockMaxButton = "Unlock Lv 30",
     devSavedSuccess = "Saved to Cloud!",
+    updateTitle = "Please update to the latest version",
+    updateBody = { v -> "A new version of the game ($v) is available. Update now to get the latest improvements." },
+    updateNow = "Update now",
+    updateLater = "Later",
+    updateDownloading = { p -> "Downloading update… $p%" },
+    updateFailed = "Could not download the update. Check your connection and try again.",
+    updateAllowInstall = "Allow the game to install apps on the next page, then come back and tap “Update now”.",
     loadingLabel = "Loading..."
 )
 

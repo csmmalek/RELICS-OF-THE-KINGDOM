@@ -32,3 +32,7 @@ Without `app/google-services.json` the game runs fully offline and the online hu
 5. Developer features require a verified email: after creating the account, open the verification link Firebase sends.
 
 `debug.keystore` is a public, throw-away debug key (password `android`) so debug APKs can update each other; never use it for release builds.
+
+## In-game updates
+On launch the game checks the latest GitHub Release (retrying every 30 s until the network is reachable) and, if a newer version exists, shows an "update" dialog that downloads the APK and opens Android's installer.
+Every push to `main` publishes a release `v1.0.<run number>` with the debug APK (version code = run number). Updates only install over an existing install if both APKs are signed with the same key, which is why `debug.keystore` is committed. The repository must stay public (or releases must be mirrored to a public repository) for players to reach the releases API.
