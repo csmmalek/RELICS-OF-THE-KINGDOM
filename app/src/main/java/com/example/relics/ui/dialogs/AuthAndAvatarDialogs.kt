@@ -65,6 +65,7 @@ import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
 import com.example.relics.ui.components.RoyalDialogHeader
 import com.example.relics.ui.components.RoyalPanel
+import com.example.R
 import com.example.relics.ui.screens.royalTextFieldColors
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
@@ -300,7 +301,12 @@ fun AvatarPickerDialog(vm: GameViewModel) {
                             )
                             if (!owned) {
                                 Spacer(Modifier.width(4.dp))
-                                Icon(Icons.Filled.Lock, contentDescription = null, tint = RoyalColors.Slate, modifier = Modifier.size(12.dp))
+                                Image(
+                                    painter = painterResource(R.drawable.kit_ic_lock),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(14.dp)
+                                )
                             }
                         }
                     }

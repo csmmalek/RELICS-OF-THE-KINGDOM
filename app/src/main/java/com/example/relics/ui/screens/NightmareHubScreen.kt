@@ -2,6 +2,7 @@ package com.example.relics.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,10 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.relics.data.LevelCatalog
 import com.example.relics.ui.components.KingMascotBadge
 import com.example.relics.ui.components.RoyalAnimatedBackground
@@ -119,12 +123,21 @@ fun NightmareHubScreen(vm: GameViewModel) {
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = if (cleared) Icons.Filled.CheckCircle else if (isUnlocked) Icons.Filled.LocalFireDepartment else Icons.Filled.Lock,
-                                    contentDescription = null,
-                                    tint = if (cleared) RoyalColors.Emerald else if (isUnlocked) RoyalColors.Crimson else RoyalColors.Slate,
-                                    modifier = Modifier.size(28.dp)
-                                )
+                                if (!isUnlocked) {
+                                    Image(
+                                        painter = painterResource(R.drawable.kit_ic_lock),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (cleared) Icons.Filled.CheckCircle else Icons.Filled.LocalFireDepartment,
+                                        contentDescription = null,
+                                        tint = if (cleared) RoyalColors.Emerald else RoyalColors.Crimson,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(

@@ -146,6 +146,7 @@ interface GameStrings {
     val authErrWrongCredentials: String
     val authErrEmailInUse: String
     val authErrNetwork: String
+    val authErrNotConfigured: String
     val authErrGeneric: String
     val continueAsGuest: String
     val signOut: String
@@ -609,6 +610,7 @@ object StringsProvider {
         override val authErrWrongCredentials = "البريد أو كلمة المرور غير صحيحة."
         override val authErrEmailInUse = "هذا البريد مسجّل مسبقاً؛ سجّل الدخول بدلاً من إنشاء حساب."
         override val authErrNetwork = "لا يوجد اتصال بالإنترنت."
+        override val authErrNotConfigured = "التسجيل السحابي غير مفعّل في هذا البناء (ينقصه ملف google-services.json)."
         override val authErrGeneric = "تعذّر تسجيل الدخول. حاول مرة أخرى."
         override val continueAsGuest = "متابعة كضيف"
         override val signOut = "تسجيل الخروج"
@@ -1005,6 +1007,7 @@ object StringsProvider {
         override val authErrWrongCredentials = "Wrong email or password."
         override val authErrEmailInUse = "This email is already registered; sign in instead."
         override val authErrNetwork = "No internet connection."
+        override val authErrNotConfigured = "Cloud sign-in is disabled in this build (missing google-services.json)."
         override val authErrGeneric = "Sign-in failed. Please try again."
         override val continueAsGuest = "Continue as Guest"
         override val signOut = "Sign Out"

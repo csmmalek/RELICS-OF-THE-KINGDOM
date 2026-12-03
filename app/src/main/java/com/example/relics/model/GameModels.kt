@@ -277,6 +277,7 @@ enum class VfxKind {
     BOMB_BLAST,
     LIGHTNING_ROW,
     LIGHTNING_COL,
+    ARCANE_CROSS,
     SEAL_SURGE,
     COMBO_STARS,
     ICE_SHATTER,

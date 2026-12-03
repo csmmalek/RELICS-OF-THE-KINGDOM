@@ -22,9 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -32,11 +30,21 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.relics.model.AvatarFrameId
 import com.example.relics.ui.theme.RoyalColors
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+@DrawableRes
+fun avatarFrameDrawableRes(frameId: AvatarFrameId): Int = when (frameId) {
+    AvatarFrameId.GOLD_CROWN -> R.drawable.kit_frame_royal_gold
+    AvatarFrameId.ARCANE_VIOLET -> R.drawable.kit_frame_arcane_purple
+    AvatarFrameId.ICE_CRYSTAL -> R.drawable.kit_frame_frozen_crystal
+    AvatarFrameId.NATURE_BLOSSOM -> R.drawable.kit_frame_nature_blossom
+    AvatarFrameId.FLAME_DRAGON -> R.drawable.kit_frame_inferno_dragon
+}
 
 @Composable
 fun AnimatedAvatarWithFrame(
@@ -48,7 +56,7 @@ fun AnimatedAvatarWithFrame(
     modifier: Modifier = Modifier
 ) {
     val parsedFrame = AvatarFrameId.safeParse(frameId)
-    val innerPadding = if (parsedFrame != null) (size * 0.13f).coerceAtLeast(4.dp) else 2.dp
+    val innerPadding = if (parsedFrame != null) (size * 0.145f).coerceAtLeast(4.dp) else 2.dp
 
     Box(
         modifier = modifier.size(size),
@@ -89,7 +97,7 @@ fun AnimatedFramePreviewRing(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
-        // Transparent cutout center so player clearly sees cutout transparency
+        // Transparent cutout center from evenOdd path + VectorDrawable frame
         AnimatedFrameOverlay(
             frameId = frameId,
             reduceMotion = reduceMotion,
@@ -127,290 +135,91 @@ fun AnimatedFrameOverlay(
         pulse = animPulse
     }
 
-    Canvas(modifier = modifier) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val minDim = minOf(size.width, size.height)
-        val ringRadius = minDim * 0.415f
-        val strokeW = (minDim * 0.095f).coerceAtLeast(3f)
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        // Ambient aura glow behind the sculpted vector frame
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val minDim = minOf(size.width, size.height)
+            val ringRadius = minDim * 0.43f
+            val strokeW = (minDim * 0.08f).coerceAtLeast(2.5f)
+            val auraColor = when (frameId) {
+                AvatarFrameId.GOLD_CROWN -> RoyalColors.GoldBright
+                AvatarFrameId.ARCANE_VIOLET -> RoyalColors.Amethyst
+                AvatarFrameId.ICE_CRYSTAL -> RoyalColors.Cyan
+                AvatarFrameId.NATURE_BLOSSOM -> RoyalColors.Emerald
+                AvatarFrameId.FLAME_DRAGON -> RoyalColors.Crimson
+            }
+            drawCircle(
+                color = auraColor.copy(alpha = 0.22f * pulse),
+                radius = ringRadius + strokeW * 0.55f,
+                center = Offset(cx, cy),
+                style = Stroke(width = strokeW * 1.35f)
+            )
+        }
 
-        when (frameId) {
-            AvatarFrameId.GOLD_CROWN -> {
-                // Soft outer royal aura
-                drawCircle(
-                    color = RoyalColors.GoldBright.copy(alpha = 0.16f * pulse),
-                    radius = ringRadius + strokeW * 0.85f,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW * 1.4f)
-                )
-                // Main sculpted gold ring
-                drawCircle(
-                    brush = Brush.sweepGradient(
-                        listOf(
-                            RoyalColors.GoldDeep,
-                            RoyalColors.GoldBright,
-                            RoyalColors.Gold,
-                            RoyalColors.Cream,
-                            RoyalColors.GoldDark,
-                            RoyalColors.GoldBright,
-                            RoyalColors.GoldDeep
-                        ),
-                        center = Offset(cx, cy)
-                    ),
-                    radius = ringRadius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW)
-                )
-                // Rotating specular arc glint
-                rotate(degrees = phase * 360f, pivot = Offset(cx, cy)) {
-                    drawArc(
-                        color = Color.White.copy(alpha = 0.85f),
-                        startAngle = -18f,
-                        sweepAngle = 42f,
-                        useCenter = false,
-                        topLeft = Offset(cx - ringRadius, cy - ringRadius),
-                        size = Size(ringRadius * 2f, ringRadius * 2f),
-                        style = Stroke(width = strokeW * 0.42f, cap = StrokeCap.Round)
-                    )
-                }
-                // Top crown emblem (stays outside face cutout)
-                val crownY = cy - ringRadius - strokeW * 0.25f
-                val crownW = minDim * 0.26f
-                val crownH = minDim * 0.14f
-                val crownPath = Path().apply {
-                    moveTo(cx - crownW * 0.5f, crownY + crownH * 0.5f)
-                    lineTo(cx - crownW * 0.56f, crownY - crownH * 0.35f)
-                    lineTo(cx - crownW * 0.2f, crownY + crownH * 0.05f)
-                    lineTo(cx, crownY - crownH * 0.65f)
-                    lineTo(cx + crownW * 0.2f, crownY + crownH * 0.05f)
-                    lineTo(cx + crownW * 0.56f, crownY - crownH * 0.35f)
-                    lineTo(cx + crownW * 0.5f, crownY + crownH * 0.5f)
-                    close()
-                }
-                drawPath(crownPath, color = RoyalColors.GoldBright)
-                drawPath(crownPath, color = RoyalColors.GoldDeep, style = Stroke(width = (minDim * 0.015f).coerceAtLeast(1f)))
+        // Crisp transparent-center kit VectorDrawable frame
+        Image(
+            painter = painterResource(avatarFrameDrawableRes(frameId)),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize()
+        )
 
-                // Sparkle points around ring
-                for (i in 0 until 6) {
-                    val ang = (phase * 360f + i * 60f) * PI / 180.0
-                    val sx = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.3f)
-                    val sy = cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.3f)
-                    drawCircle(
-                        color = RoyalColors.Cream.copy(alpha = 0.65f * pulse),
-                        radius = (minDim * 0.024f).coerceAtLeast(1.5f),
-                        center = Offset(sx, sy)
-                    )
-                }
+        // Dynamic rotating specular glint & orbiting particles on top of the frame
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val minDim = minOf(size.width, size.height)
+            val ringRadius = minDim * 0.425f
+            val strokeW = (minDim * 0.065f).coerceAtLeast(2f)
+
+            val glintColor = when (frameId) {
+                AvatarFrameId.GOLD_CROWN -> Color(0xFFFFF8CC)
+                AvatarFrameId.ARCANE_VIOLET -> Color(0xFFEBD0FF)
+                AvatarFrameId.ICE_CRYSTAL -> Color(0xFFE6FAFF)
+                AvatarFrameId.NATURE_BLOSSOM -> Color(0xFFCEFFD9)
+                AvatarFrameId.FLAME_DRAGON -> RoyalColors.GoldBright
             }
 
-            AvatarFrameId.ARCANE_VIOLET -> {
-                drawCircle(
-                    color = RoyalColors.Amethyst.copy(alpha = 0.22f * pulse),
-                    radius = ringRadius + strokeW * 0.9f,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW * 1.45f)
+            // Orbiting specular arc sweep along frame ring
+            rotate(degrees = phase * 360f, pivot = Offset(cx, cy)) {
+                drawArc(
+                    color = glintColor.copy(alpha = 0.78f * pulse),
+                    startAngle = -20f,
+                    sweepAngle = 44f,
+                    useCenter = false,
+                    topLeft = Offset(cx - ringRadius, cy - ringRadius),
+                    size = Size(ringRadius * 2f, ringRadius * 2f),
+                    style = Stroke(width = strokeW * 0.55f, cap = StrokeCap.Round)
                 )
-                rotate(degrees = -phase * 360f, pivot = Offset(cx, cy)) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            listOf(
-                                Color(0xFF4A1D78),
-                                RoyalColors.Amethyst,
-                                RoyalColors.Cyan,
-                                Color(0xFFE0B0FF),
-                                Color(0xFF4A1D78)
-                            ),
-                            center = Offset(cx, cy)
-                        ),
-                        radius = ringRadius,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = strokeW)
-                    )
-                    // 4 orbiting arcane rune diamonds
-                    for (i in 0 until 4) {
-                        val ang = (i * 90.0) * PI / 180.0
-                        val rx = cx + cos(ang).toFloat() * ringRadius
-                        val ry = cy + sin(ang).toFloat() * ringRadius
-                        val rSize = strokeW * 0.72f
-                        val rune = Path().apply {
-                            moveTo(rx, ry - rSize)
-                            lineTo(rx + rSize * 0.7f, ry)
-                            lineTo(rx, ry + rSize)
-                            lineTo(rx - rSize * 0.7f, ry)
-                            close()
-                        }
-                        drawPath(rune, color = Color(0xFFF0D4FF))
-                    }
-                }
-                // Counter-rotating energy wisps
-                for (i in 0 until 5) {
-                    val ang = (phase * 720f + i * 72f) * PI / 180.0
-                    val wx = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.62f)
-                    val wy = cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.62f)
-                    drawCircle(
-                        color = Color(0xFFD8A6FF).copy(alpha = 0.72f * pulse),
-                        radius = (minDim * 0.025f).coerceAtLeast(1.8f),
-                        center = Offset(wx, wy)
-                    )
-                }
             }
 
-            AvatarFrameId.ICE_CRYSTAL -> {
-                drawCircle(
-                    color = RoyalColors.Cyan.copy(alpha = 0.2f * pulse),
-                    radius = ringRadius + strokeW * 0.85f,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW * 1.4f)
-                )
-                drawCircle(
-                    brush = Brush.sweepGradient(
-                        listOf(
-                            Color(0xFF154E7A),
-                            RoyalColors.Cyan,
-                            Color(0xFFE6FAFF),
-                            Color(0xFF42C2FF),
-                            Color(0xFF154E7A)
-                        ),
-                        center = Offset(cx, cy)
-                    ),
-                    radius = ringRadius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW)
-                )
-                // Crystal facets sticking slightly outward
-                for (i in 0 until 8) {
-                    val ang = (i * 45.0) * PI / 180.0
-                    val baseR = ringRadius + strokeW * 0.15f
-                    val tipR = ringRadius + strokeW * (0.85f + 0.2f * pulse)
-                    val sx = cx + cos(ang).toFloat() * baseR
-                    val sy = cy + sin(ang).toFloat() * baseR
-                    val tx = cx + cos(ang).toFloat() * tipR
-                    val ty = cy + sin(ang).toFloat() * tipR
-                    drawLine(
-                        color = Color(0xFFD6F7FF).copy(alpha = 0.9f),
-                        start = Offset(sx, sy),
-                        end = Offset(tx, ty),
-                        strokeWidth = strokeW * 0.4f,
-                        cap = StrokeCap.Round
-                    )
-                }
-                // Drifting snowflakes
-                for (i in 0 until 6) {
-                    val driftT = (phase + i * 0.17f) % 1f
-                    val angle = (i * 60.0 + driftT * 40.0) * PI / 180.0
-                    val fx = cx + cos(angle).toFloat() * (ringRadius + strokeW * 0.5f)
-                    val fy = cy + sin(angle).toFloat() * (ringRadius + strokeW * 0.5f) + (driftT - 0.5f) * strokeW
-                    drawCircle(
-                        color = Color.White.copy(alpha = (1f - driftT) * 0.85f),
-                        radius = (minDim * 0.022f).coerceAtLeast(1.4f),
-                        center = Offset(fx, fy)
-                    )
-                }
+            // Orbiting energy sparkles / motes
+            val particleCount = when (frameId) {
+                AvatarFrameId.FLAME_DRAGON -> 7
+                AvatarFrameId.GOLD_CROWN, AvatarFrameId.ICE_CRYSTAL -> 6
+                else -> 5
             }
-
-            AvatarFrameId.NATURE_BLOSSOM -> {
-                // Emerald vine base ring
+            for (i in 0 until particleCount) {
+                val drift = (phase + i / particleCount.toFloat()) % 1f
+                val ang = (phase * 360f + i * (360f / particleCount)) * PI / 180.0
+                val px = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.55f)
+                val py = if (frameId == AvatarFrameId.FLAME_DRAGON) {
+                    cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.45f) - drift * strokeW * 1.4f
+                } else {
+                    cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.55f)
+                }
+                val moteAlpha = if (frameId == AvatarFrameId.FLAME_DRAGON || frameId == AvatarFrameId.ICE_CRYSTAL) {
+                    (1f - drift).coerceIn(0f, 1f) * 0.9f
+                } else {
+                    0.72f * pulse
+                }
                 drawCircle(
-                    brush = Brush.sweepGradient(
-                        listOf(
-                            RoyalColors.EmeraldDeep,
-                            RoyalColors.Emerald,
-                            Color(0xFF8CFF9B),
-                            Color(0xFF1E7E5A),
-                            RoyalColors.EmeraldDeep
-                        ),
-                        center = Offset(cx, cy)
-                    ),
-                    radius = ringRadius,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW)
+                    color = glintColor.copy(alpha = moteAlpha),
+                    radius = (minDim * 0.024f).coerceAtLeast(1.4f),
+                    center = Offset(px, py)
                 )
-                // Swaying leaves & blossom petals on perimeter
-                val sway = sin(phase * 2.0 * PI).toFloat() * 6f
-                val petalAngles = listOf(-135f, -45f, 35f, 145f, 90f)
-                petalAngles.forEachIndexed { idx, baseDeg ->
-                    val ang = (baseDeg + sway * if (idx % 2 == 0) 1f else -1f) * PI / 180.0
-                    val bx = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.15f)
-                    val by = cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.15f)
-                    val petalColor = if (idx % 2 == 0) Color(0xFFFF88B7) else Color(0xFFFFD166)
-                    drawCircle(
-                        color = petalColor,
-                        radius = strokeW * 0.58f,
-                        center = Offset(bx, by)
-                    )
-                    drawCircle(
-                        color = RoyalColors.Cream,
-                        radius = strokeW * 0.22f,
-                        center = Offset(bx, by)
-                    )
-                }
-                // Floating golden pollen motes
-                for (i in 0 until 5) {
-                    val ang = (phase * 360f + i * 72f) * PI / 180.0
-                    val px = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.55f)
-                    val py = cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.55f)
-                    drawCircle(
-                        color = Color(0xFFAEFF82).copy(alpha = 0.72f * pulse),
-                        radius = (minDim * 0.02f).coerceAtLeast(1.4f),
-                        center = Offset(px, py)
-                    )
-                }
-            }
-
-            AvatarFrameId.FLAME_DRAGON -> {
-                drawCircle(
-                    color = RoyalColors.Crimson.copy(alpha = 0.24f * pulse),
-                    radius = ringRadius + strokeW * 0.95f,
-                    center = Offset(cx, cy),
-                    style = Stroke(width = strokeW * 1.55f)
-                )
-                rotate(degrees = phase * 360f, pivot = Offset(cx, cy)) {
-                    drawCircle(
-                        brush = Brush.sweepGradient(
-                            listOf(
-                                RoyalColors.CrimsonDeep,
-                                RoyalColors.Crimson,
-                                RoyalColors.Amber,
-                                RoyalColors.GoldBright,
-                                RoyalColors.Crimson,
-                                RoyalColors.CrimsonDeep
-                            ),
-                            center = Offset(cx, cy)
-                        ),
-                        radius = ringRadius,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = strokeW)
-                    )
-                }
-                // Twin dragon wing/horn crests at upper left and upper right
-                val hornOffsets = listOf(-130.0, -50.0)
-                hornOffsets.forEach { deg ->
-                    val ang = deg * PI / 180.0
-                    val baseX = cx + cos(ang).toFloat() * ringRadius
-                    val baseY = cy + sin(ang).toFloat() * ringRadius
-                    val tipX = cx + cos(ang).toFloat() * (ringRadius + strokeW * 1.25f)
-                    val tipY = cy + sin(ang).toFloat() * (ringRadius + strokeW * 1.25f) - strokeW * 0.2f
-                    drawLine(
-                        color = RoyalColors.Amber,
-                        start = Offset(baseX, baseY),
-                        end = Offset(tipX, tipY),
-                        strokeWidth = strokeW * 0.55f,
-                        cap = StrokeCap.Round
-                    )
-                }
-                // Rising glowing embers
-                for (i in 0 until 7) {
-                    val riseT = (phase * 1.3f + i * 0.14f) % 1f
-                    val ang = (-160.0 + i * 50.0) * PI / 180.0
-                    val ex = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.45f)
-                    val ey = cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.45f) - riseT * strokeW * 1.6f
-                    drawCircle(
-                        color = if (i % 2 == 0) RoyalColors.GoldBright else RoyalColors.Amber,
-                        radius = (minDim * 0.024f * (1f - riseT * 0.5f)).coerceAtLeast(1.4f),
-                        center = Offset(ex, ey),
-                        alpha = (1f - riseT).coerceIn(0f, 1f)
-                    )
-                }
             }
         }
     }

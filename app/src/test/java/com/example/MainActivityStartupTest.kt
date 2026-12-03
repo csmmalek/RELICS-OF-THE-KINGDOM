@@ -62,10 +62,14 @@ class MainActivityStartupTest {
         composeRule.onNodeWithTag("map_back_button").performClick()
         composeRule.waitForIdle()
 
-        // Start Level 1 gameplay
+        // Start Level 1 gameplay and verify interactive board renders cleanly
         composeRule.onNodeWithTag("menu_play_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
+        composeRule.onNodeWithTag("gameplay_pause_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("board_cell_0_0").assertIsDisplayed()
+        composeRule.onNodeWithTag("board_cell_0_0").performClick()
+        composeRule.waitForIdle()
     }
 
     @Test
@@ -74,6 +78,47 @@ class MainActivityStartupTest {
         assertNotNull(ResourcesCompat.getFont(context, R.font.cairo))
         assertNotNull(ResourcesCompat.getFont(context, R.font.cinzel))
         assertNotNull(ResourcesCompat.getFont(context, R.font.plus_jakarta_sans))
+    }
+
+    @Test
+    fun assetKitVectorDrawablesInflateCleanly() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val kitIds = listOf(
+            R.drawable.kit_piece_emerald_relic,
+            R.drawable.kit_piece_ruby_relic,
+            R.drawable.kit_piece_sapphire_relic,
+            R.drawable.kit_piece_amethyst_relic,
+            R.drawable.kit_piece_sun_medallion,
+            R.drawable.kit_piece_frost_crystal,
+            R.drawable.kit_piece_arcane_orb,
+            R.drawable.kit_special_royal_bomb,
+            R.drawable.kit_special_lightning_relic,
+            R.drawable.kit_special_rainbow_orb,
+            R.drawable.kit_special_frost_blast,
+            R.drawable.kit_special_arcane_cross,
+            R.drawable.kit_special_fire_storm,
+            R.drawable.kit_btn_gold,
+            R.drawable.kit_btn_green,
+            R.drawable.kit_btn_blue,
+            R.drawable.kit_btn_purple,
+            R.drawable.kit_btn_red,
+            R.drawable.kit_ic_crown,
+            R.drawable.kit_ic_chest,
+            R.drawable.kit_ic_gift,
+            R.drawable.kit_ic_lock,
+            R.drawable.kit_ic_settings,
+            R.drawable.kit_ic_sound,
+            R.drawable.kit_ic_star,
+            R.drawable.kit_ic_trophy,
+            R.drawable.kit_frame_royal_gold,
+            R.drawable.kit_frame_arcane_purple,
+            R.drawable.kit_frame_frozen_crystal,
+            R.drawable.kit_frame_nature_blossom,
+            R.drawable.kit_frame_inferno_dragon
+        )
+        kitIds.forEach { resId ->
+            assertNotNull("Failed to inflate drawable $resId", ResourcesCompat.getDrawable(context.resources, resId, context.theme))
+        }
     }
 
     @Test

@@ -59,6 +59,10 @@ import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
 import com.example.relics.ui.components.RoyalDialogHeader
 import com.example.relics.ui.components.RoyalPanel
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
 
@@ -144,6 +148,7 @@ fun DailyRewardsDialog(vm: GameViewModel) {
                 onClose = { vm.closeDaily() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.CardGiftcard,
+                kitIconRes = R.drawable.kit_ic_gift,
                 accentColor = RoyalColors.Emerald,
                 closeTestTag = "daily_close_button"
             )
@@ -208,6 +213,7 @@ fun QuestsAndAchievementsDialog(vm: GameViewModel) {
                 onClose = { vm.closeQuests() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.EmojiEvents,
+                kitIconRes = R.drawable.kit_ic_trophy,
                 accentColor = RoyalColors.Cyan,
                 closeTestTag = "quests_close_button"
             )
@@ -371,7 +377,12 @@ fun RelicHallDialog(vm: GameViewModel) {
                         Spacer(Modifier.height(8.dp))
                         if (!unlocked) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Lock, contentDescription = null, tint = RoyalColors.Slate, modifier = Modifier.size(16.dp))
+                                Image(
+                                    painter = painterResource(R.drawable.kit_ic_lock),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Spacer(Modifier.width(6.dp))
                                 Text(strings.lockedLevelNote(relic.unlockAtLevel), style = MaterialTheme.typography.labelSmall, color = RoyalColors.Slate)
                             }
@@ -434,6 +445,7 @@ fun MilestoneVaultDialog(vm: GameViewModel) {
                 onClose = { vm.closeMilestoneVault() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.Inventory2,
+                kitIconRes = R.drawable.kit_ic_chest,
                 closeTestTag = "milestones_close_button"
             )
             Spacer(Modifier.height(10.dp))

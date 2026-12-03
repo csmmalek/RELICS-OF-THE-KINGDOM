@@ -95,9 +95,14 @@ class AssetIntegrityTest {
     }
 
     @Test
-    fun authHelperSafelyHandlesUninitializedFirebase() {
-        assertFalse(AuthHelper.isFirebaseConfigured())
-        assertNull(AuthHelper.safeCurrentUser())
+    fun authHelperSafelyHandlesUninitializedFirebase() = kotlinx.coroutines.runBlocking {
+        org.junit.Assert.assertFalse(AuthHelper.isFirebaseConfigured())
+        org.junit.Assert.assertNull(AuthHelper.safeCurrentUser())
+        val res = AuthHelper.signInWithEmail("test@example.com", "123456", false)
+        org.junit.Assert.assertEquals(
+            com.example.relics.firebase.AuthFailure.NOT_CONFIGURED,
+            (res as? AuthHelper.SignInResult.Failure)?.reason
+        )
     }
 
     @Test
@@ -132,6 +137,69 @@ class AssetIntegrityTest {
             ObstacleGoalKind.entries.forEach { assertTrue(strings.obstacleGoalLabel(it).isNotBlank()) }
             RelicBuffType.entries.forEach { assertTrue(strings.relicBuffText(it, 2).isNotBlank()) }
         }
+    }
+
+    @Test
+    fun assetKitVectorDrawablesExistAndMapAllEnums() {
+        val resDir = listOf(
+            File("src/main/res"),
+            File("app/src/main/res")
+        ).firstOrNull { it.exists() } ?: error("Could not locate res directory")
+
+        val expectedKitXmls = listOf(
+            "kit_piece_emerald_relic.xml",
+            "kit_piece_ruby_relic.xml",
+            "kit_piece_sapphire_relic.xml",
+            "kit_piece_amethyst_relic.xml",
+            "kit_piece_sun_medallion.xml",
+            "kit_piece_frost_crystal.xml",
+            "kit_piece_arcane_orb.xml",
+            "kit_special_royal_bomb.xml",
+            "kit_special_lightning_relic.xml",
+            "kit_special_rainbow_orb.xml",
+            "kit_special_frost_blast.xml",
+            "kit_special_arcane_cross.xml",
+            "kit_special_fire_storm.xml",
+            "kit_btn_gold.xml",
+            "kit_btn_green.xml",
+            "kit_btn_blue.xml",
+            "kit_btn_purple.xml",
+            "kit_btn_red.xml",
+            "kit_ic_crown.xml",
+            "kit_ic_chest.xml",
+            "kit_ic_gift.xml",
+            "kit_ic_lock.xml",
+            "kit_ic_settings.xml",
+            "kit_ic_sound.xml",
+            "kit_ic_star.xml",
+            "kit_ic_trophy.xml",
+            "kit_frame_royal_gold.xml",
+            "kit_frame_arcane_purple.xml",
+            "kit_frame_frozen_crystal.xml",
+            "kit_frame_nature_blossom.xml",
+            "kit_frame_inferno_dragon.xml"
+        )
+        val drawableDir = File(resDir, "drawable")
+        expectedKitXmls.forEach { fileName ->
+            val file = File(drawableDir, fileName)
+            assertTrue("Missing asset kit VectorDrawable $fileName", file.exists() && file.length() > 100L)
+        }
+
+        // Verify enum mappings resolve to distinct non-zero drawable IDs
+        val pieceIds = com.example.relics.model.PieceType.ALL.map {
+            com.example.relics.ui.components.pieceDrawableRes(it)
+        }.toSet()
+        assertTrue(pieceIds.size == com.example.relics.model.PieceType.ALL.size)
+
+        val powerUpIds = com.example.relics.model.PowerUpType.ALL.map {
+            com.example.relics.ui.components.powerUpDrawableRes(it)
+        }.toSet()
+        assertTrue(powerUpIds.size == com.example.relics.model.PowerUpType.ALL.size)
+
+        val frameIds = com.example.relics.model.AvatarFrameId.entries.map {
+            com.example.relics.ui.components.avatarFrameDrawableRes(it)
+        }.toSet()
+        assertTrue(frameIds.size == com.example.relics.model.AvatarFrameId.entries.size)
     }
 }
 

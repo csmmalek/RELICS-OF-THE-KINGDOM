@@ -2,9 +2,19 @@ package com.example.relics.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,7 +49,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,36 +59,56 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.relics.engine.Match3Engine
 import com.example.relics.model.BoardPhase
+import com.example.relics.model.BoardPiece
+import com.example.relics.model.GravityDirection
 import com.example.relics.model.GridCoord
 import com.example.relics.model.ObstacleGoalKind
+import com.example.relics.model.ObstacleType
 import com.example.relics.model.PowerUpType
+import com.example.relics.model.SpecialType
 import com.example.relics.model.coordKey
 import com.example.relics.ui.components.BoardVfxOverlay
 import com.example.relics.ui.components.GoalBadgeIcon
 import com.example.relics.ui.components.NightmareDangerBanner
 import com.example.relics.ui.components.ObstacleOverlayArtwork
 import com.example.relics.ui.components.PieceArtwork
+import com.example.relics.ui.components.PortalBeaconArtwork
 import com.example.relics.ui.components.PowerUpSocketButton
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalCircleIconButton
 import com.example.relics.ui.components.StarRatingRow
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+private data class AnimatedPiecePlacement(
+    val piece: BoardPiece,
+    val row: Int,
+    val col: Int
+)
 
 @Composable
 fun GameplayScreen(vm: GameViewModel) {
@@ -107,6 +140,33 @@ fun GameplayScreen(vm: GameViewModel) {
         level.portals.values.map { coordKey(it.row, it.col) }.toSet()
     }
     val chestDropKeys = remember(level.number) { level.chestDropCoords.toSet() }
+
+    val piecePlacements = remember(state.board, level.rows, level.cols, level.cellMask) {
+        buildList {
+            for (r in 0 until level.rows) {
+                for (c in 0 until level.cols) {
+                    val piece = state.board.getOrNull(r)?.getOrNull(c)
+                    if (piece != null && Match3Engine.isInsideMask(level.cellMask, r, c)) {
+                        add(AnimatedPiecePlacement(piece, r, c))
+                    }
+                }
+            }
+        }
+    }
+
+    val feverGlowAlpha: Float
+    if (state.feverActive && !settings.reduceMotion) {
+        val feverTrans = rememberInfiniteTransition(label = "feverGlow")
+        val anim by feverTrans.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 0.95f,
+            animationSpec = infiniteRepeatable(tween(420), RepeatMode.Reverse),
+            label = "alpha"
+        )
+        feverGlowAlpha = anim
+    } else {
+        feverGlowAlpha = if (state.feverActive) 0.8f else 0.45f
+    }
 
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
@@ -179,13 +239,24 @@ fun GameplayScreen(vm: GameViewModel) {
                     )
 
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${strings.levelPrefix(level.number)} • ${strings.levelName(level.number)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = RoyalColors.Cream,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.kit_ic_crown),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "${strings.levelPrefix(level.number)} • ${strings.levelName(level.number)}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = RoyalColors.Cream,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -209,17 +280,28 @@ fun GameplayScreen(vm: GameViewModel) {
                         )
                     }
 
-                    // Moves Pill
+                    // Sculpted 3D Moves Shield Badge
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (state.movesLeft <= 5) RoyalColors.CrimsonDeep else RoyalColors.NavyCard,
                         border = BorderStroke(
-                            1.5.dp,
-                            if (state.movesLeft <= 5) RoyalColors.Crimson else RoyalColors.Gold
-                        )
+                            1.8.dp,
+                            if (state.movesLeft <= 5) RoyalColors.Crimson else RoyalColors.GoldBright
+                        ),
+                        tonalElevation = 6.dp
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (state.movesLeft <= 5) {
+                                            listOf(RoyalColors.Crimson.copy(alpha = 0.35f), RoyalColors.CrimsonDeep)
+                                        } else {
+                                            listOf(RoyalColors.NavyElevated, RoyalColors.NavyDeep)
+                                        }
+                                    )
+                                )
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -250,14 +332,14 @@ fun GameplayScreen(vm: GameViewModel) {
                     )
                     Text(
                         text = if (state.feverActive) strings.feverCallout else strings.comboMeterLabel,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = if (state.feverActive) RoyalColors.GoldBright else RoyalColors.Cyan
                     )
                     LinearProgressIndicator(
                         progress = { state.comboFever.coerceIn(0f, 1f) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(6.dp)
+                            .height(7.dp)
                             .clip(RoundedCornerShape(4.dp)),
                         color = if (state.feverActive) RoyalColors.GoldBright else RoyalColors.Amethyst,
                         trackColor = RoyalColors.NavyElevated
@@ -278,8 +360,12 @@ fun GameplayScreen(vm: GameViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(RoyalColors.NavyCard.copy(alpha = 0.85f))
-                        .border(1.dp, RoyalColors.Gold.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(RoyalColors.NavyCard.copy(alpha = 0.92f), RoyalColors.NavyDeep.copy(alpha = 0.9f))
+                            )
+                        )
+                        .border(1.2.dp, RoyalColors.Gold.copy(alpha = 0.38f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 10.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
@@ -328,8 +414,8 @@ fun GameplayScreen(vm: GameViewModel) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isTargeting) RoyalColors.Amber.copy(alpha = 0.25f) else RoyalColors.Amethyst.copy(alpha = 0.3f),
-                        border = BorderStroke(1.dp, if (isTargeting) RoyalColors.Amber else RoyalColors.Gold)
+                        color = if (isTargeting) RoyalColors.Amber.copy(alpha = 0.25f) else RoyalColors.Amethyst.copy(alpha = 0.34f),
+                        border = BorderStroke(1.2.dp, if (isTargeting) RoyalColors.Amber else RoyalColors.GoldBright)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -379,6 +465,12 @@ fun GameplayScreen(vm: GameViewModel) {
                     val totalH = cellSize * level.rows
                     val cellPx = with(LocalDensity.current) { cellSize.toPx() }
 
+                    val boardBorderColor = if (state.feverActive) {
+                        RoyalColors.GoldBright.copy(alpha = feverGlowAlpha)
+                    } else {
+                        RoyalColors.Gold.copy(alpha = 0.55f)
+                    }
+
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Box(
                             modifier = Modifier
@@ -386,27 +478,24 @@ fun GameplayScreen(vm: GameViewModel) {
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(RoyalColors.NavyOverlay.copy(alpha = 0.72f), RoyalColors.NavySurface.copy(alpha = 0.8f))
+                                        listOf(RoyalColors.NavyOverlay.copy(alpha = 0.78f), RoyalColors.NavySurface.copy(alpha = 0.88f))
                                     )
                                 )
-                                .border(1.5.dp, RoyalColors.Gold.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                                .border(if (state.feverActive) 2.2.dp else 1.6.dp, boardBorderColor, RoundedCornerShape(18.dp))
                         ) {
+                            // LAYER 1: Interactive Grid Cells, Bevels, Selection/Hint Highlights & Portals
                             Column(modifier = Modifier.fillMaxSize()) {
                                 for (r in 0 until level.rows) {
                                     Row(modifier = Modifier.fillMaxWidth()) {
                                         for (c in 0 until level.cols) {
                                             val inside = Match3Engine.isInsideMask(level.cellMask, r, c)
                                             val coord = GridCoord(r, c)
-                                            val key = coordKey(r, c)
-                                            val piece = state.board.getOrNull(r)?.getOrNull(c)
-                                            val obstacle = state.obstacles.getOrNull(r)?.getOrNull(c)
-                                                ?: com.example.relics.model.ObstacleType.NONE
+                                            val keyStr = coordKey(r, c)
                                             val isSelected = state.selectedCell == coord
                                             val isHinted = state.hintPair?.let { it.a == coord || it.b == coord } == true
-                                            val isExploding = key in state.explodingCells
-                                            val isPortalIn = level.portals.containsKey(key)
-                                            val isPortalOut = key in portalOutKeys
-                                            val isChestDrop = key in chestDropKeys
+                                            val isPortalIn = level.portals.containsKey(keyStr)
+                                            val isPortalOut = keyStr in portalOutKeys
+                                            val isChestDrop = keyStr in chestDropKeys
 
                                             if (!inside) {
                                                 Spacer(modifier = Modifier.size(cellSize))
@@ -421,7 +510,7 @@ fun GameplayScreen(vm: GameViewModel) {
                                                     isHinted -> RoyalColors.Emerald
                                                     isPortalIn || isPortalOut -> RoyalColors.Cyan
                                                     isChestDrop -> RoyalColors.Gold
-                                                    else -> RoyalColors.NavyDeep.copy(alpha = 0.7f)
+                                                    else -> RoyalColors.NavyDeep.copy(alpha = 0.75f)
                                                 }
 
                                                 var swipeHandled by remember(r, c) { mutableStateOf(false) }
@@ -431,7 +520,14 @@ fun GameplayScreen(vm: GameViewModel) {
                                                         .size(cellSize)
                                                         .padding(1.5.dp)
                                                         .clip(RoundedCornerShape(8.dp))
-                                                        .background(tileBg)
+                                                        .background(
+                                                            Brush.verticalGradient(
+                                                                listOf(
+                                                                    tileBg,
+                                                                    RoyalColors.NavyDeep.copy(alpha = 0.88f)
+                                                                )
+                                                            )
+                                                        )
                                                         .border(
                                                             width = if (isSelected || isHinted) 2.dp else 1.dp,
                                                             color = tileBorder,
@@ -473,27 +569,28 @@ fun GameplayScreen(vm: GameViewModel) {
                                                         .testTag("board_cell_${r}_${c}"),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    if (piece != null) {
-                                                        PieceArtwork(
-                                                            piece = piece,
-                                                            isSelected = isSelected,
-                                                            isHinted = isHinted,
-                                                            isExploding = isExploding,
-                                                            modifier = Modifier.fillMaxSize(0.9f)
-                                                        )
-                                                    }
-                                                    ObstacleOverlayArtwork(
-                                                        obstacle = obstacle,
-                                                        modifier = Modifier.fillMaxSize()
-                                                    )
                                                     if (isPortalIn || isPortalOut) {
+                                                        PortalBeaconArtwork(
+                                                            isEntry = isPortalIn,
+                                                            reduceMotion = settings.reduceMotion,
+                                                            modifier = Modifier.fillMaxSize(0.75f)
+                                                        )
                                                         Icon(
                                                             imageVector = if (isPortalIn) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
                                                             contentDescription = null,
-                                                            tint = RoyalColors.Cyan.copy(alpha = 0.85f),
+                                                            tint = RoyalColors.Cyan.copy(alpha = 0.9f),
                                                             modifier = Modifier
                                                                 .align(Alignment.BottomEnd)
                                                                 .size(11.dp)
+                                                        )
+                                                    } else if (isChestDrop) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.ArrowDownward,
+                                                            contentDescription = null,
+                                                            tint = RoyalColors.GoldBright.copy(alpha = 0.72f),
+                                                            modifier = Modifier
+                                                                .align(Alignment.BottomCenter)
+                                                                .size(12.dp)
                                                         )
                                                     }
                                                 }
@@ -503,11 +600,77 @@ fun GameplayScreen(vm: GameViewModel) {
                                 }
                             }
 
-                            if (settings.graphicsQuality != com.example.relics.model.GraphicsQuality.LOW && state.vfxEvents.isNotEmpty()) {
+                            // LAYER 2: Keyed Animated Pieces (Swap glide, Bounce-back, Gravity drop, Refill fall & Squash)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                piecePlacements.forEach { placement ->
+                                    key(level.number, placement.piece.id) {
+                                        val coord = GridCoord(placement.row, placement.col)
+                                        val keyStr = coordKey(placement.row, placement.col)
+                                        val isSelected = state.selectedCell == coord
+                                        val isHinted = state.hintPair?.let { it.a == coord || it.b == coord } == true
+                                        val isExploding = keyStr in state.explodingCells
+                                        val isSpawnedRefill = (placement.piece.id in state.newPieceIds) &&
+                                            (state.phase == BoardPhase.FALLING || state.phase == BoardPhase.CASCADING) &&
+                                            placement.piece.special == SpecialType.NONE
+                                        val isForgedSpecial = (placement.piece.id in state.newPieceIds) &&
+                                            placement.piece.special != SpecialType.NONE
+
+                                        AnimatedBoardPiece(
+                                            piece = placement.piece,
+                                            targetRow = placement.row,
+                                            targetCol = placement.col,
+                                            boardRows = level.rows,
+                                            boardCols = level.cols,
+                                            gravityDirection = level.gravityDirection,
+                                            isSpawnedRefill = isSpawnedRefill,
+                                            isForgedSpecial = isForgedSpecial,
+                                            isSelected = isSelected,
+                                            isHinted = isHinted,
+                                            isExploding = isExploding,
+                                            reduceMotion = settings.reduceMotion,
+                                            feverActive = state.feverActive,
+                                            cellSize = cellSize,
+                                            cellPx = cellPx
+                                        )
+                                    }
+                                }
+                            }
+
+                            // LAYER 3: Obstacle Overlays (Ice, Locks, Crates, Fire, Seals, Monsters)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                for (r in 0 until level.rows) {
+                                    for (c in 0 until level.cols) {
+                                        val obstacle = state.obstacles.getOrNull(r)?.getOrNull(c) ?: ObstacleType.NONE
+                                        if (obstacle != ObstacleType.NONE && Match3Engine.isInsideMask(level.cellMask, r, c)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .offset {
+                                                        IntOffset(
+                                                            (c * cellPx).roundToInt(),
+                                                            (r * cellPx).roundToInt()
+                                                        )
+                                                    }
+                                                    .size(cellSize)
+                                                    .padding(2.dp)
+                                            ) {
+                                                ObstacleOverlayArtwork(
+                                                    obstacle = obstacle,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // LAYER 4: Pooled Particle VFX + Shockwaves + Floating Score Callouts
+                            if (state.vfxEvents.isNotEmpty()) {
                                 BoardVfxOverlay(
                                     vfxEvents = state.vfxEvents,
                                     rows = level.rows,
                                     cols = level.cols,
+                                    graphicsQuality = settings.graphicsQuality,
+                                    reduceMotion = settings.reduceMotion,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -539,5 +702,127 @@ fun GameplayScreen(vm: GameViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedBoardPiece(
+    piece: BoardPiece,
+    targetRow: Int,
+    targetCol: Int,
+    boardRows: Int,
+    boardCols: Int,
+    gravityDirection: GravityDirection,
+    isSpawnedRefill: Boolean,
+    isForgedSpecial: Boolean,
+    isSelected: Boolean,
+    isHinted: Boolean,
+    isExploding: Boolean,
+    reduceMotion: Boolean,
+    feverActive: Boolean,
+    cellSize: Dp,
+    cellPx: Float
+) {
+    val startRow = remember(piece.id) {
+        if (!reduceMotion && isSpawnedRefill) {
+            when (gravityDirection) {
+                GravityDirection.DOWN -> -1.15f
+                GravityDirection.UP -> boardRows + 0.15f
+                else -> targetRow.toFloat()
+            }
+        } else {
+            targetRow.toFloat()
+        }
+    }
+    val startCol = remember(piece.id) {
+        if (!reduceMotion && isSpawnedRefill) {
+            when (gravityDirection) {
+                GravityDirection.LEFT -> boardCols + 0.15f
+                GravityDirection.RIGHT -> -1.15f
+                else -> targetCol.toFloat()
+            }
+        } else {
+            targetCol.toFloat()
+        }
+    }
+
+    val animRow = remember(piece.id) { Animatable(startRow) }
+    val animCol = remember(piece.id) { Animatable(startCol) }
+    val squashX = remember(piece.id) { Animatable(if (!reduceMotion && isForgedSpecial) 0.45f else 1f) }
+    val squashY = remember(piece.id) { Animatable(if (!reduceMotion && isForgedSpecial) 0.45f else 1f) }
+
+    LaunchedEffect(piece.id, targetRow, targetCol, reduceMotion) {
+        if (reduceMotion) {
+            animRow.snapTo(targetRow.toFloat())
+            animCol.snapTo(targetCol.toFloat())
+            squashX.snapTo(1f)
+            squashY.snapTo(1f)
+            return@LaunchedEffect
+        }
+
+        val dr = abs(targetRow - animRow.value)
+        val dc = abs(targetCol - animCol.value)
+        val dist = max(dr, dc)
+        if (dist > 0.01f) {
+            val durMs = if (dist <= 1.15f) 140 else (148 + (dist * 16f).toInt()).coerceAtMost(210)
+            coroutineScope {
+                launch {
+                    animRow.animateTo(
+                        targetValue = targetRow.toFloat(),
+                        animationSpec = tween(durationMillis = durMs, easing = FastOutSlowInEasing)
+                    )
+                }
+                launch {
+                    animCol.animateTo(
+                        targetValue = targetCol.toFloat(),
+                        animationSpec = tween(durationMillis = durMs, easing = FastOutSlowInEasing)
+                    )
+                }
+            }
+            if (dist >= 0.45f) {
+                coroutineScope {
+                    launch {
+                        squashY.snapTo(0.88f)
+                        squashY.animateTo(1f, spring(stiffness = 620f, dampingRatio = 0.55f))
+                    }
+                    launch {
+                        squashX.snapTo(1.10f)
+                        squashX.animateTo(1f, spring(stiffness = 620f, dampingRatio = 0.55f))
+                    }
+                }
+            }
+        } else if (isForgedSpecial) {
+            coroutineScope {
+                launch { squashX.animateTo(1f, spring(stiffness = 520f, dampingRatio = 0.5f)) }
+                launch { squashY.animateTo(1f, spring(stiffness = 520f, dampingRatio = 0.5f)) }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    (animCol.value * cellPx).roundToInt(),
+                    (animRow.value * cellPx).roundToInt()
+                )
+            }
+            .size(cellSize)
+            .padding(2.dp)
+            .graphicsLayer {
+                scaleX = squashX.value
+                scaleY = squashY.value
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        PieceArtwork(
+            piece = piece,
+            isSelected = isSelected,
+            isHinted = isHinted,
+            isExploding = isExploding,
+            reduceMotion = reduceMotion,
+            feverActive = feverActive,
+            modifier = Modifier.fillMaxSize(0.92f)
+        )
     }
 }

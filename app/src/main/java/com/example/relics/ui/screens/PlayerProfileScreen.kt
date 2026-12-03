@@ -80,7 +80,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.DrawableRes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.relics.data.AvatarCatalog
 import com.example.relics.data.AvatarFrameCatalog
 import com.example.relics.data.MetaCatalog
@@ -358,19 +360,22 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                             label = if (isAr) "النجوم" else "Stars",
                             value = profile.totalStars.toString(),
                             icon = Icons.Filled.Star,
-                            tint = RoyalColors.GoldBright
+                            tint = RoyalColors.GoldBright,
+                            kitIconRes = R.drawable.kit_ic_star
                         ),
                         ProfileStatItem(
                             label = if (isAr) "أعلى مرحلة" else "Max Stage",
                             value = "#${profile.highestUnlockedLevel}",
                             icon = Icons.Filled.EmojiEvents,
-                            tint = RoyalColors.Emerald
+                            tint = RoyalColors.Emerald,
+                            kitIconRes = R.drawable.kit_ic_crown
                         ),
                         ProfileStatItem(
                             label = if (isAr) "المعارك" else "Wins",
                             value = profile.totalLevelsWon.toString(),
                             icon = Icons.Filled.MilitaryTech,
-                            tint = RoyalColors.Cyan
+                            tint = RoyalColors.Cyan,
+                            kitIconRes = R.drawable.kit_ic_trophy
                         ),
                         ProfileStatItem(
                             label = if (isAr) "الكوابيس" else "Nightmares",
@@ -390,6 +395,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                     value = item.value,
                                     icon = item.icon,
                                     tint = item.tint,
+                                    kitIconRes = item.kitIconRes,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -400,15 +406,15 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                ProfileStatCard(stats[0].label, stats[0].value, stats[0].icon, stats[0].tint, Modifier.weight(1f))
-                                ProfileStatCard(stats[1].label, stats[1].value, stats[1].icon, stats[1].tint, Modifier.weight(1f))
+                                ProfileStatCard(stats[0].label, stats[0].value, stats[0].icon, stats[0].tint, stats[0].kitIconRes, Modifier.weight(1f))
+                                ProfileStatCard(stats[1].label, stats[1].value, stats[1].icon, stats[1].tint, stats[1].kitIconRes, Modifier.weight(1f))
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                ProfileStatCard(stats[2].label, stats[2].value, stats[2].icon, stats[2].tint, Modifier.weight(1f))
-                                ProfileStatCard(stats[3].label, stats[3].value, stats[3].icon, stats[3].tint, Modifier.weight(1f))
+                                ProfileStatCard(stats[2].label, stats[2].value, stats[2].icon, stats[2].tint, stats[2].kitIconRes, Modifier.weight(1f))
+                                ProfileStatCard(stats[3].label, stats[3].value, stats[3].icon, stats[3].tint, stats[3].kitIconRes, Modifier.weight(1f))
                             }
                         }
                     }
@@ -595,11 +601,11 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                                                         .background(RoyalColors.NavyDeep.copy(alpha = 0.85f))
                                                                         .padding(4.dp)
                                                                 ) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Filled.Lock,
+                                                                    Image(
+                                                                        painter = painterResource(R.drawable.kit_ic_lock),
                                                                         contentDescription = strings.locked,
-                                                                        tint = RoyalColors.Amber,
-                                                                        modifier = Modifier.size(14.dp)
+                                                                        contentScale = ContentScale.Fit,
+                                                                        modifier = Modifier.size(16.dp)
                                                                     )
                                                                 }
                                                             } else if (equipped) {
@@ -1109,7 +1115,8 @@ private data class ProfileStatItem(
     val label: String,
     val value: String,
     val icon: ImageVector,
-    val tint: Color
+    val tint: Color,
+    @DrawableRes val kitIconRes: Int? = null
 )
 
 @Composable
@@ -1118,6 +1125,7 @@ private fun ProfileStatCard(
     value: String,
     icon: ImageVector,
     tint: Color,
+    @DrawableRes kitIconRes: Int? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -1130,7 +1138,16 @@ private fun ProfileStatCard(
             modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            if (kitIconRes != null) {
+                Image(
+                    painter = painterResource(kitIconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(26.dp)
+                )
+            } else {
+                Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = value,

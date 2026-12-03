@@ -83,11 +83,13 @@ import com.example.relics.data.MetaProgression
 import com.example.relics.model.CloudUiState
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.OtaSyncPhase
+import androidx.annotation.DrawableRes
 import com.example.relics.ui.components.AnimatedAvatarWithFrame
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
 import com.example.relics.ui.components.RoyalCircleIconButton
+import com.example.relics.ui.components.RoyalKitShieldBadge
 import com.example.relics.ui.components.RoyalPanel
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
@@ -149,7 +151,8 @@ fun MainMenuScreen(vm: GameViewModel) {
                             StatBadgeChip(
                                 icon = Icons.Filled.Star,
                                 value = profile.totalStars.toString(),
-                                tint = RoyalColors.GoldBright
+                                tint = RoyalColors.GoldBright,
+                                kitIconRes = R.drawable.kit_ic_star
                             )
                         }
 
@@ -169,12 +172,16 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 contentDescription = strings.musicToggle,
                                 onClick = { vm.toggleQuickMute() },
                                 iconTint = if (isMuted) RoyalColors.Crimson else RoyalColors.Cyan,
+                                borderColor = if (isMuted) RoyalColors.Crimson.copy(alpha = 0.7f) else RoyalColors.Cyan.copy(alpha = 0.6f),
+                                kitIconRes = R.drawable.kit_ic_sound,
+                                kitIconAlpha = if (isMuted) 0.35f else 1f,
                                 testTag = "menu_mute_button"
                             )
                             RoyalCircleIconButton(
                                 icon = Icons.Filled.Settings,
                                 contentDescription = strings.settings,
                                 onClick = { vm.openSettings() },
+                                kitIconRes = R.drawable.kit_ic_settings,
                                 testTag = "menu_settings_button"
                             )
                         }
@@ -322,6 +329,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 PrimaryPlayAndRealmButtons(
                                     highestLevel = profile.highestUnlockedLevel,
                                     isAr = isAr,
+                                    reduceMotion = settings.reduceMotion,
                                     stringsPlay = strings.play,
                                     stringsMap = if (isAr) "خريطة المملكة" else "Kingdom Map",
                                     stringsNightmare = strings.nightmareModeTitle,
@@ -372,6 +380,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                         PrimaryPlayAndRealmButtons(
                             highestLevel = profile.highestUnlockedLevel,
                             isAr = isAr,
+                            reduceMotion = settings.reduceMotion,
                             stringsPlay = strings.play,
                             stringsMap = if (isAr) "خريطة المملكة" else "Kingdom Map",
                             stringsNightmare = strings.nightmareModeTitle,
@@ -502,11 +511,11 @@ private fun RoyalCourtyardHeroCard(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.AutoAwesome,
+                        Image(
+                            painter = painterResource(R.drawable.kit_ic_crown),
                             contentDescription = null,
-                            tint = RoyalColors.GoldBright,
-                            modifier = Modifier.size(14.dp)
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
@@ -538,6 +547,7 @@ private fun RoyalCourtyardHeroCard(
 private fun PrimaryPlayAndRealmButtons(
     highestLevel: Int,
     isAr: Boolean,
+    reduceMotion: Boolean,
     stringsPlay: String,
     stringsMap: String,
     stringsNightmare: String,
@@ -556,7 +566,8 @@ private fun PrimaryPlayAndRealmButtons(
             onClick = onPlayCurrent,
             modifier = Modifier.weight(1.35f),
             tone = RoyalButtonTone.GOLD,
-            icon = Icons.Filled.PlayArrow,
+            kitIconRes = R.drawable.kit_ic_crown,
+            reduceMotion = reduceMotion,
             testTag = "menu_play_button"
         )
         RoyalButton(
@@ -565,6 +576,7 @@ private fun PrimaryPlayAndRealmButtons(
             modifier = Modifier.weight(1f),
             tone = RoyalButtonTone.EMERALD,
             icon = Icons.Filled.Map,
+            reduceMotion = reduceMotion,
             testTag = "menu_map_button"
         )
     }
@@ -578,6 +590,7 @@ private fun PrimaryPlayAndRealmButtons(
             modifier = Modifier.weight(1f),
             tone = RoyalButtonTone.CRIMSON,
             icon = Icons.Filled.LocalFireDepartment,
+            reduceMotion = reduceMotion,
             testTag = "menu_nightmare_button"
         )
         RoyalButton(
@@ -586,6 +599,7 @@ private fun PrimaryPlayAndRealmButtons(
             modifier = Modifier.weight(1f),
             tone = RoyalButtonTone.CYAN,
             icon = Icons.Filled.Public,
+            reduceMotion = reduceMotion,
             testTag = "menu_online_button"
         )
     }
@@ -618,6 +632,7 @@ private fun MetaEventsAndVaultStrip(
             title = milestoneTitle,
             badge = milestoneBadge,
             icon = Icons.Filled.Inventory2,
+            kitIconRes = R.drawable.kit_ic_chest,
             accent = if (hasClaimableMilestones) RoyalColors.Emerald else RoyalColors.Gold,
             onClick = onOpenMilestones,
             modifier = Modifier.weight(1f),
@@ -647,6 +662,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = shopTitle,
             icon = Icons.Filled.Storefront,
+            tone = RoyalButtonTone.GOLD,
             accent = RoyalColors.Gold,
             badgeText = null,
             onClick = onShop,
@@ -656,6 +672,8 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = dailyTitle,
             icon = Icons.Filled.CardGiftcard,
+            kitIconRes = R.drawable.kit_ic_gift,
+            tone = RoyalButtonTone.EMERALD,
             accent = RoyalColors.Emerald,
             badgeText = if (dailyReady) "!" else null,
             onClick = onDaily,
@@ -665,6 +683,8 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = questsTitle,
             icon = Icons.Filled.EmojiEvents,
+            kitIconRes = R.drawable.kit_ic_trophy,
+            tone = RoyalButtonTone.CYAN,
             accent = RoyalColors.Cyan,
             badgeText = if (claimableQuestsCount > 0) "$claimableQuestsCount" else null,
             onClick = onQuests,
@@ -674,6 +694,8 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = relicHallTitle,
             icon = Icons.Filled.AccountBalance,
+            kitIconRes = R.drawable.kit_piece_arcane_orb,
+            tone = RoyalButtonTone.AMETHYST,
             accent = RoyalColors.Amethyst,
             badgeText = "$equippedRelicsCount/2",
             onClick = onRelicHall,
@@ -687,7 +709,8 @@ private fun MetaHubFourTilesGrid(
 private fun StatBadgeChip(
     icon: ImageVector,
     value: String,
-    tint: Color
+    tint: Color,
+    @DrawableRes kitIconRes: Int? = null
 ) {
     Surface(
         shape = RoundedCornerShape(50),
@@ -698,7 +721,16 @@ private fun StatBadgeChip(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            if (kitIconRes != null) {
+                Image(
+                    painter = painterResource(kitIconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(19.dp)
+                )
+            } else {
+                Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
             Spacer(Modifier.width(6.dp))
             Text(
                 text = value,
@@ -717,6 +749,7 @@ private fun MetaQuickTile(
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes kitIconRes: Int? = null,
     testTag: String
 ) {
     Surface(
@@ -732,7 +765,16 @@ private fun MetaQuickTile(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            if (kitIconRes != null) {
+                Image(
+                    painter = painterResource(kitIconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else {
+                Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            }
             Spacer(Modifier.width(8.dp))
             Text(
                 text = title,
@@ -762,20 +804,22 @@ private fun MetaQuickTile(
 private fun MetaHubSmallButton(
     title: String,
     icon: ImageVector,
+    tone: RoyalButtonTone,
     accent: Color,
     badgeText: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes kitIconRes: Int? = null,
     testTag: String
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier
-            .defaultMinSize(minHeight = 76.dp)
+            .defaultMinSize(minHeight = 82.dp)
             .testTag(testTag),
         shape = RoundedCornerShape(16.dp),
         color = RoyalColors.NavyCard,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.48f))
     ) {
         Box(modifier = Modifier.padding(8.dp)) {
             Column(
@@ -783,7 +827,26 @@ private fun MetaHubSmallButton(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                RoyalKitShieldBadge(
+                    tone = tone,
+                    modifier = Modifier.size(width = 40.dp, height = 35.dp)
+                ) {
+                    if (kitIconRes != null) {
+                        Image(
+                            painter = painterResource(kitIconRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (tone == RoyalButtonTone.GOLD) RoyalColors.NavyDeep else RoyalColors.Cream,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = title,

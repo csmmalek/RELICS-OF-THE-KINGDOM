@@ -51,15 +51,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.Image
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.relics.data.AvatarCatalog
 import com.example.relics.model.AccountStatus
 import com.example.relics.model.CloudUiState
@@ -462,17 +466,26 @@ private fun LeaderboardTabContent(
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "#${idx + 1}",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = when (idx) {
-                                        0 -> RoyalColors.GoldBright
-                                        1 -> RoyalColors.Cream
-                                        2 -> RoyalColors.Amber
-                                        else -> RoyalColors.Slate
-                                    },
-                                    modifier = Modifier.width(34.dp)
-                                )
+                                if (idx == 0) {
+                                    Image(
+                                        painter = painterResource(R.drawable.kit_ic_trophy),
+                                        contentDescription = "#1",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                } else {
+                                    Text(
+                                        text = "#${idx + 1}",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = when (idx) {
+                                            1 -> RoyalColors.Cream
+                                            2 -> RoyalColors.Amber
+                                            else -> RoyalColors.Slate
+                                        },
+                                        modifier = Modifier.width(34.dp)
+                                    )
+                                }
                                 AnimatedAvatarWithFrame(
                                     avatarRes = avatar.drawableRes,
                                     frameId = player.equippedFrameId,
@@ -515,7 +528,12 @@ private fun LeaderboardTabContent(
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Filled.Star, contentDescription = null, tint = RoyalColors.Gold, modifier = Modifier.size(16.dp))
+                                        Image(
+                                            painter = painterResource(R.drawable.kit_ic_star),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                         Spacer(Modifier.width(4.dp))
                                         Text(
                                             text = player.totalStars.toString(),

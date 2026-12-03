@@ -417,7 +417,12 @@ fun LevelMapScreen(vm: GameViewModel) {
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = RoyalColors.GoldBright, modifier = Modifier.size(18.dp))
+                                                    Image(
+                                                        painter = painterResource(R.drawable.kit_ic_chest),
+                                                        contentDescription = null,
+                                                        contentScale = ContentScale.Fit,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
                                                     Spacer(Modifier.width(8.dp))
                                                     Text(
                                                         text = if (isAr) milestone.titleAr else milestone.titleEn,
@@ -625,7 +630,14 @@ private fun LevelNodeCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (!isUnlocked) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, tint = if (guestLocked) RoyalColors.Amber else RoyalColors.Slate, modifier = Modifier.size(20.dp))
+                    Image(
+                        painter = painterResource(R.drawable.kit_ic_lock),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .alpha(if (guestLocked) 1f else 0.72f)
+                    )
                 } else {
                     Text(
                         text = level.number.toString(),

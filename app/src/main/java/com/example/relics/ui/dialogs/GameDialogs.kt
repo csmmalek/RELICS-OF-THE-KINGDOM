@@ -58,17 +58,52 @@ import com.example.relics.ui.components.RoyalButtonTone
 import com.example.relics.ui.components.RoyalDialogHeader
 import com.example.relics.ui.components.RoyalPanel
 import com.example.relics.ui.components.StarRatingRow
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun LevelVictoryDialog(vm: GameViewModel) {
     val active by vm.activeLevel.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
     val isEditorPlaytest by vm.isEditorPlaytest.collectAsStateWithLifecycle()
     val state = active ?: return
 
     val title = if (state.level.nightmareScenario != null) strings.kingSavedTitle else strings.levelComplete
+    val celebrationPhase: Float
+    if (settings.reduceMotion) {
+        celebrationPhase = 0.25f
+    } else {
+        val transition = rememberInfiniteTransition(label = "victoryRays")
+        val anim by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart),
+            label = "raySpin"
+        )
+        celebrationPhase = anim
+    }
 
     Dialog(onDismissRequest = {}) {
         RoyalPanel(borderColor = RoyalColors.Gold) {
@@ -80,6 +115,7 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                 },
                 closeContentDescription = if (isEditorPlaytest) strings.editorReturnButton else strings.mainMenu,
                 icon = Icons.Filled.EmojiEvents,
+                kitIconRes = R.drawable.kit_ic_trophy,
                 accentColor = RoyalColors.GoldBright,
                 closeTestTag = "victory_close_button"
             )
@@ -100,11 +136,46 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                     )
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Box(
+                    modifier = Modifier.size(86.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.size(86.dp)) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(RoyalColors.GoldBright.copy(alpha = 0.42f), Color.Transparent)
+                            ),
+                            radius = size.minDimension * 0.5f,
+                            center = center
+                        )
+                        rotate(degrees = celebrationPhase * 360f, pivot = center) {
+                            for (i in 0 until 8) {
+                                val ang = (i * 45.0) * PI / 180.0
+                                val r1 = size.minDimension * 0.26f
+                                val r2 = size.minDimension * 0.48f
+                                drawLine(
+                                    color = RoyalColors.GoldBright.copy(alpha = 0.55f),
+                                    start = Offset(center.x + cos(ang).toFloat() * r1, center.y + sin(ang).toFloat() * r1),
+                                    end = Offset(center.x + cos(ang).toFloat() * r2, center.y + sin(ang).toFloat() * r2),
+                                    strokeWidth = 2.5.dp.toPx(),
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+                    Image(
+                        painter = painterResource(R.drawable.kit_ic_trophy),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(56.dp)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 StarRatingRow(stars = state.earnedStars, starSize = 36.dp)
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -308,7 +379,7 @@ fun PauseMenuDialog(vm: GameViewModel) {
                 onClick = { vm.openSettings() },
                 modifier = Modifier.fillMaxWidth(),
                 tone = RoyalButtonTone.CYAN,
-                icon = Icons.Filled.Settings,
+                kitIconRes = R.drawable.kit_ic_settings,
                 testTag = "pause_settings_button"
             )
             Spacer(Modifier.height(8.dp))
@@ -390,6 +461,7 @@ fun SettingsDialog(vm: GameViewModel) {
                 onClose = { vm.closeSettings() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.Settings,
+                kitIconRes = R.drawable.kit_ic_settings,
                 closeTestTag = "settings_close_button"
             )
             Spacer(Modifier.height(10.dp))

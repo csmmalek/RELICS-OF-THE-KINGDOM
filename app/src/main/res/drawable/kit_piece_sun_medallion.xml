@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="256dp"
+    android:height="256dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+  <path android:pathData="M50,224 A78,14 0 1,0 206,224 A78,14 0 1,0 50,224 Z" android:fillColor="#44000000"/>
+  <group android:translateX="128" android:translateY="128">
+    <path android:pathData="M0,-112 L20,-67 L65,-91 L57,-42 L108,-34 L68,0 L108,34 L57,42 L65,91 L20,67 L0,112 L-20,67 L-65,91 L-57,42 L-108,34 L-68,0 L-108,-34 L-57,-42 L-65,-91 L-20,-67 Z"
+        android:strokeColor="#FFFFF0A0" android:strokeWidth="5" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="linear" android:startX="28" android:startY="24" android:endX="228" android:endY="232">
+          <item android:offset="0.0" android:color="#FFFFF6B8"/>
+          <item android:offset="0.28" android:color="#FFF8C84E"/>
+          <item android:offset="0.65" android:color="#FFBD7415"/>
+          <item android:offset="1.0" android:color="#FFFFEE99"/>
+        </gradient>
+      </aapt:attr>
+    </path>
+    <path android:pathData="M-67,0 A67,67 0 1,0 67,0 A67,67 0 1,0 -67,0 Z"
+        android:strokeColor="#FFFFF8CE" android:strokeWidth="7">
+      <aapt:attr name="android:fillColor">
+        <gradient android:type="linear" android:startX="28" android:startY="24" android:endX="228" android:endY="232">
+          <item android:offset="0.0" android:color="#FFFFF6B8"/>
+          <item android:offset="0.28" android:color="#FFF8C84E"/>
+          <item android:offset="0.65" android:color="#FFBD7415"/>
+          <item android:offset="1.0" android:color="#FFFFEE99"/>
+        </gradient>
+      </aapt:attr>
+    </path>
+    <path android:pathData="M-49,0 A49,49 0 1,0 49,0 A49,49 0 1,0 -49,0 Z"
+        android:fillColor="#FFFFDF66" android:strokeColor="#FFA65B13" android:strokeWidth="5"/>
+    <path android:pathData="M-12,-34 L-4,-10 L20,-10 L1,5 L8,29 L-12,14 L-32,29 L-25,5 L-44,-10 L-20,-10 Z"
+        android:fillColor="#44FFFFFF"/>
+    <path android:pathData="M-38,-22 A24,20 0 1,0 8,-22 A24,20 0 1,0 -38,-22 Z" android:fillColor="#99FFFFFF"/>
+  </group>
+</vector>

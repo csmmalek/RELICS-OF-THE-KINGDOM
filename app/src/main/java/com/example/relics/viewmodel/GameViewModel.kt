@@ -1071,6 +1071,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             AuthFailure.WRONG_CREDENTIALS -> st.authErrWrongCredentials
             AuthFailure.EMAIL_IN_USE -> st.authErrEmailInUse
             AuthFailure.NETWORK -> st.authErrNetwork
+            AuthFailure.NOT_CONFIGURED -> st.authErrNotConfigured
             AuthFailure.GENERIC -> st.authErrGeneric
         }
     }
@@ -1080,7 +1081,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSigningIn.value = true
             _authErrorMessage.value = null
-            when (val res = AuthHelper.signInWithEmail(email, password, createAccount)) {
+            when (val res = AuthHelper.signInWithEmail(email, password, createAccount, getApplication())) {
                 is AuthHelper.SignInResult.Success -> {
                     _currentUser.value = res.user
                     _showAuthPromptDialog.value = false
@@ -1103,7 +1104,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (_isSigningIn.value) return
         viewModelScope.launch {
             _isSigningIn.value = true
-            val failure = AuthHelper.sendPasswordReset(email)
+            val failure = AuthHelper.sendPasswordReset(email, getApplication())
             _authErrorMessage.value = failure?.let { authMessage(it) } ?: strings.value.passwordResetSent
             _isSigningIn.value = false
         }
@@ -2103,10 +2104,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 haptics.trigger(HapticKind.ERROR)
                 _activeLevel.value = cur.copy(
                     board = state.board,
-                    swappingCells = null,
-                    phase = BoardPhase.IDLE
+                    swappingCells = a to b,
+                    phase = BoardPhase.SWAPPING
                 )
-                delay(90L)
+                delay(150L)
+                val latest = _activeLevel.value
+                if (latest != null) {
+                    _activeLevel.value = latest.copy(
+                        swappingCells = null,
+                        phase = BoardPhase.IDLE
+                    )
+                }
                 scheduleHintJob()
                 return@launch
             }
@@ -2168,8 +2176,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     for (c in 0 until state.level.cols) if (Match3Engine.isInsideMask(mask, target.row, c)) blastKeys.add(coordKey(target.row, c))
                     for (r in 0 until state.level.rows) if (Match3Engine.isInsideMask(mask, r, target.col)) blastKeys.add(coordKey(r, target.col))
                     soundEngine.playSfx(SoundEffect.LIGHTNING)
-                    vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_ROW, target.row, target.col, targetPiece?.type ?: PieceType.GOLDEN_CROWN, now))
-                    vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_COL, target.row, target.col, targetPiece?.type ?: PieceType.GOLDEN_CROWN, now))
+                    vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, target.row, target.col, targetPiece?.type ?: PieceType.GOLDEN_CROWN, now))
                 }
                 PowerUpType.KINGS_SEAL -> {
                     val colorType = targetPiece?.takeIf { !it.isChest }?.type ?: PieceType.ALL.random()
@@ -2307,6 +2314,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             expanded.bombCenters.forEach { c ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.BOMB_BLAST, c.row, c.col, PieceType.ENERGY_FLAME, now))
+            }
+            if (expanded.lightningRows.isNotEmpty() && expanded.lightningCols.isNotEmpty()) {
+                val crossRow = expanded.lightningRows.first()
+                val crossCol = expanded.lightningCols.first()
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, crossRow, crossCol, PieceType.MAGIC_POTION, now))
             }
             expanded.lightningRows.forEach { r ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_ROW, r, cur.level.cols / 2, PieceType.GOLDEN_CROWN, now))

@@ -21,7 +21,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /** أسباب فشل الدخول بالبريد؛ تُترجم إلى نص في الواجهة. */
-enum class AuthFailure { INVALID_EMAIL, WEAK_PASSWORD, WRONG_CREDENTIALS, EMAIL_IN_USE, NETWORK, GENERIC }
+enum class AuthFailure { INVALID_EMAIL, WEAK_PASSWORD, WRONG_CREDENTIALS, EMAIL_IN_USE, NETWORK, NOT_CONFIGURED, GENERIC }
 
 object AuthHelper {
     private const val TAG = "RelicsAuth"
@@ -34,18 +34,23 @@ object AuthHelper {
 
     fun isFirebaseConfigured(context: Context? = null): Boolean = runCatching {
         if (context != null) {
-            FirebaseApp.getApps(context.applicationContext).isNotEmpty()
+            val appCtx = context.applicationContext
+            if (FirebaseApp.getApps(appCtx).isNotEmpty()) {
+                true
+            } else {
+                FirebaseApp.initializeApp(appCtx) != null
+            }
         } else {
             FirebaseApp.getInstance()
             true
         }
     }.getOrDefault(false)
 
-    fun safeAuth(): FirebaseAuth? =
-        if (isFirebaseConfigured()) runCatching { Firebase.auth }.getOrNull() else null
+    fun safeAuth(context: Context? = null): FirebaseAuth? =
+        if (isFirebaseConfigured(context)) runCatching { Firebase.auth }.getOrNull() else null
 
-    fun safeCurrentUser(): FirebaseUser? =
-        runCatching { safeAuth()?.currentUser }.getOrNull()
+    fun safeCurrentUser(context: Context? = null): FirebaseUser? =
+        runCatching { safeAuth(context)?.currentUser }.getOrNull()
 
     /** صلاحية المطوّر تتطلب بريداً موثّقاً حتى لا ينتحلها من يسجّل ببريد غيره. */
     fun isDeveloperUser(user: FirebaseUser?): Boolean {
@@ -84,8 +89,13 @@ object AuthHelper {
         android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
 
     /** يسجّل الدخول، أو ينشئ حساباً جديداً إن كان [createAccount] صحيحاً. */
-    suspend fun signInWithEmail(email: String, password: String, createAccount: Boolean): SignInResult {
-        val firebaseAuth = safeAuth() ?: return SignInResult.Failure(AuthFailure.NETWORK)
+    suspend fun signInWithEmail(
+        email: String,
+        password: String,
+        createAccount: Boolean,
+        context: Context? = null
+    ): SignInResult {
+        val firebaseAuth = safeAuth(context) ?: return SignInResult.Failure(AuthFailure.NOT_CONFIGURED)
         val cleanEmail = email.trim()
         if (!isValidEmail(cleanEmail)) return SignInResult.Failure(AuthFailure.INVALID_EMAIL)
         if (createAccount && password.length < MIN_PASSWORD_LENGTH) {
@@ -110,8 +120,8 @@ object AuthHelper {
     }
 
     /** يرسل رسالة استعادة كلمة المرور؛ يرجع null عند النجاح أو سبب الفشل. */
-    suspend fun sendPasswordReset(email: String): AuthFailure? {
-        val firebaseAuth = safeAuth() ?: return AuthFailure.NETWORK
+    suspend fun sendPasswordReset(email: String, context: Context? = null): AuthFailure? {
+        val firebaseAuth = safeAuth(context) ?: return AuthFailure.NOT_CONFIGURED
         val cleanEmail = email.trim()
         if (!isValidEmail(cleanEmail)) return AuthFailure.INVALID_EMAIL
         return try {
