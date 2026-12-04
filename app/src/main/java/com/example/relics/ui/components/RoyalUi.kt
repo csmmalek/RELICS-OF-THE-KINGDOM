@@ -56,7 +56,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -108,8 +109,8 @@ fun RoyalButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.96f else 1f,
-        animationSpec = spring(stiffness = 650f, dampingRatio = 0.7f),
+        targetValue = if (pressed && enabled) 0.95f else 1f,
+        animationSpec = spring(stiffness = 650f, dampingRatio = 0.68f),
         label = "btnScale"
     )
     val pressDrop by animateFloatAsState(
@@ -141,36 +142,36 @@ fun RoyalButton(
 
     when (tone) {
         RoyalButtonTone.GOLD -> {
-            topGlow = Color(0xFFFFF6B8)
-            midFill = Color(0xFFF6C84B)
-            deepFill = Color(0xFFBD7415)
+            topGlow = Color(0xFFFFF8BD)
+            midFill = Color(0xFFFFC936)
+            deepFill = Color(0xFFC2720D)
             lipColor = Color(0xFF7D4508)
-            rimColor = Color(0xFFFFF4A8)
+            rimColor = Color(0xFFFFF3A1)
             contentColor = RoyalColors.NavyDeep
         }
         RoyalButtonTone.EMERALD -> {
-            topGlow = Color(0xFF9EFFCC)
-            midFill = Color(0xFF28D17C)
-            deepFill = Color(0xFF0A6B47)
-            lipColor = Color(0xFF05422B)
+            topGlow = Color(0xFFA8FFD2)
+            midFill = Color(0xFF28DB6F)
+            deepFill = Color(0xFF0A7A3A)
+            lipColor = Color(0xFF064821)
             rimColor = Color(0xFF9DF7C9)
-            contentColor = RoyalColors.Cream
+            contentColor = Color.White
         }
         RoyalButtonTone.CRIMSON -> {
-            topGlow = Color(0xFFFFB8BF)
-            midFill = Color(0xFFEF374B)
-            deepFill = Color(0xFF830D24)
-            lipColor = Color(0xFF4F0615)
-            rimColor = Color(0xFFFF98A6)
-            contentColor = RoyalColors.Cream
+            topGlow = Color(0xFFFFBAC2)
+            midFill = Color(0xFFF03048)
+            deepFill = Color(0xFF8B0D20)
+            lipColor = Color(0xFF520512)
+            rimColor = Color(0xFFFF9CA9)
+            contentColor = Color.White
         }
         RoyalButtonTone.CYAN -> {
-            topGlow = Color(0xFFADEFFF)
-            midFill = Color(0xFF22AEEB)
-            deepFill = Color(0xFF0D4D8C)
-            lipColor = Color(0xFF082E58)
-            rimColor = Color(0xFF99E8FF)
-            contentColor = RoyalColors.Cream
+            topGlow = Color(0xFFB3EEFF)
+            midFill = Color(0xFF1E9EF5)
+            deepFill = Color(0xFF0B4894)
+            lipColor = Color(0xFF06295A)
+            rimColor = Color(0xFF9CE7FF)
+            contentColor = Color.White
         }
         RoyalButtonTone.AMETHYST -> {
             topGlow = Color(0xFFF5CAFF)
@@ -178,19 +179,19 @@ fun RoyalButton(
             deepFill = Color(0xFF4F1787)
             lipColor = Color(0xFF2F0B54)
             rimColor = Color(0xFFE7B3FF)
-            contentColor = RoyalColors.Cream
+            contentColor = Color.White
         }
         RoyalButtonTone.NAVY -> {
-            topGlow = Color(0xFF3E5B88)
+            topGlow = Color(0xFF426296)
             midFill = RoyalColors.NavyElevated
             deepFill = RoyalColors.NavySurface
             lipColor = RoyalColors.NavyDeep
-            rimColor = RoyalColors.Gold.copy(alpha = 0.52f)
+            rimColor = RoyalColors.Gold.copy(alpha = 0.62f)
             contentColor = RoyalColors.Cream
         }
     }
 
-    val shape = RoundedCornerShape(17.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -200,14 +201,13 @@ fun RoyalButton(
             }
             .defaultMinSize(minWidth = 48.dp, minHeight = 50.dp)
             .drawBehind {
-                val radius = 17.dp.toPx()
-                val lipDepth = (3.5.dp.toPx() * (1f - pressDrop * 0.7f)).coerceAtLeast(1f)
+                val radius = 18.dp.toPx()
+                val lipDepth = (4.dp.toPx() * (1f - pressDrop * 0.7f)).coerceAtLeast(1f)
                 val bodyHeight = (size.height - lipDepth).coerceAtLeast(8f)
 
-                // Ambient glow behind primary buttons
                 if (enabled && tone != RoyalButtonTone.NAVY) {
                     drawRoundRect(
-                        color = midFill.copy(alpha = 0.22f),
+                        color = midFill.copy(alpha = 0.25f),
                         topLeft = Offset(-2.dp.toPx(), -1.dp.toPx()),
                         size = Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
                         cornerRadius = CornerRadius(radius + 2.dp.toPx(), radius + 2.dp.toPx())
@@ -242,7 +242,7 @@ fun RoyalButton(
                     val sx = shimmerPos * size.width
                     drawRoundRect(
                         brush = Brush.linearGradient(
-                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent),
+                            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.30f), Color.Transparent),
                             start = Offset(sx - bandW, 0f),
                             end = Offset(sx + bandW, bodyHeight)
                         ),
@@ -256,21 +256,21 @@ fun RoyalButton(
                 if (enabled) {
                     drawRoundRect(
                         brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.38f), Color.Transparent)
+                            listOf(Color.White.copy(alpha = 0.42f), Color.Transparent)
                         ),
-                        topLeft = Offset(size.width * 0.06f, 2.dp.toPx()),
-                        size = Size(size.width * 0.88f, bodyHeight * 0.36f),
-                        cornerRadius = CornerRadius(radius * 0.7f, radius * 0.7f)
+                        topLeft = Offset(size.width * 0.05f, 2.dp.toPx()),
+                        size = Size(size.width * 0.90f, bodyHeight * 0.38f),
+                        cornerRadius = CornerRadius(radius * 0.72f, radius * 0.72f)
                     )
                 }
 
-                // Crisp metallic border
+                // Crisp metallic gold/rim border
                 drawRoundRect(
                     color = if (enabled) rimColor else RoyalColors.Slate.copy(alpha = 0.32f),
                     topLeft = Offset.Zero,
                     size = Size(size.width, bodyHeight),
                     cornerRadius = CornerRadius(radius, radius),
-                    style = Stroke(width = 1.6.dp.toPx())
+                    style = Stroke(width = 1.7.dp.toPx())
                 )
             }
             .clip(shape)
@@ -349,7 +349,7 @@ fun RoyalCircleIconButton(
     modifier: Modifier = Modifier,
     containerColor: Color = RoyalColors.NavyElevated,
     iconTint: Color = RoyalColors.Gold,
-    borderColor: Color = RoyalColors.Gold.copy(alpha = 0.58f),
+    borderColor: Color = RoyalColors.Gold.copy(alpha = 0.65f),
     size: Dp = 48.dp,
     @DrawableRes kitIconRes: Int? = null,
     kitIconAlpha: Float = 1f,
@@ -358,7 +358,7 @@ fun RoyalCircleIconButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.92f else 1f,
+        targetValue = if (pressed) 0.90f else 1f,
         animationSpec = spring(stiffness = 700f),
         label = "circleBtnScale"
     )
@@ -375,8 +375,8 @@ fun RoyalCircleIconButton(
             .testTag(testTag),
         shape = CircleShape,
         color = containerColor,
-        border = BorderStroke(1.5.dp, borderColor),
-        tonalElevation = 4.dp
+        border = BorderStroke(1.8.dp, borderColor),
+        tonalElevation = 5.dp
     ) {
         Box(
             modifier = Modifier
@@ -384,10 +384,10 @@ fun RoyalCircleIconButton(
                 .drawBehind {
                     drawCircle(
                         brush = Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.16f), Color.Transparent)
+                            listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)
                         ),
                         radius = this.size.minDimension * 0.45f,
-                        center = Offset(this.size.width / 2f, this.size.height * 0.35f)
+                        center = Offset(this.size.width / 2f, this.size.height * 0.34f)
                     )
                 },
             contentAlignment = Alignment.Center
@@ -398,7 +398,7 @@ fun RoyalCircleIconButton(
                     contentDescription = contentDescription,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(size * 0.56f)
+                        .size(size * 0.58f)
                         .alpha(kitIconAlpha)
                 )
             } else {
@@ -416,28 +416,27 @@ fun RoyalCircleIconButton(
 @Composable
 fun RoyalPanel(
     modifier: Modifier = Modifier,
-    borderColor: Color = RoyalColors.Gold.copy(alpha = 0.52f),
-    containerColor: Color = RoyalColors.NavySurface.copy(alpha = 0.95f),
+    borderColor: Color = RoyalColors.Gold.copy(alpha = 0.68f),
+    containerColor: Color = RoyalColors.NavySurface.copy(alpha = 0.96f),
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         color = containerColor,
-        border = BorderStroke(1.5.dp, borderColor),
-        tonalElevation = 6.dp
+        border = BorderStroke(2.dp, borderColor),
+        tonalElevation = 8.dp
     ) {
         Column(
             modifier = Modifier
                 .drawBehind {
-                    // Subtle top royal rim sheen
                     drawLine(
                         brush = Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent)
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent)
                         ),
-                        start = Offset(size.width * 0.12f, 2.dp.toPx()),
-                        end = Offset(size.width * 0.88f, 2.dp.toPx()),
+                        start = Offset(size.width * 0.10f, 2.dp.toPx()),
+                        end = Offset(size.width * 0.90f, 2.dp.toPx()),
                         strokeWidth = 2.dp.toPx(),
                         cap = StrokeCap.Round
                     )
@@ -445,6 +444,168 @@ fun RoyalPanel(
                 .padding(contentPadding),
             content = content
         )
+    }
+}
+
+@Composable
+fun RoyalCrimsonRibbonHeader(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .drawBehind {
+                val w = size.width
+                val h = size.height
+                val tail = w * 0.08f
+                // Left/Right darker ribbon folds
+                val leftFold = Path().apply {
+                    moveTo(0f, h * 0.18f)
+                    lineTo(tail, h * 0.18f)
+                    lineTo(tail, h * 0.96f)
+                    lineTo(0f, h * 0.96f)
+                    lineTo(tail * 0.48f, h * 0.57f)
+                    close()
+                }
+                drawPath(leftFold, Color(0xFF7B0C1D))
+                val rightFold = Path().apply {
+                    moveTo(w, h * 0.18f)
+                    lineTo(w - tail, h * 0.18f)
+                    lineTo(w - tail, h * 0.96f)
+                    lineTo(w, h * 0.96f)
+                    lineTo(w - tail * 0.48f, h * 0.57f)
+                    close()
+                }
+                drawPath(rightFold, Color(0xFF7B0C1D))
+
+                // Main Crimson Ribbon Plaque
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFFF5C6C), Color(0xFFCC152D), Color(0xFF8B0A1B))
+                    ),
+                    topLeft = Offset(tail * 0.72f, 2.dp.toPx()),
+                    size = Size(w - tail * 1.44f, h - 10.dp.toPx()),
+                    cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+                )
+                drawRoundRect(
+                    color = RoyalColors.GoldBright,
+                    topLeft = Offset(tail * 0.72f, 2.dp.toPx()),
+                    size = Size(w - tail * 1.44f, h - 10.dp.toPx()),
+                    cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()),
+                    style = Stroke(width = 1.8.dp.toPx())
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun RoyalShopAwningHeader(
+    title: String,
+    subtitle: String?,
+    onClose: () -> Unit,
+    closeContentDescription: String,
+    closeTestTag: String
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Striped Red & Cream Merchant Awning (Image-1 Shop)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 10.dp, bottomEnd = 10.dp))
+                .drawBehind {
+                    val stripes = 9
+                    val sw = size.width / stripes
+                    for (i in 0 until stripes) {
+                        val isRed = i % 2 == 0
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                if (isRed) listOf(Color(0xFFFF495C), Color(0xFFB31224))
+                                else listOf(Color(0xFFFFF8E8), Color(0xFFE5D2B5))
+                            ),
+                            topLeft = Offset(i * sw, 0f),
+                            size = Size(sw + 1f, size.height)
+                        )
+                    }
+                    // Gold lower trim
+                    drawLine(
+                        color = RoyalColors.GoldBright,
+                        start = Offset(0f, size.height - 2.dp.toPx()),
+                        end = Offset(size.width, size.height - 2.dp.toPx()),
+                        strokeWidth = 3.dp.toPx()
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = RoyalColors.NavyDeep.copy(alpha = 0.90f),
+                border = BorderStroke(1.6.dp, RoyalColors.GoldBright)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = RoyalColors.GoldBright,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+                )
+            }
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(48.dp)
+                    .testTag(closeTestTag)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(RoyalColors.Crimson)
+                        .border(1.4.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = closeContentDescription,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.obj_hud_coin),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = RoyalColors.GoldBright
+                )
+            }
+        }
     }
 }
 
@@ -470,10 +631,10 @@ fun RoyalDialogHeader(
                     .clip(CircleShape)
                     .background(
                         Brush.verticalGradient(
-                            listOf(accentColor.copy(alpha = 0.28f), accentColor.copy(alpha = 0.12f))
+                            listOf(accentColor.copy(alpha = 0.32f), accentColor.copy(alpha = 0.14f))
                         )
                     )
-                    .border(1.4.dp, accentColor.copy(alpha = 0.7f), CircleShape),
+                    .border(1.5.dp, accentColor.copy(alpha = 0.78f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (kitIconRes != null) {
@@ -543,7 +704,7 @@ fun StarRatingRow(
             val active = i <= stars
             if (active) {
                 Image(
-                    painter = painterResource(R.drawable.kit_ic_star),
+                    painter = painterResource(R.drawable.obj_hud_star),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(starSize)
@@ -567,80 +728,115 @@ fun PowerUpSocketButton(
     count: Int,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false
 ) {
     val border = when {
         selected -> RoyalColors.GoldBright
-        count > 0 -> RoyalColors.Gold.copy(alpha = 0.65f)
-        else -> RoyalColors.Slate.copy(alpha = 0.28f)
+        count > 0 -> Color(0xFFE5B43B)
+        else -> RoyalColors.Slate.copy(alpha = 0.35f)
     }
-    val shape = RoundedCornerShape(16.dp)
-    Box(
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = when {
+            pressed && count > 0 -> 0.90f
+            selected -> 1.07f
+            else -> 1f
+        },
+        animationSpec = spring(stiffness = 620f, dampingRatio = 0.65f),
+        label = "socketScale"
+    )
+
+    Column(
         modifier = modifier
-            .defaultMinSize(minWidth = 64.dp, minHeight = 66.dp)
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    when {
-                        selected -> listOf(RoyalColors.Gold.copy(alpha = 0.34f), RoyalColors.NavyElevated)
-                        count > 0 -> listOf(RoyalColors.NavyElevated, RoyalColors.NavyDeep)
-                        else -> listOf(RoyalColors.NavySurface.copy(alpha = 0.55f), RoyalColors.NavyDeep.copy(alpha = 0.6f))
-                    }
-                )
-            )
-            .border(if (selected) 2.2.dp else 1.2.dp, border, shape)
+            .defaultMinSize(minWidth = 58.dp, minHeight = 72.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clickable(
                 enabled = count > 0,
+                interactionSource = interactionSource,
+                indication = ripple(bounded = false, color = RoyalColors.GoldBright),
                 onClick = onClick
             )
-            .padding(horizontal = 6.dp, vertical = 6.dp)
             .testTag("powerup_socket_${powerUp.name.lowercase()}"),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        // Image-1 Circular Sculpted Gold & Navy Booster Socket + Crimson Count Badge
+        Box(
+            modifier = Modifier.size(56.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.TopEnd) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            when {
+                                selected -> listOf(RoyalColors.GoldBright.copy(alpha = 0.45f), Color(0xFF153A75), RoyalColors.NavyDeep)
+                                count > 0 -> listOf(Color(0xFF1F4C94), Color(0xFF0C214A))
+                                else -> listOf(RoyalColors.NavySurface.copy(alpha = 0.6f), RoyalColors.NavyDeep.copy(alpha = 0.7f))
+                            }
+                        )
+                    )
+                    .border(if (selected) 2.6.dp else 2.dp, border, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
                 PowerUpArtwork(
                     powerUp = powerUp,
                     contentDescription = label,
+                    selected = selected,
+                    reduceMotion = reduceMotion,
                     modifier = Modifier
                         .size(36.dp)
                         .alpha(if (count > 0) 1f else 0.42f)
                 )
-                if (count > 0) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(RoyalColors.GoldBright)
-                            .border(1.dp, RoyalColors.NavyDeep, CircleShape)
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = count.toString(),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = RoyalColors.NavyDeep
+            }
+
+            if (count > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(21.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFFFF5968), Color(0xFFC41023))
+                            )
                         )
-                    }
-                } else {
-                    Image(
-                        painter = painterResource(R.drawable.kit_ic_lock),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(14.dp)
+                        .border(1.4.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = count.toString(),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
                     )
                 }
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.kit_ic_lock),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(16.dp)
+                )
             }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (count > 0) RoyalColors.Cream else RoyalColors.Slate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = if (count > 0) RoyalColors.Cream else RoyalColors.Slate,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

@@ -151,13 +151,14 @@ fun MainMenuScreen(vm: GameViewModel) {
                             StatBadgeChip(
                                 icon = Icons.Filled.MonetizationOn,
                                 value = profile.coins.toString(),
-                                tint = RoyalColors.Gold
+                                tint = RoyalColors.Gold,
+                                kitIconRes = R.drawable.obj_hud_coin
                             )
                             StatBadgeChip(
                                 icon = Icons.Filled.Star,
                                 value = profile.totalStars.toString(),
                                 tint = RoyalColors.GoldBright,
-                                kitIconRes = R.drawable.kit_ic_star
+                                kitIconRes = R.drawable.obj_hud_star
                             )
                         }
 
@@ -501,18 +502,33 @@ private fun RoyalCourtyardHeroCard(
                 }
             }
 
-            // Balanced King Mascot Vignette in Upper End Corner
-            Image(
-                painter = painterResource(R.drawable.img_king_royal),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            // Sculpted King Portrait Medallion with Golden Radial Halo (Image-1 Hero)
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(14.dp)
-                    .size(62.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, RoyalColors.GoldBright, CircleShape)
-            )
+                    .padding(12.dp)
+                    .size(78.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(RoyalColors.GoldBright.copy(alpha = 0.52f), Color.Transparent)
+                        ),
+                        radius = size.minDimension * 0.56f,
+                        center = center
+                    )
+                }
+                Image(
+                    painter = painterResource(R.drawable.img_king_royal),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(66.dp)
+                        .clip(CircleShape)
+                        .border(2.4.dp, RoyalColors.GoldBright, CircleShape)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -522,23 +538,23 @@ private fun RoyalCourtyardHeroCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = RoyalColors.Gold.copy(alpha = 0.22f),
-                    border = BorderStroke(1.dp, RoyalColors.Gold.copy(alpha = 0.65f))
+                    color = RoyalColors.CrimsonDeep.copy(alpha = 0.85f),
+                    border = BorderStroke(1.2.dp, RoyalColors.GoldBright.copy(alpha = 0.8f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(R.drawable.kit_ic_crown),
+                            painter = painterResource(R.drawable.sp3d_royal_crown),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = seasonTitle,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = RoyalColors.GoldBright,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -554,7 +570,7 @@ private fun RoyalCourtyardHeroCard(
                 Text(
                     text = "$gameSubtitle • $levelBadge",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = RoyalColors.Gold
+                    color = RoyalColors.GoldBright
                 )
             }
         }
@@ -582,9 +598,9 @@ private fun PrimaryPlayAndRealmButtons(
         RoyalButton(
             text = if (isAr) "$stringsPlay • م.$highestLevel" else "$stringsPlay • Lv.$highestLevel",
             onClick = onPlayCurrent,
-            modifier = Modifier.weight(1.35f),
-            tone = RoyalButtonTone.GOLD,
-            kitIconRes = R.drawable.kit_ic_crown,
+            modifier = Modifier.weight(1.38f),
+            tone = RoyalButtonTone.EMERALD,
+            kitIconRes = R.drawable.sp3d_royal_crown,
             reduceMotion = reduceMotion,
             testTag = "menu_play_button"
         )
@@ -592,8 +608,8 @@ private fun PrimaryPlayAndRealmButtons(
             text = stringsMap,
             onClick = onOpenMap,
             modifier = Modifier.weight(1f),
-            tone = RoyalButtonTone.EMERALD,
-            icon = Icons.Filled.Map,
+            tone = RoyalButtonTone.GOLD,
+            kitIconRes = R.drawable.obj_ic_map_pin,
             reduceMotion = reduceMotion,
             testTag = "menu_map_button"
         )
@@ -680,6 +696,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = shopTitle,
             icon = Icons.Filled.Storefront,
+            kitIconRes = R.drawable.obj_ic_shop_cart,
             tone = RoyalButtonTone.GOLD,
             accent = RoyalColors.Gold,
             badgeText = null,
@@ -690,7 +707,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = dailyTitle,
             icon = Icons.Filled.CardGiftcard,
-            kitIconRes = R.drawable.kit_ic_gift,
+            kitIconRes = R.drawable.obj_ic_gift_btn,
             tone = RoyalButtonTone.EMERALD,
             accent = RoyalColors.Emerald,
             badgeText = if (dailyReady) "!" else null,
@@ -701,7 +718,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = questsTitle,
             icon = Icons.Filled.EmojiEvents,
-            kitIconRes = R.drawable.kit_ic_trophy,
+            kitIconRes = R.drawable.obj_trophy_gold,
             tone = RoyalButtonTone.CYAN,
             accent = RoyalColors.Cyan,
             badgeText = if (claimableQuestsCount > 0) "$claimableQuestsCount" else null,
@@ -712,7 +729,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = relicHallTitle,
             icon = Icons.Filled.AccountBalance,
-            kitIconRes = R.drawable.kit_piece_arcane_orb,
+            kitIconRes = R.drawable.obj_gem_amethyst_hex,
             tone = RoyalButtonTone.AMETHYST,
             accent = RoyalColors.Amethyst,
             badgeText = "$equippedRelicsCount/2",

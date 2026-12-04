@@ -73,13 +73,12 @@ fun ShopDialog(vm: GameViewModel) {
     val strings by vm.strings.collectAsStateWithLifecycle()
 
     Dialog(onDismissRequest = { vm.closeShop() }) {
-        RoyalPanel {
-            RoyalDialogHeader(
+        RoyalPanel(borderColor = RoyalColors.GoldBright) {
+            com.example.relics.ui.components.RoyalShopAwningHeader(
                 title = strings.shopTitle,
                 subtitle = "${strings.coinsLabel}: ${profile.coins}",
                 onClose = { vm.closeShop() },
                 closeContentDescription = strings.close,
-                icon = Icons.Filled.Storefront,
                 closeTestTag = "shop_close_button"
             )
             Spacer(Modifier.height(10.dp))
@@ -106,13 +105,28 @@ fun ShopDialog(vm: GameViewModel) {
                     }
                     val canAfford = profile.coins >= offer.coinCost
 
-                    RoyalPanel(containerColor = RoyalColors.NavyCard, contentPadding = PaddingValues(12.dp)) {
+                    RoyalPanel(
+                        borderColor = if (offer.isBundle) RoyalColors.GoldBright else RoyalColors.Gold.copy(alpha = 0.45f),
+                        containerColor = RoyalColors.NavyCard,
+                        contentPadding = PaddingValues(12.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            PowerUpArtwork(
-                                powerUp = offer.powerUp ?: PowerUpType.KINGS_SEAL,
-                                contentDescription = title,
-                                modifier = Modifier.size(40.dp)
-                            )
+                            if (offer.isBundle) {
+                                Image(
+                                    painter = painterResource(
+                                        if (offer.quantity >= 3) R.drawable.obj_chest_purple else R.drawable.obj_chest_gold
+                                    ),
+                                    contentDescription = title,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(44.dp)
+                                )
+                            } else {
+                                PowerUpArtwork(
+                                    powerUp = offer.powerUp ?: PowerUpType.KINGS_SEAL,
+                                    contentDescription = title,
+                                    modifier = Modifier.size(42.dp)
+                                )
+                            }
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(title, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream)
@@ -122,8 +136,9 @@ fun ShopDialog(vm: GameViewModel) {
                                 text = "${offer.coinCost}",
                                 onClick = { vm.buyShopOffer(offer) },
                                 enabled = canAfford,
-                                tone = if (canAfford) RoyalButtonTone.GOLD else RoyalButtonTone.NAVY,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                tone = if (canAfford) RoyalButtonTone.EMERALD else RoyalButtonTone.NAVY,
+                                kitIconRes = R.drawable.obj_hud_coin,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 testTag = "shop_buy_${offer.id}"
                             )
                         }

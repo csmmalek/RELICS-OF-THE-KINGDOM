@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
@@ -91,29 +92,35 @@ fun RoyalAnimatedBackground(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
+                        Color(0xFF0A1436),
                         RoyalColors.NavyDeep,
-                        RoyalColors.NavySurface,
-                        RoyalColors.NavyDeep
+                        Color(0xFF140D33)
                     )
                 )
             )
     ) {
         if (graphicsQuality != GraphicsQuality.LOW) {
-            val starCount = if (graphicsQuality == GraphicsQuality.HIGH) 30 else 14
+            val starCount = if (graphicsQuality == GraphicsQuality.HIGH) 34 else 14
             Canvas(modifier = Modifier.fillMaxSize()) {
-                // Soft upper royal nebula glow
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(RoyalColors.Amethyst.copy(alpha = 0.14f), Color.Transparent)
+                        listOf(RoyalColors.Amethyst.copy(alpha = 0.16f), Color.Transparent)
                     ),
-                    radius = size.width * 0.65f,
-                    center = Offset(size.width * 0.5f, size.height * 0.16f)
+                    radius = size.width * 0.7f,
+                    center = Offset(size.width * 0.5f, size.height * 0.18f)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(RoyalColors.Cyan.copy(alpha = 0.10f), Color.Transparent)
+                    ),
+                    radius = size.width * 0.55f,
+                    center = Offset(size.width * 0.85f, size.height * 0.78f)
                 )
                 for (i in 0 until starCount) {
                     val px = ((i * 73 % 100) / 100f) * size.width
                     val py = (((i * 41 % 100) / 100f + drift * 0.25f) % 1f) * size.height
-                    val radius = (1.5f + (i % 3) * 1.1f).dp.toPx()
-                    val alpha = 0.14f + 0.20f * absSin(drift * 6.28f + i)
+                    val radius = (1.5f + (i % 3) * 1.15f).dp.toPx()
+                    val alpha = 0.16f + 0.24f * absSin(drift * 6.28f + i)
                     drawCircle(
                         color = if (i % 4 == 0) RoyalColors.Cyan.copy(alpha = alpha) else RoyalColors.GoldBright.copy(alpha = alpha),
                         radius = radius,
@@ -139,14 +146,14 @@ fun KingMascotBadge(
     val ringColor = when {
         dangerMeter >= 0.72f -> RoyalColors.Crimson
         dangerMeter >= 0.45f -> RoyalColors.Amber
-        else -> RoyalColors.Gold
+        else -> RoyalColors.GoldBright
     }
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(46.dp)
             .clip(CircleShape)
             .background(RoyalColors.NavyDeep)
-            .border(2.dp, ringColor, CircleShape),
+            .border(2.2.dp, ringColor, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -178,8 +185,8 @@ fun NightmareDangerBanner(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(RoyalColors.CrimsonDeep.copy(alpha = 0.55f))
-            .border(1.2.dp, dangerColor.copy(alpha = 0.7f), shape)
+            .background(RoyalColors.CrimsonDeep.copy(alpha = 0.58f))
+            .border(1.4.dp, dangerColor.copy(alpha = 0.75f), shape)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -225,21 +232,25 @@ fun NightmareDangerBanner(
 
 private enum class ParticleShape {
     ORB,
-    DIAMOND,
+    CRYSTAL_SHARD,
     SPLINTER,
-    SPARK_RAY
+    SPARK_RAY,
+    GOLD_COIN,
+    SMOKE_PUFF
 }
 
 private class ParticleSlot {
     var active: Boolean = false
     var bornAtMs: Long = 0L
-    var lifeMs: Float = 520f
+    var lifeMs: Float = 560f
     var originRow: Float = 0f
     var originCol: Float = 0f
     var velXCells: Float = 0f
     var velYCells: Float = 0f
     var gravityCells: Float = 0f
-    var radiusScale: Float = 0.12f
+    var radiusScale: Float = 0.13f
+    var rotDeg: Float = 0f
+    var rotSpeed: Float = 0f
     var color: Color = Color.White
     var shape: ParticleShape = ParticleShape.ORB
 }
@@ -247,81 +258,99 @@ private class ParticleSlot {
 private class RecycledParticlePool(private val capacity: Int) {
     val slots = Array(capacity) { ParticleSlot() }
     private var cursor = 0
-    private val seenEventIds = HashSet<Long>(64)
+    private val seenEventIds = HashSet<Long>(80)
 
     fun ingestEvents(events: List<VfxEvent>, quality: GraphicsQuality) {
         val activeBudget = when (quality) {
-            GraphicsQuality.LOW -> 24
-            GraphicsQuality.MEDIUM -> 56
+            GraphicsQuality.LOW -> 28
+            GraphicsQuality.MEDIUM -> 72
             GraphicsQuality.HIGH -> capacity
         }
         for (ev in events) {
             if (!seenEventIds.add(ev.id)) continue
             val count = when (ev.kind) {
-                VfxKind.BOMB_BLAST -> if (quality == GraphicsQuality.HIGH) 12 else 6
-                VfxKind.ARCANE_CROSS, VfxKind.SEAL_SURGE -> if (quality == GraphicsQuality.HIGH) 10 else 6
-                VfxKind.ICE_SHATTER, VfxKind.CRATE_BREAK -> if (quality == GraphicsQuality.LOW) 3 else 6
-                VfxKind.LIGHTNING_ROW, VfxKind.LIGHTNING_COL -> if (quality == GraphicsQuality.LOW) 3 else 7
-                VfxKind.FIRE_EXTINGUISH, VfxKind.PORTAL_WARP -> if (quality == GraphicsQuality.LOW) 2 else 5
-                else -> if (quality == GraphicsQuality.LOW) 2 else 5
+                VfxKind.BOMB_BLAST -> if (quality == GraphicsQuality.HIGH) 14 else 7
+                VfxKind.ARCANE_CROSS, VfxKind.SEAL_SURGE -> if (quality == GraphicsQuality.HIGH) 12 else 6
+                VfxKind.ICE_SHATTER, VfxKind.CRATE_BREAK -> if (quality == GraphicsQuality.LOW) 4 else 8
+                VfxKind.LIGHTNING_ROW, VfxKind.LIGHTNING_COL -> if (quality == GraphicsQuality.LOW) 4 else 8
+                VfxKind.FIRE_EXTINGUISH, VfxKind.PORTAL_WARP -> if (quality == GraphicsQuality.LOW) 3 else 6
+                else -> if (quality == GraphicsQuality.LOW) 3 else 7
             }
             val accent = pieceAccentColor(ev.pieceType)
+            val isComboReward = (ev.pointsText?.contains("1") == true || ev.pointsText?.contains("2") == true || ev.pointsText?.contains("5") == true) &&
+                ev.kind == VfxKind.SHATTER
+
             for (k in 0 until count) {
                 val slot = slots[cursor % activeBudget]
                 cursor = (cursor + 1) % activeBudget
-                val ang = ((k * (360.0 / count)) + (ev.id % 37) * 5.0) * PI / 180.0
+                val ang = ((k * (360.0 / count)) + (ev.id % 37) * 7.0) * PI / 180.0
                 val speed = when (ev.kind) {
-                    VfxKind.BOMB_BLAST -> 1.55f + (k % 3) * 0.45f
-                    VfxKind.SEAL_SURGE, VfxKind.ARCANE_CROSS -> 1.85f + (k % 2) * 0.55f
-                    VfxKind.ICE_SHATTER -> 0.95f + (k % 3) * 0.25f
-                    VfxKind.CRATE_BREAK -> 0.85f + (k % 3) * 0.28f
-                    VfxKind.FIRE_EXTINGUISH -> 0.75f
-                    else -> 0.95f + (k % 2) * 0.35f
+                    VfxKind.BOMB_BLAST -> 1.75f + (k % 4) * 0.42f
+                    VfxKind.SEAL_SURGE, VfxKind.ARCANE_CROSS -> 1.95f + (k % 3) * 0.48f
+                    VfxKind.ICE_SHATTER -> 1.15f + (k % 3) * 0.32f
+                    VfxKind.CRATE_BREAK -> 1.05f + (k % 3) * 0.34f
+                    VfxKind.FIRE_EXTINGUISH -> 0.85f
+                    else -> 1.10f + (k % 3) * 0.34f
                 }
                 slot.active = true
                 slot.bornAtMs = ev.createdAtMs
                 slot.lifeMs = when (ev.kind) {
-                    VfxKind.BOMB_BLAST, VfxKind.ARCANE_CROSS, VfxKind.SEAL_SURGE -> 650f
-                    else -> 500f
+                    VfxKind.BOMB_BLAST, VfxKind.ARCANE_CROSS, VfxKind.SEAL_SURGE -> 720f
+                    else -> 560f
                 }
                 slot.originRow = ev.row + 0.5f
                 slot.originCol = ev.col + 0.5f
                 slot.velXCells = cos(ang).toFloat() * speed
                 slot.velYCells = if (ev.kind == VfxKind.FIRE_EXTINGUISH) {
-                    -1.2f - (k % 3) * 0.3f
+                    -1.35f - (k % 3) * 0.35f
                 } else {
                     sin(ang).toFloat() * speed
                 }
                 slot.gravityCells = when (ev.kind) {
-                    VfxKind.CRATE_BREAK, VfxKind.ICE_SHATTER -> 1.6f
-                    VfxKind.SHATTER -> 0.9f
-                    else -> 0f
+                    VfxKind.CRATE_BREAK, VfxKind.ICE_SHATTER -> 2.1f
+                    VfxKind.SHATTER -> if (isComboReward && k % 2 == 0) 2.2f else 1.2f
+                    VfxKind.BOMB_BLAST -> 0.55f
+                    else -> 0.25f
                 }
+                slot.rotDeg = (k * 43f) % 360f
+                slot.rotSpeed = if (k % 2 == 0) 280f else -240f
                 slot.radiusScale = when (ev.kind) {
-                    VfxKind.BOMB_BLAST -> 0.14f
-                    VfxKind.ICE_SHATTER, VfxKind.CRATE_BREAK -> 0.13f
-                    else -> 0.11f
+                    VfxKind.BOMB_BLAST -> if (k % 3 == 0) 0.22f else 0.15f
+                    VfxKind.ICE_SHATTER, VfxKind.CRATE_BREAK -> 0.14f
+                    else -> 0.13f
                 }
                 slot.shape = when (ev.kind) {
-                    VfxKind.ICE_SHATTER -> ParticleShape.DIAMOND
+                    VfxKind.ICE_SHATTER -> ParticleShape.CRYSTAL_SHARD
                     VfxKind.CRATE_BREAK -> ParticleShape.SPLINTER
+                    VfxKind.BOMB_BLAST -> if (k % 3 == 0) ParticleShape.SMOKE_PUFF else ParticleShape.SPARK_RAY
                     VfxKind.ARCANE_CROSS, VfxKind.SEAL_SURGE -> ParticleShape.SPARK_RAY
+                    VfxKind.LIGHTNING_ROW, VfxKind.LIGHTNING_COL -> ParticleShape.SPARK_RAY
+                    VfxKind.SHATTER -> when {
+                        isComboReward && k % 3 == 0 -> ParticleShape.GOLD_COIN
+                        k % 2 == 0 -> ParticleShape.CRYSTAL_SHARD
+                        else -> ParticleShape.SPARK_RAY
+                    }
                     else -> ParticleShape.ORB
                 }
                 slot.color = when (ev.kind) {
-                    VfxKind.BOMB_BLAST -> if (k % 2 == 0) RoyalColors.Amber else RoyalColors.Crimson
-                    VfxKind.LIGHTNING_ROW, VfxKind.LIGHTNING_COL -> if (k % 2 == 0) RoyalColors.Cyan else Color.White
-                    VfxKind.ARCANE_CROSS -> if (k % 2 == 0) Color(0xFFE7B3FF) else RoyalColors.GoldBright
-                    VfxKind.SEAL_SURGE -> listOf(RoyalColors.GoldBright, RoyalColors.Cyan, RoyalColors.Amethyst, RoyalColors.Emerald)[k % 4]
-                    VfxKind.ICE_SHATTER -> Color(0xFFD6FAFF)
-                    VfxKind.CRATE_BREAK -> RoyalColors.GoldDark
+                    VfxKind.BOMB_BLAST -> when (k % 3) {
+                        0 -> Color(0xFF422820)
+                        1 -> Color(0xFFFFA726)
+                        else -> Color(0xFFFF3D3D)
+                    }
+                    VfxKind.LIGHTNING_ROW, VfxKind.LIGHTNING_COL -> if (k % 2 == 0) Color(0xFF4CF4FF) else Color.White
+                    VfxKind.ARCANE_CROSS -> if (k % 2 == 0) Color(0xFFE07CFF) else RoyalColors.GoldBright
+                    VfxKind.SEAL_SURGE -> listOf(RoyalColors.GoldBright, RoyalColors.Cyan, Color(0xFFC94CFF), RoyalColors.Emerald)[k % 4]
+                    VfxKind.ICE_SHATTER -> if (k % 2 == 0) Color(0xFFE0FAFF) else Color(0xFF39C6FF)
+                    VfxKind.CRATE_BREAK -> if (k % 2 == 0) Color(0xFFD68D3E) else Color(0xFF9E6B3B)
                     VfxKind.FIRE_EXTINGUISH -> RoyalColors.Emerald
-                    VfxKind.PORTAL_WARP -> RoyalColors.Amethyst
+                    VfxKind.PORTAL_WARP -> Color(0xFFC84CFF)
+                    VfxKind.SHATTER -> if (slot.shape == ParticleShape.GOLD_COIN) RoyalColors.GoldBright else accent
                     else -> accent
                 }
             }
         }
-        if (seenEventIds.size > 240) {
+        if (seenEventIds.size > 260) {
             val activeIds = events.map { it.id }.toSet()
             seenEventIds.retainAll(activeIds)
         }
@@ -338,7 +367,7 @@ fun BoardVfxOverlay(
     modifier: Modifier = Modifier
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val pool = remember { RecycledParticlePool(96) }
+    val pool = remember { RecycledParticlePool(120) }
     var frameNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(vfxEvents, graphicsQuality, reduceMotion) {
@@ -351,7 +380,7 @@ fun BoardVfxOverlay(
                 frameNowMs = System.currentTimeMillis()
             }
             val latest = vfxEvents.maxOfOrNull { it.createdAtMs } ?: 0L
-            if (frameNowMs - latest > 850L) break
+            if (frameNowMs - latest > 900L) break
         }
     }
 
@@ -360,11 +389,11 @@ fun BoardVfxOverlay(
         val cellW = size.width / cols
         val cellH = size.height / rows
 
-        // 1) Draw primary shockwaves, beams & floating score popups per active VfxEvent
+        // 1) Image-4 Styled Layered Shockwaves, Electric Bolts, Fireballs, Ice Spikes & Vortexes
         vfxEvents.forEach { ev ->
             val elapsed = (frameNowMs - ev.createdAtMs).coerceAtLeast(0L)
-            if (elapsed > 760L) return@forEach
-            val progress = (elapsed / 760f).coerceIn(0f, 1f)
+            if (elapsed > 800L) return@forEach
+            val progress = (elapsed / 800f).coerceIn(0f, 1f)
             val alpha = (1f - progress).coerceIn(0f, 1f)
             val cx = (ev.col + 0.5f) * cellW
             val cy = (ev.row + 0.5f) * cellH
@@ -372,113 +401,82 @@ fun BoardVfxOverlay(
 
             when (ev.kind) {
                 VfxKind.LIGHTNING_ROW -> {
-                    drawLightningRowBeam(cy = cy, width = size.width, cellH = cellH, alpha = alpha, color = RoyalColors.Cyan)
+                    drawLightningRowBeam(cy = cy, width = size.width, cellH = cellH, alpha = alpha, color = Color(0xFF2CD8FF))
                 }
                 VfxKind.LIGHTNING_COL -> {
-                    drawLightningColBeam(cx = cx, height = size.height, cellW = cellW, alpha = alpha, color = RoyalColors.Cyan)
+                    drawLightningColBeam(cx = cx, height = size.height, cellW = cellW, alpha = alpha, color = Color(0xFF2CD8FF))
                 }
                 VfxKind.ARCANE_CROSS -> {
-                    drawLightningRowBeam(cy = cy, width = size.width, cellH = cellH * 1.15f, alpha = alpha, color = Color(0xFFD17BFF))
+                    drawLightningRowBeam(cy = cy, width = size.width, cellH = cellH * 1.15f, alpha = alpha, color = Color(0xFFCF5EFF))
                     drawLightningColBeam(cx = cx, height = size.height, cellW = cellW * 1.15f, alpha = alpha, color = RoyalColors.GoldBright)
-                    drawCircle(
-                        color = Color.White.copy(alpha = alpha * 0.72f),
-                        radius = cellW * (0.35f + progress * 1.35f),
-                        center = Offset(cx, cy),
-                        style = Stroke(width = cellW * 0.16f * alpha)
-                    )
+                    drawPurpleVortex(cx = cx, cy = cy, maxR = cellW * 1.5f, progress = progress, alpha = alpha)
                 }
                 VfxKind.BOMB_BLAST -> {
-                    drawCircle(
-                        color = Color.White.copy(alpha = (1f - progress * 2.2f).coerceIn(0f, 0.85f)),
-                        radius = cellW * (0.4f + progress * 1.1f),
-                        center = Offset(cx, cy)
-                    )
-                    drawCircle(
-                        color = RoyalColors.Amber.copy(alpha = alpha * 0.78f),
-                        radius = cellW * (0.45f + progress * 2.2f),
-                        center = Offset(cx, cy),
-                        style = Stroke(width = cellW * 0.24f * alpha)
-                    )
-                    drawCircle(
-                        color = RoyalColors.Crimson.copy(alpha = alpha * 0.5f),
-                        radius = cellW * (0.28f + progress * 1.5f),
-                        center = Offset(cx, cy)
-                    )
+                    drawFireballBlast(cx = cx, cy = cy, cellW = cellW, progress = progress, alpha = alpha)
                 }
                 VfxKind.SEAL_SURGE -> {
-                    val rainbowColors = listOf(RoyalColors.GoldBright, RoyalColors.Cyan, RoyalColors.Amethyst, RoyalColors.Emerald)
+                    drawPurpleVortex(cx = cx, cy = cy, maxR = cellW * 2.2f, progress = progress, alpha = alpha)
+                    val rainbowColors = listOf(RoyalColors.GoldBright, Color(0xFF2EE8FF), Color(0xFFD55CFF), Color(0xFF39E88A))
                     rainbowColors.forEachIndexed { idx, ringColor ->
                         drawCircle(
                             color = ringColor.copy(alpha = alpha * 0.72f),
-                            radius = cellW * (0.32f + progress * (2.5f - idx * 0.35f)),
+                            radius = cellW * (0.35f + progress * (2.6f - idx * 0.35f)),
                             center = Offset(cx, cy),
-                            style = Stroke(width = cellW * 0.12f * alpha)
+                            style = Stroke(width = cellW * 0.11f * alpha)
                         )
                     }
                 }
                 VfxKind.ICE_SHATTER -> {
-                    drawCircle(
-                        color = Color(0xFFBDF7FF).copy(alpha = alpha * 0.8f),
-                        radius = cellW * (0.28f + progress * 0.92f),
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 3.dp.toPx())
-                    )
+                    drawIceCrystalBurst(cx = cx, cy = cy, cellW = cellW, progress = progress, alpha = alpha)
                 }
                 VfxKind.CRATE_BREAK -> {
+                    // Expanding golden-stone shockwave ring
                     drawCircle(
-                        color = RoyalColors.GoldDark.copy(alpha = alpha * 0.65f),
-                        radius = cellW * (0.24f + progress * 0.82f),
+                        brush = Brush.radialGradient(
+                            listOf(Color.Transparent, RoyalColors.GoldBright.copy(alpha = alpha * 0.75f), Color.Transparent),
+                            center = Offset(cx, cy),
+                            radius = (cellW * (0.4f + progress * 1.15f)).coerceAtLeast(1f)
+                        ),
+                        radius = cellW * (0.4f + progress * 1.15f),
+                        center = Offset(cx, cy)
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFD86B).copy(alpha = alpha * 0.85f),
+                        radius = cellW * (0.28f + progress * 0.95f),
                         center = Offset(cx, cy),
-                        style = Stroke(width = 2.5.dp.toPx())
+                        style = Stroke(width = 3.dp.toPx() * alpha)
                     )
                 }
                 VfxKind.FIRE_EXTINGUISH -> {
                     drawCircle(
-                        color = RoyalColors.Emerald.copy(alpha = alpha * 0.78f),
+                        color = RoyalColors.Emerald.copy(alpha = alpha * 0.82f),
                         radius = cellW * (0.25f + progress * 0.95f),
                         center = Offset(cx, cy - progress * cellH * 0.32f),
                         style = Stroke(width = 3.dp.toPx())
                     )
                 }
                 VfxKind.PORTAL_WARP -> {
-                    rotate(degrees = progress * 220f, pivot = Offset(cx, cy)) {
-                        drawArc(
-                            color = RoyalColors.Cyan.copy(alpha = alpha),
-                            startAngle = 0f,
-                            sweepAngle = 210f,
-                            useCenter = false,
-                            topLeft = Offset(cx - cellW * 0.42f, cy - cellH * 0.42f),
-                            size = Size(cellW * 0.84f, cellH * 0.84f),
-                            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
+                    drawPurpleVortex(cx = cx, cy = cy, maxR = cellW * 0.95f, progress = progress, alpha = alpha)
                 }
                 else -> {
-                    drawCircle(
-                        color = accent.copy(alpha = alpha * 0.48f),
-                        radius = cellW * (0.22f + progress * 0.72f),
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 2.2.dp.toPx())
-                    )
+                    // Golden Star Core Flash + Gem Halo
+                    drawStarburstFlash(cx = cx, cy = cy, maxR = cellW * (0.32f + progress * 0.85f), color = accent, alpha = alpha)
                 }
             }
 
             // Floating outlined score popup
             ev.pointsText?.takeIf { it.isNotBlank() }?.let { txt ->
-                val textStyle = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                val textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                 val shadowMeasured = textMeasurer.measure(
                     text = txt,
-                    style = textStyle.copy(color = RoyalColors.NavyDeep.copy(alpha = alpha * 0.9f))
+                    style = textStyle.copy(color = RoyalColors.NavyDeep.copy(alpha = alpha * 0.92f))
                 )
                 val mainMeasured = textMeasurer.measure(
                     text = txt,
                     style = textStyle.copy(color = RoyalColors.GoldBright.copy(alpha = alpha))
                 )
                 val tx = (cx - mainMeasured.size.width / 2f).coerceIn(4f, (size.width - mainMeasured.size.width - 4f).coerceAtLeast(4f))
-                val ty = (cy - cellH * 0.25f - progress * cellH * 0.78f).coerceAtLeast(2f)
+                val ty = (cy - cellH * 0.28f - progress * cellH * 0.84f).coerceAtLeast(2f)
                 drawText(shadowMeasured, topLeft = Offset(tx + 1.5f, ty + 1.5f))
                 drawText(mainMeasured, topLeft = Offset(tx, ty))
             }
@@ -497,7 +495,8 @@ fun BoardVfxOverlay(
                 val pAlpha = (1f - t).coerceIn(0f, 1f)
                 val px = (slot.originCol + slot.velXCells * t) * cellW
                 val py = (slot.originRow + slot.velYCells * t + 0.5f * slot.gravityCells * t * t) * cellH
-                val rad = (cellW * slot.radiusScale * (1f - t * 0.45f)).coerceAtLeast(1.5f)
+                val rad = (cellW * slot.radiusScale * (1f - t * 0.4f)).coerceAtLeast(1.6f)
+                val curRot = slot.rotDeg + slot.rotSpeed * t
 
                 when (slot.shape) {
                     ParticleShape.ORB -> {
@@ -507,30 +506,54 @@ fun BoardVfxOverlay(
                             center = Offset(px, py)
                         )
                     }
-                    ParticleShape.DIAMOND -> {
-                        val p = Path().apply {
-                            moveTo(px, py - rad * 1.4f)
-                            lineTo(px + rad, py)
-                            lineTo(px, py + rad * 1.4f)
-                            lineTo(px - rad, py)
-                            close()
+                    ParticleShape.SMOKE_PUFF -> {
+                        drawCircle(
+                            color = slot.color.copy(alpha = pAlpha * 0.55f),
+                            radius = rad * (1f + t * 0.8f),
+                            center = Offset(px, py)
+                        )
+                    }
+                    ParticleShape.CRYSTAL_SHARD -> {
+                        rotate(degrees = curRot, pivot = Offset(px, py)) {
+                            val p = Path().apply {
+                                moveTo(px, py - rad * 1.5f)
+                                lineTo(px + rad * 0.85f, py)
+                                lineTo(px, py + rad * 1.5f)
+                                lineTo(px - rad * 0.85f, py)
+                                close()
+                            }
+                            drawPath(p, color = slot.color.copy(alpha = pAlpha))
+                            drawPath(p, color = Color.White.copy(alpha = pAlpha * 0.7f), style = Stroke(width = 1.dp.toPx()))
                         }
-                        drawPath(p, color = slot.color.copy(alpha = pAlpha))
                     }
                     ParticleShape.SPLINTER -> {
-                        drawRect(
-                            color = slot.color.copy(alpha = pAlpha),
-                            topLeft = Offset(px - rad * 1.1f, py - rad * 0.5f),
-                            size = Size(rad * 2.2f, rad)
-                        )
+                        rotate(degrees = curRot, pivot = Offset(px, py)) {
+                            drawRect(
+                                color = slot.color.copy(alpha = pAlpha),
+                                topLeft = Offset(px - rad * 1.25f, py - rad * 0.45f),
+                                size = Size(rad * 2.5f, rad * 0.9f)
+                            )
+                        }
                     }
                     ParticleShape.SPARK_RAY -> {
                         drawLine(
                             color = slot.color.copy(alpha = pAlpha),
-                            start = Offset(px - slot.velXCells * cellW * 0.14f, py - slot.velYCells * cellH * 0.14f),
+                            start = Offset(px - slot.velXCells * cellW * 0.16f, py - slot.velYCells * cellH * 0.16f),
                             end = Offset(px, py),
-                            strokeWidth = (rad * 0.85f).coerceAtLeast(1.5f),
+                            strokeWidth = (rad * 0.85f).coerceAtLeast(1.6f),
                             cap = StrokeCap.Round
+                        )
+                    }
+                    ParticleShape.GOLD_COIN -> {
+                        drawCircle(
+                            color = RoyalColors.GoldBright.copy(alpha = pAlpha),
+                            radius = rad * 1.15f,
+                            center = Offset(px, py)
+                        )
+                        drawCircle(
+                            color = Color(0xFFFFF5B8).copy(alpha = pAlpha),
+                            radius = rad * 0.65f,
+                            center = Offset(px, py)
                         )
                     }
                 }
@@ -539,7 +562,146 @@ fun BoardVfxOverlay(
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLightningRowBeam(
+private fun DrawScope.drawStarburstFlash(
+    cx: Float,
+    cy: Float,
+    maxR: Float,
+    color: Color,
+    alpha: Float
+) {
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = alpha * 0.9f), color.copy(alpha = alpha * 0.55f), Color.Transparent),
+            center = Offset(cx, cy),
+            radius = maxR.coerceAtLeast(1f)
+        ),
+        radius = maxR,
+        center = Offset(cx, cy)
+    )
+    for (i in 0 until 6) {
+        val a = (i * 60f) * PI / 180.0
+        val r = maxR * (if (i % 2 == 0) 0.95f else 0.65f)
+        drawLine(
+            color = Color(0xFFFFF6B3).copy(alpha = alpha * 0.85f),
+            start = Offset(cx, cy),
+            end = Offset(cx + cos(a).toFloat() * r, cy + sin(a).toFloat() * r),
+            strokeWidth = 2.2.dp.toPx() * alpha,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
+private fun DrawScope.drawFireballBlast(
+    cx: Float,
+    cy: Float,
+    cellW: Float,
+    progress: Float,
+    alpha: Float
+) {
+    // Fiery outer blast wave
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(
+                Color.White.copy(alpha = (1f - progress * 1.8f).coerceIn(0f, 0.9f)),
+                Color(0xFFFFD54F).copy(alpha = alpha * 0.82f),
+                Color(0xFFFF5722).copy(alpha = alpha * 0.65f),
+                Color.Transparent
+            ),
+            center = Offset(cx, cy),
+            radius = (cellW * (0.5f + progress * 2.2f)).coerceAtLeast(1f)
+        ),
+        radius = cellW * (0.5f + progress * 2.2f),
+        center = Offset(cx, cy)
+    )
+    // Shockwave ring
+    drawCircle(
+        color = Color(0xFFFFC107).copy(alpha = alpha * 0.85f),
+        radius = cellW * (0.45f + progress * 2.4f),
+        center = Offset(cx, cy),
+        style = Stroke(width = (cellW * 0.22f * alpha).coerceAtLeast(1.5f))
+    )
+    // Layered ember clouds around core
+    for (i in 0 until 5) {
+        val a = (i * 72f + progress * 40f) * PI / 180.0
+        val dist = cellW * (0.35f + progress * 0.95f)
+        drawCircle(
+            color = Color(0xFFFF4B2B).copy(alpha = alpha * 0.55f),
+            radius = cellW * (0.35f + progress * 0.25f),
+            center = Offset(cx + cos(a).toFloat() * dist, cy + sin(a).toFloat() * dist)
+        )
+    }
+}
+
+private fun DrawScope.drawPurpleVortex(
+    cx: Float,
+    cy: Float,
+    maxR: Float,
+    progress: Float,
+    alpha: Float
+) {
+    val curR = (maxR * (0.32f + progress * 0.72f)).coerceAtLeast(2f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFFE78CFF).copy(alpha = alpha * 0.65f), Color(0xFF7014CC).copy(alpha = alpha * 0.45f), Color.Transparent),
+            center = Offset(cx, cy),
+            radius = curR
+        ),
+        radius = curR,
+        center = Offset(cx, cy)
+    )
+    rotate(degrees = progress * 340f, pivot = Offset(cx, cy)) {
+        for (i in 0 until 3) {
+            drawArc(
+                color = if (i % 2 == 0) Color(0xFFE48BFF).copy(alpha = alpha * 0.9f) else RoyalColors.GoldBright.copy(alpha = alpha * 0.85f),
+                startAngle = i * 120f,
+                sweepAngle = 82f,
+                useCenter = false,
+                topLeft = Offset(cx - curR * 0.78f, cy - curR * 0.78f),
+                size = Size(curR * 1.56f, curR * 1.56f),
+                style = Stroke(width = (3.5.dp.toPx() * alpha).coerceAtLeast(1.2f), cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawIceCrystalBurst(
+    cx: Float,
+    cy: Float,
+    cellW: Float,
+    progress: Float,
+    alpha: Float
+) {
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(Color.White.copy(alpha = alpha * 0.85f), Color(0xFF42D6FF).copy(alpha = alpha * 0.5f), Color.Transparent),
+            center = Offset(cx, cy),
+            radius = (cellW * (0.4f + progress * 1.15f)).coerceAtLeast(1f)
+        ),
+        radius = cellW * (0.4f + progress * 1.15f),
+        center = Offset(cx, cy)
+    )
+    // Sharp ice spikes radiating outward
+    for (i in 0 until 6) {
+        val ang = (i * 60f) * PI / 180.0
+        val inner = cellW * (0.15f + progress * 0.35f)
+        val outer = cellW * (0.45f + progress * 0.95f)
+        drawLine(
+            color = Color(0xFFC4F8FF).copy(alpha = alpha * 0.95f),
+            start = Offset(cx + cos(ang).toFloat() * inner, cy + sin(ang).toFloat() * inner),
+            end = Offset(cx + cos(ang).toFloat() * outer, cy + sin(ang).toFloat() * outer),
+            strokeWidth = (3.4.dp.toPx() * alpha).coerceAtLeast(1.2f),
+            cap = StrokeCap.Round
+        )
+    }
+    drawCircle(
+        color = Color(0xFFBDF7FF).copy(alpha = alpha * 0.85f),
+        radius = cellW * (0.28f + progress * 0.95f),
+        center = Offset(cx, cy),
+        style = Stroke(width = 2.8.dp.toPx())
+    )
+}
+
+private fun DrawScope.drawLightningRowBeam(
     cy: Float,
     width: Float,
     cellH: Float,
@@ -547,26 +709,27 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLightningRowBea
     color: Color
 ) {
     drawLine(
-        color = color.copy(alpha = alpha * 0.58f),
+        color = color.copy(alpha = alpha * 0.65f),
         start = Offset(0f, cy),
         end = Offset(width, cy),
-        strokeWidth = cellH * (0.64f * alpha + 0.12f),
+        strokeWidth = cellH * (0.68f * alpha + 0.14f),
         cap = StrokeCap.Round
     )
     val bolt = Path().apply {
         moveTo(0f, cy)
-        val segments = 9
+        val segments = 11
         for (i in 1 until segments) {
             val x = width * (i / segments.toFloat())
-            val jitter = if (i % 2 == 0) -cellH * 0.18f else cellH * 0.18f
+            val jitter = if (i % 2 == 0) -cellH * 0.24f else cellH * 0.24f
             lineTo(x, cy + jitter * alpha)
         }
         lineTo(width, cy)
     }
-    drawPath(bolt, color = Color.White.copy(alpha = alpha), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(bolt, color = Color(0xFF9DF8FF).copy(alpha = alpha * 0.9f), style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(bolt, color = Color.White.copy(alpha = alpha), style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLightningColBeam(
+private fun DrawScope.drawLightningColBeam(
     cx: Float,
     height: Float,
     cellW: Float,
@@ -574,21 +737,22 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLightningColBea
     color: Color
 ) {
     drawLine(
-        color = color.copy(alpha = alpha * 0.58f),
+        color = color.copy(alpha = alpha * 0.65f),
         start = Offset(cx, 0f),
         end = Offset(cx, height),
-        strokeWidth = cellW * (0.64f * alpha + 0.12f),
+        strokeWidth = cellW * (0.68f * alpha + 0.14f),
         cap = StrokeCap.Round
     )
     val bolt = Path().apply {
         moveTo(cx, 0f)
-        val segments = 9
+        val segments = 11
         for (i in 1 until segments) {
             val y = height * (i / segments.toFloat())
-            val jitter = if (i % 2 == 0) -cellW * 0.18f else cellW * 0.18f
+            val jitter = if (i % 2 == 0) -cellW * 0.24f else cellW * 0.24f
             lineTo(cx + jitter * alpha, y)
         }
         lineTo(cx, height)
     }
-    drawPath(bolt, color = Color.White.copy(alpha = alpha), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(bolt, color = Color(0xFF9DF8FF).copy(alpha = alpha * 0.9f), style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
+    drawPath(bolt, color = Color.White.copy(alpha = alpha), style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
 }

@@ -201,5 +201,83 @@ class AssetIntegrityTest {
         }.toSet()
         assertTrue(frameIds.size == com.example.relics.model.AvatarFrameId.entries.size)
     }
+
+    @Test
+    fun sculptedSpritesAndRealWavAudioAreValid() {
+        val resDir = listOf(
+            File("src/main/res"),
+            File("app/src/main/res")
+        ).firstOrNull { it.exists() } ?: error("Could not locate res directory")
+
+        val nodpiDir = File(resDir, "drawable-nodpi")
+        val expected3dSprites = listOf(
+            "img_launcher_king.png",
+            "piece3d_ruby_hex.png",
+            "piece3d_sapphire_drop.png",
+            "piece3d_emerald_diamond.png",
+            "piece3d_gold_coin.png",
+            "piece3d_amethyst_star.png",
+            "piece3d_cyan_oval.png",
+            "sp3d_sapphire_hammer.png",
+            "sp3d_crown_bomb.png",
+            "sp3d_rocket_h.png",
+            "sp3d_rocket_v.png",
+            "sp3d_rainbow_orb.png",
+            "sp3d_royal_crown.png",
+            "obj_portal_arch.png",
+            "obj_chest_gold.png",
+            "obj_chest_purple.png",
+            "obj_obs_crate_wood.png",
+            "obj_obs_crate_steel.png",
+            "obj_obs_stone_block.png",
+            "obj_obs_ice_cube.png",
+            "obj_obs_lock_chain.png"
+        )
+        expected3dSprites.forEach { fileName ->
+            val file = File(nodpiDir, fileName)
+            assertTrue("Missing 3D sprite $fileName", file.exists() && file.length() > 500L)
+        }
+
+        val rawDir = File(resDir, "raw")
+        val expectedWavs = listOf(
+            "music_royal_kingdom.wav",
+            "sfx_bomb.wav",
+            "sfx_cascade_combo.wav",
+            "sfx_crate_break.wav",
+            "sfx_defeat.wav",
+            "sfx_hammer.wav",
+            "sfx_ice_break.wav",
+            "sfx_invalid_swap.wav",
+            "sfx_level_select.wav",
+            "sfx_lightning.wav",
+            "sfx_match_3.wav",
+            "sfx_match_4.wav",
+            "sfx_match_5.wav",
+            "sfx_panel_close.wav",
+            "sfx_panel_open.wav",
+            "sfx_piece_land.wav",
+            "sfx_piece_select.wav",
+            "sfx_reward.wav",
+            "sfx_seal.wav",
+            "sfx_settings_toggle.wav",
+            "sfx_ui_click.wav",
+            "sfx_ui_press.wav",
+            "sfx_valid_swap.wav",
+            "sfx_victory.wav"
+        )
+        expectedWavs.forEach { wavName ->
+            val file = File(rawDir, wavName)
+            assertTrue("Missing audio file $wavName", file.exists() && file.length() > 500L)
+            val header = ByteArray(12)
+            file.inputStream().use { input ->
+                val read = input.read(header)
+                assertTrue("Short header in $wavName", read == 12)
+            }
+            val riff = String(header, 0, 4, Charsets.US_ASCII)
+            val wave = String(header, 8, 4, Charsets.US_ASCII)
+            assertTrue("Invalid WAV header in $wavName ($riff/$wave)", riff == "RIFF" && wave == "WAVE")
+        }
+    }
 }
+
 

@@ -88,6 +88,7 @@ import com.example.relics.model.SpecialType
 import com.example.relics.model.coordKey
 import com.example.relics.ui.components.BoardVfxOverlay
 import com.example.relics.ui.components.GoalBadgeIcon
+import com.example.relics.ui.components.KingMascotBadge
 import com.example.relics.ui.components.NightmareDangerBanner
 import com.example.relics.ui.components.ObstacleOverlayArtwork
 import com.example.relics.ui.components.PieceArtwork
@@ -225,96 +226,113 @@ fun GameplayScreen(vm: GameViewModel) {
                         }
                     }
                 }
-                // Top HUD
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Top Royal HUD Frame (Image-1: King Portrait + Moves Plaque + Level/Score + Pause)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = RoyalColors.NavySurface.copy(alpha = 0.94f),
+                    border = BorderStroke(1.8.dp, RoyalColors.Gold.copy(alpha = 0.72f)),
+                    tonalElevation = 6.dp
                 ) {
-                    RoyalCircleIconButton(
-                        icon = Icons.Filled.Pause,
-                        contentDescription = strings.pause,
-                        onClick = { vm.openPause() },
-                        testTag = "gameplay_pause_button"
-                    )
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.kit_ic_crown),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "${strings.levelPrefix(level.number)} • ${strings.levelName(level.number)}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = RoyalColors.Cream,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            StarRatingRow(stars = liveStars, starSize = 15.dp)
-                            Text(
-                                text = "${strings.score}: ${state.score}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = RoyalColors.GoldBright
-                            )
-                        }
-                        Spacer(Modifier.height(3.dp))
-                        LinearProgressIndicator(
-                            progress = { scoreProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = RoyalColors.Gold,
-                            trackColor = RoyalColors.NavyElevated
-                        )
-                    }
-
-                    // Sculpted 3D Moves Shield Badge
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (state.movesLeft <= 5) RoyalColors.CrimsonDeep else RoyalColors.NavyCard,
-                        border = BorderStroke(
-                            1.8.dp,
-                            if (state.movesLeft <= 5) RoyalColors.Crimson else RoyalColors.GoldBright
-                        ),
-                        tonalElevation = 6.dp
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .background(
-                                    Brush.verticalGradient(
-                                        if (state.movesLeft <= 5) {
-                                            listOf(RoyalColors.Crimson.copy(alpha = 0.35f), RoyalColors.CrimsonDeep)
-                                        } else {
-                                            listOf(RoyalColors.NavyElevated, RoyalColors.NavyDeep)
-                                        }
-                                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFF183673), RoyalColors.NavyDeep)
                                 )
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = state.movesLeft.toString(),
-                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (state.movesLeft <= 5) RoyalColors.Crimson else RoyalColors.GoldBright
                             )
-                            Text(
-                                text = strings.moves,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = RoyalColors.CreamMuted
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        KingMascotBadge(dangerMeter = state.dangerMeter)
+
+                        // Sculpted 3D Moves Shield Plaque
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (state.movesLeft <= 5) RoyalColors.CrimsonDeep else RoyalColors.NavyCard,
+                            border = BorderStroke(
+                                1.8.dp,
+                                if (state.movesLeft <= 5) RoyalColors.Crimson else RoyalColors.GoldBright
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .background(
+                                        Brush.verticalGradient(
+                                            if (state.movesLeft <= 5) {
+                                                listOf(RoyalColors.Crimson.copy(alpha = 0.42f), RoyalColors.CrimsonDeep)
+                                            } else {
+                                                listOf(Color(0xFF204A92), Color(0xFF0A1D44))
+                                            }
+                                        )
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = strings.moves,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = RoyalColors.GoldBright
+                                )
+                                Text(
+                                    text = state.movesLeft.toString(),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = if (state.movesLeft <= 5) Color(0xFFFF8894) else Color.White
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.sp3d_royal_crown),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "${strings.levelPrefix(level.number)} • ${strings.levelName(level.number)}",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = RoyalColors.Cream,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                StarRatingRow(stars = liveStars, starSize = 14.dp)
+                                Text(
+                                    text = "${state.score}",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = RoyalColors.GoldBright
+                                )
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            LinearProgressIndicator(
+                                progress = { scoreProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                color = RoyalColors.GoldBright,
+                                trackColor = RoyalColors.NavyDeep
                             )
                         }
+
+                        RoyalCircleIconButton(
+                            icon = Icons.Filled.Pause,
+                            contentDescription = strings.pause,
+                            onClick = { vm.openPause() },
+                            containerColor = Color(0xFF173A7A),
+                            borderColor = RoyalColors.GoldBright,
+                            testTag = "gameplay_pause_button"
+                        )
                     }
                 }
 
@@ -475,13 +493,20 @@ fun GameplayScreen(vm: GameViewModel) {
                         Box(
                             modifier = Modifier
                                 .size(totalW, totalH)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(20.dp))
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(RoyalColors.NavyOverlay.copy(alpha = 0.78f), RoyalColors.NavySurface.copy(alpha = 0.88f))
+                                        listOf(Color(0xFF0E214F), Color(0xFF07122E))
                                     )
                                 )
-                                .border(if (state.feverActive) 2.2.dp else 1.6.dp, boardBorderColor, RoundedCornerShape(18.dp))
+                                .border(
+                                    width = if (state.feverActive) 3.dp else 2.5.dp,
+                                    brush = Brush.verticalGradient(
+                                        listOf(RoyalColors.GoldBright, boardBorderColor, RoyalColors.GoldDark)
+                                    ),
+                                    shape = RoundedCornerShape(20.dp)
+                                )
+                                .padding(2.dp)
                         ) {
                             // LAYER 1: Interactive Grid Cells, Bevels, Selection/Hint Highlights & Portals
                             Column(modifier = Modifier.fillMaxSize()) {
@@ -678,26 +703,36 @@ fun GameplayScreen(vm: GameViewModel) {
                     }
                 }
 
-                // Bottom Power-Ups Bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Bottom Circular Power-Ups Dock (Image-1 Style)
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = RoyalColors.NavySurface.copy(alpha = 0.92f),
+                    border = BorderStroke(1.5.dp, RoyalColors.Gold.copy(alpha = 0.55f)),
+                    tonalElevation = 6.dp
                 ) {
-                    PowerUpType.ALL.forEach { pu ->
-                        val label = when (pu) {
-                            PowerUpType.ROYAL_HAMMER -> strings.powerHammer
-                            PowerUpType.SIEGE_BOMB -> strings.powerBomb
-                            PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
-                            PowerUpType.KINGS_SEAL -> strings.powerSeal
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PowerUpType.ALL.forEach { pu ->
+                            val label = when (pu) {
+                                PowerUpType.ROYAL_HAMMER -> strings.powerHammer
+                                PowerUpType.SIEGE_BOMB -> strings.powerBomb
+                                PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
+                                PowerUpType.KINGS_SEAL -> strings.powerSeal
+                            }
+                            PowerUpSocketButton(
+                                powerUp = pu,
+                                label = label,
+                                count = profile.powerUps[pu] ?: 0,
+                                selected = state.activePowerUp == pu,
+                                onClick = { vm.togglePowerUpSelection(pu) },
+                                reduceMotion = settings.reduceMotion,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-                        PowerUpSocketButton(
-                            powerUp = pu,
-                            label = label,
-                            count = profile.powerUps[pu] ?: 0,
-                            selected = state.activePowerUp == pu,
-                            onClick = { vm.togglePowerUpSelection(pu) },
-                            modifier = Modifier.weight(1f)
-                        )
                     }
                 }
             }
