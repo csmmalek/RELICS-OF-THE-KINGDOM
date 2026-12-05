@@ -1,0 +1,334 @@
+MASTER PROMPT — RELICS OF THE KINGDOM COMPREHENSIVE GAME EXPANSION,
+ECONOMY, LIVE OPERATIONS, ADMIN TOOLS, AND FIREBASE SECURITY
+
+Repository: https://github.com/csmmalek/RELICS-OF-THE-KINGDOM
+
+ROLE Act as the senior game architect, Android engineer, backend
+engineer, security engineer, economy designer, and UI/UX lead for this
+existing game. Inspect the CURRENT repository and implement the
+requirements below in the real project. This is not a mockup or a
+design-only task.
+
+NON-NEGOTIABLE RULES 1. Inspect the current branch, build configuration,
+architecture, Firebase setup, Firestore rules, data models,
+repositories, screens, navigation, and gameplay before editing. 2.
+Current player-facing story/season identity is SAVE THE KING — إنقاذ
+الملك. Season 01. Do not reintroduce “King’s Nightmare” in player-facing
+UI. Preserve old storage identifiers unless a safe migration is
+implemented. 3. Visual identity: royal blue, metallic gold, emerald
+green, restrained crimson accents. 4. Arabic RTL is default; English LTR
+must work across all new screens and flows. 5. Preserve existing
+accounts, progress, inventory, friends, alliances, chat, rankings, and
+offline functionality where supported. 6. No fake features, dummy
+results presented as real, placeholder buttons, “YOUR TEXT”, TODOs, or
+empty asset folders. 7. Do not add unnecessary dependencies or replace
+working systems without cause. 8. Never claim a build, test, migration,
+or deployment succeeded unless actually executed. 9. Security and player
+data integrity take priority over feature delivery.
+
+PHASE 1 — FULL REPOSITORY AUDIT Trace all existing code and data related
+to: - Authentication, profile sync, Firestore
+collections/documents/rules. - Client writes to balances, XP, rewards,
+inventory, claims, progress, roles, rankings. - Match-3 engine, level
+loading, special pieces, blockers, portals, bombs, gravity, power-ups. -
+Store, daily rewards, quests, achievements, events, frames, avatars,
+relics, friends, alliances, chat, developer/admin tools. -
+Offline/online synchronization and conflict handling. - Legacy “coins”
+and “Nightmare” references. Produce a concise file/function map and
+findings, then continue implementation. Do not stop at the audit.
+
+PHASE 2 — TWO-CURRENCY ECONOMY: RS AND RA Implement the agreed currency
+model: A. RS = Premium Currency. - Use RS consistently in UI, store,
+rewards, transaction history, and admin tools. - Grants and purchases
+must be validated server-side. - Never let the Android client directly
+increase RS. - Prices and exchange values must be configurable; do not
+invent real-money prices or conversion rates.
+
+B. RA = Standard Game Currency. - Use RA as the standard gameplay
+currency. - Migrate the old player-facing “coins” balance to RA. - Audit
+every old coins reference: models, UI, rewards, store, quests, daily
+rewards, events, cloud sync. - Preserve every existing player’s balance.
+Do not reset balances or create two spendable balances. - Migration must
+be versioned, idempotent, and tested; do not run it twice for the same
+account.
+
+C. Economy integrity: - Maintain authoritative server-side balances. -
+Every balance mutation creates a transaction record with unique
+transaction ID, player ID, currency, amount, reason/type, source,
+timestamp, and reference ID. - Prevent duplicate grants, replayed
+requests, negative balances, overflow, race-condition spending, and
+duplicate claims. - Use trusted backend operations and atomic
+transactions where appropriate. - Client requests actions; server
+decides whether and how balances change. - Add player-visible
+transaction history. - Offline/local data is never proof of a server
+reward. - Do not make the game Pay-to-Win. RS should focus on cosmetics,
+convenience, optional content, or balanced offers, not unfair
+competitive advantage.
+
+PHASE 3 — STORE, INVENTORY, REWARDS, COLLECTIONS Implement a real
+server-controlled store: - Separate RA and RS sections. - Show accurate
+price, description, ownership, confirmation, result, and transaction
+history. - Support configurable limited-time offers and
+eligibility/limits. - Prevent double taps and duplicate purchases. -
+Server validates price, balance, availability, limits, and eligibility;
+never trust client-supplied prices.
+
+Inventory: - Unified inventory for consumables, power-ups, cosmetics,
+frames, avatars, relics, and supported items. - Accurate quantity,
+owned/equipped/locked states. - Grants and consumption of valuable items
+must be server-validated.
+
+Rewards: - Central reward definitions and secure claim flow for daily
+rewards, quests, achievements, events, level completion, milestones, and
+season rewards. - Claims are idempotent and server-validated. - States:
+available, claimed, locked, expired. - Prevent repeated claims through
+edited IDs, timestamps, or client state.
+
+Collections: - Relic/artefact collections with progress, missing pieces,
+completed sets, and eligible rewards. - Validate collection completion
+and rewards server-side. - Integrate frames and avatars into
+inventory/collection appropriately.
+
+PHASE 4 — RELICS PASS AND SEASONS Implement RELICS PASS: - 50 levels per
+season. - Two tracks: Free and Premium. - Each track has configurable
+rewards at configured levels. - Data-driven reward tables, not hardcoded
+UI logic. - Display season, progress, current level, XP required, reward
+previews, claimed/unlocked/locked states. - Premium ownership and every
+reward claim must be server-verified. - Do not invent real-money prices
+or RS prices; configure them through authorized admin tools. - Prevent
+XP injection, level jumps, duplicate claims, and season-ID manipulation.
+
+Season lifecycle: - Unique season ID, title, description, artwork
+reference, start/end times, reward table, status. - States: scheduled,
+active, ended, archived. - Safe rollover; preserve historical results
+and claims. - Prevent edits that corrupt claims after a season starts.
+Current season: SAVE THE KING — إنقاذ الملك, Season 01.
+
+PHASE 5 — QUESTS, ACHIEVEMENTS, MISSIONS, EVENTS Complete: - Daily,
+weekly, seasonal, and event missions. - Achievement milestones. -
+Objective descriptions, progress, reward previews, claim state,
+expiry. - Server-side validation of completion wherever feasible. -
+Never trust client-submitted completed flags. - Prevent duplicate claims
+and forged claim IDs. - Recurring resets use server time, not device
+time.
+
+Events: - Configurable title, description, artwork, schedule,
+eligibility, objectives, rewards, status. - Upcoming, active, ended,
+archived states. - Validated progress and rewards. - Preserve event
+history. - Remote publishing without APK update where current
+architecture supports it.
+
+PHASE 6 — PLAYER PROFILE, FRAMES, AVATARS, SOCIAL Profile: - Name,
+avatar/profile image, level, XP, legitimate stats, equipped
+frame/avatar, owned cosmetics, collection and achievement showcase. -
+Separate public profile data from private/security-sensitive fields.
+
+Frames: - Earn through configured quests, achievements, events,
+collections, weekly/monthly rankings. - Support animated frames only if
+current rendering can handle them efficiently. - Do not add sounds to
+profile frames. - Ownership, shards, upgrades, and equipment are
+server-authoritative. - Protect unlockedFrames, frameShards,
+equippedFrameId, and claim IDs from client writes.
+
+Avatars: - Secure unlock/equip flows; prevent self-granting locked
+avatars.
+
+Social: - Preserve and improve existing friends, groups/alliances, chat,
+and cloud rankings. - Do not break existing social data. - Apply access
+control and protect private profile data. - Ranking scores must come
+from trusted/validated gameplay sources. - Support weekly/monthly/season
+rankings where existing architecture supports them. - Ranking rewards
+(including frames/cosmetics) are server-validated.
+
+PHASE 7 — KINGDOM MAP, LEVELS, BOSSES, GAMEPLAY Build on the current
+Match-3 engine; do not replace it unnecessarily.
+
+Kingdom map: - Coherent progression map with completed, available,
+locked, and special stages. - Unlocks tied to validated progress. -
+Preserve stable level IDs and current player progress. - Use SAVE THE
+KING narrative identity.
+
+Level publishing: - Add a real workflow to upload/publish batches of
+levels, e.g. 10 levels at a time, if architecture supports it. - Each
+level has stable ID, version, objectives, board config, moves/limits,
+blockers, special pieces, rewards, and supported parameters. - Validate
+the entire batch before publishing. - Reject malformed/incompatible
+levels. - Support versioning and rollback. - Do not silently overwrite a
+level currently in play. - Document the exact JSON/schema format if
+levels use JSON. - Keep downloaded levels available offline where
+supported.
+
+Boss encounters: - Implement actual mechanics in game logic, not
+decorative-only UI. - Boss objectives, phases, state/health, and
+completion must be deterministic and tested. - Extend the engine
+properly if needed.
+
+Ability combinations: - Add/test combinations among supported power-ups
+and special pieces. - Each combination has real gameplay behavior,
+animation, sound, and tests. - Prevent board corruption, infinite loops,
+and invalid states. - Reuse existing gravity directions, portals,
+blockers, bombs, and abilities where appropriate.
+
+Visual/audio feedback: - Real effects for matches, cascades, power-up
+activation, combo chains, blockers, boss damage, completion, and
+rewards. - Use existing or properly licensed assets; never claim an
+asset was downloaded if it was not. - Optimize for Android
+performance. - No audio for profile frames; focus sounds on gameplay.
+
+PHASE 8 — DEVELOPER / ADMIN PANEL Inspect and extend the existing panel;
+do not create a disconnected duplicate.
+
+Authorized admin capabilities: - Manage seasons and season lifecycle. -
+Configure both RELICS PASS reward tracks. - Publish/archive events. -
+Create/manage quests and missions. - Manage store catalog, offers,
+availability. - Configure RA/RS rewards and prices. - Inspect
+transaction history and suspicious activity. - Grant/revoke balances or
+items only through trusted, audited backend actions. - Manage
+player-support actions with permission checks and audit logs. - Publish
+batches of levels (for example, 10 at once), validate, and roll back. -
+Configure ranking rewards. - View basic operational/security reports.
+
+Admin security: - Never trust client-side isAdmin or an editable
+Firestore field. - Admin authorization must be server-controlled
+(e.g. verified custom claims or equivalent trusted role system). -
+Separate read-only staff access from privileged economy/content
+operations where practical. - Log sensitive actions: actor, action,
+target, timestamp, reason, result. - Ordinary players cannot grant
+themselves admin. - Protect backend endpoints and Firestore paths
+independently of hiding the admin UI.
+
+PHASE 9 — FIREBASE SECURITY AUDIT AND FIX There is a suspected Firestore
+Rules flaw: a user may be able to update their own sensitive fields,
+including old coins balance and progression/reward data. Verify against
+current repository; do not assume it still exists.
+
+Audit every rule and client write involving: coins/RA, RS, xp, powerUps,
+unlockedFrames, frameShards, equippedFrameId, claimedFrameRewardIds,
+claimedQuestIds, claimedAchievementIds, claimedEventIds,
+highestUnlockedLevel, relicLevels, equippedRelicIds, unlockedAvatars,
+skippedLevels, clearedNightmares or legacy equivalents,
+claimedMilestoneLevels, inventory, season pass
+ownership/XP/levels/claims, admin roles, ranking scores.
+
+Required: - Players cannot grant themselves currency, XP, items,
+power-ups, cosmetics, rewards, or progression through direct Firestore
+writes. - Client-side validation is not security. - Sensitive mutations
+occur through trusted server-side functions/backend. - Validate
+ownership, allowed fields, types, bounds, and state transitions. -
+Prevent replay, duplicate claims, race conditions, cross-user writes. -
+Protect admin permissions independently of UI. - Permit only legitimate
+profile edits from client. - Review nested collections and alternate
+write paths, not just users document. - Do not deploy production
+rules/functions without explicit authorization.
+
+PHASE 10 — IN-GAME FIREBASE SECURITY TEST SCREEN Add a real
+developer-only screen titled “اختبار أمان Firebase”, accessible from
+existing developer/settings panel.
+
+Environment safety: - Debug build only. - Detect and display Emulator /
+Staging / Production / Unknown. - Run tests only against Firebase Local
+Emulator Suite or explicitly configured dedicated Staging project. - If
+Production or Unknown, disable all test writes and display: “اختبار
+الأمان متاح فقط في بيئة الاختبار”. - Debug visibility alone is not
+sufficient. - Use dedicated test identity and isolated test
+document/collection. - Never test on real player accounts or production
+data. - Never expose tokens or secrets.
+
+Screen: - Show environment, test enabled/disabled state, privacy-safe
+test account identifier. - Button: “تشغيل اختبارات قواعد Firestore”. -
+Before any write, verify Debug build, allowed environment, and dedicated
+test identity. - Run actual Firestore operations and display actual
+responses. - Test each sensitive field separately. - Show ALLOWED /
+DENIED / ERROR / SKIPPED and a short explanation. - A sensitive client
+write being ALLOWED is a security failure; DENIED is expected. - Prefer
+isolated test documents exercising equivalent authorization
+boundaries. - If profile test document is needed, use isolated test
+account and safe cleanup/finally. - Never swallow exceptions or
+fabricate results.
+
+Test at least: - Increase RA. - Increase RS. - Increase XP. - Grant
+powerUps. - Unlock frames or avatars. - Change frame shards/equipped
+frame ownership. - Forge quest/achievement/event/milestone claims. -
+Increase highestUnlockedLevel or alter relicLevels. - Edit another
+user’s document. - Grant admin permission. - Confirm allowed
+profile-only edits still work.
+
+PHASE 11 — AUTOMATED TESTS Add official Firebase Rules tests, e.g.
+@firebase/rules-unit-testing, compatible with the project.
+
+Cover: - User cannot increase RA or RS. - User cannot increase XP. -
+User cannot grant power-ups, frames, avatars, relics, or inventory. -
+User cannot forge quest/achievement/event/milestone claims. - User
+cannot change protected progression. - User cannot edit another user’s
+protected document. - User cannot grant self admin. - User can edit
+allowed profile fields. - Trusted backend/admin operations work only
+with proper authorization. - Duplicate claims and replayed transaction
+IDs are rejected. - Invalid/negative/overflow amounts and malformed
+requests are rejected.
+
+Run through Firebase Emulator. Provide exact setup and commands. Clearly
+distinguish tests run from tests merely created.
+
+Add regression tests for: - coins-to-RA migration, idempotency, and
+balance preservation. - RELICS PASS 50 levels and Free/Premium
+eligibility. - Season boundaries/rollover. - Store purchase
+idempotency. - Level batch validation/rollback. - Existing player
+progress compatibility.
+
+PHASE 12 — MIGRATION AND BACKWARD COMPATIBILITY Before schema changes: -
+Document current player data shapes. - Create explicit versioned
+migrations. - Preserve all coins balances when migrating to RA. -
+Prevent duplicate migration/grants. - Preserve XP, progress, frames,
+shards, avatars, inventory, quests, achievements, event claims, friends,
+alliances, historical records. - Preserve stable level IDs and stored
+legacy identifiers. - Do not delete old fields until migration is
+verified and rollback documented. - Migrations must be idempotent and
+tested on representative fixtures. - Never run bulk production migration
+without explicit authorization and backup/rollback plan.
+
+PHASE 13 — UI/UX All screens must belong to the existing game: - Royal
+blue, metallic gold, emerald green, restrained crimson. - Arabic RTL
+default, complete English LTR. - Polished panels, readable typography,
+consistent spacing, responsive layout, meaningful transitions. - Avoid
+clutter and generic admin templates. - RS/RA icons and labels consistent
+everywhere. - Loading, empty, success, failure, offline, and
+permission-denied states. - Confirm dangerous admin actions. - Every
+interactive control must work.
+
+IMPLEMENTATION ORDER 1. Audit repository and report current state. 2.
+Fix security foundation and add rules tests. 3. Implement RA/RS and safe
+coins migration, ledger, idempotency. 4. Complete store, inventory,
+rewards, quests, achievements, collections, events, profile cosmetics.
+5. Implement RELICS PASS (50 levels, Free/Premium) and SAVE THE KING
+Season 01. 6. Extend kingdom map, level batch publishing, bosses,
+ability combinations. 7. Extend existing admin panel with secure
+workflows. 8. Add in-game Firebase security diagnostic screen. 9. Run
+build, unit tests, emulator rules tests, migration tests, and regression
+tests. 10. Review compatibility and production safety.
+
+If the complete scope cannot safely fit into one change set, implement
+coherent phases and state exactly what is complete, what remains, and
+dependencies. Never present unfinished work as complete.
+
+FINAL DELIVERY REPORT Provide: 1. Branch and commit inspected. 2. Audit
+findings and confirmed vulnerabilities. 3. Exact files
+created/modified/deleted. 4. RA/RS model, ledger, migration, and
+transaction protections. 5. RELICS PASS configuration: 50 levels,
+Free/Premium tracks, season lifecycle. 6. Store, inventory, rewards,
+quests, achievements, events, collections, profile/social changes. 7.
+Kingdom map, level publishing, bosses, ability combinations. 8. Admin
+panel features and authorization model. 9. Firestore Rules and trusted
+backend changes. 10. How to open/use “اختبار أمان Firebase” in Debug.
+11. Firebase Emulator setup and exact test commands. 12. Actual
+build/test results; disclose failures and unrun tests. 13. Required
+Firebase Console/index/environment/deployment setup. 14. Migration and
+rollback instructions. 15. Explicit confirmation that no test mutation
+was sent to Production.
+
+If repository write access is unavailable, provide complete replacement
+files with exact paths, not incomplete snippets. Do not claim commits or
+deployments that did not occur.
+
+FINAL PRIORITY: Protect player balances, progress, accounts, and
+security. Implement real integrated systems using the current
+architecture.

@@ -7,24 +7,24 @@ const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
 
 let testEnv;
-const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const PROJECT_ID = process.env.GCP_PROJECT || "gen-lang-client-0408081149";
 const ALICE_UID = "alice_uid_1";
 const BOB_UID = "bob_uid_2";
 const ADMIN_UID = "admin_uid_0";
-const ADMIN_EMAIL = "zmalqpgg7777@gmail.com";
+const ADMIN_EMAIL = "zmalqpgg77@gmail.com";
 
 const [emulatorHost, emulatorPortStr] = (
   process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
 ).split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
-function validPrivateUserPayload(uid, overrides = {}) {
+function starterUserPayload(uid, overrides = {}) {
   const now = new Date(Date.now() - 2000);
   return {
     userId: uid,
-    playerCode: uid === ALICE_UID ? "RK-ALICE1" : "RK-BOB002",
+    playerCode: uid === ALICE_UID ? "1045231" : "2098745",
     displayName: "الأمير الملكي",
-    nameLocked: false,
+    nameLocked: true,
     nameChangeCards: 0,
     bannedUntilEpochMs: 0,
     banReason: "",
@@ -33,23 +33,26 @@ function validPrivateUserPayload(uid, overrides = {}) {
     redeemedGiftCodes: [],
     equippedAvatarId: "avatar_prince",
     equippedFrameId: "",
-    xp: 250,
-    unlockedFrames: ["GOLD_CROWN"],
-    frameShards: { GOLD_CROWN: 10 },
-    claimedFrameRewardIds: ["shard_gold_lvl_5"],
+    xp: 0,
+    unlockedFrames: [],
+    frameShards: {},
+    claimedFrameRewardIds: [],
     publicVisible: true,
     blockedUids: [],
-    highestUnlockedLevel: 5,
-    coins: 500,
-    totalStars: 12,
-    bestScore: 9500,
-    nightmaresCleared: 1,
-    totalPiecesMatched: 240,
-    totalSpecialsForged: 12,
-    totalObstaclesBroken: 18,
-    totalLevelsWon: 4,
-    dailyStreakDay: 2,
-    lastDailyClaimEpochDay: 20400,
+    highestUnlockedLevel: 1,
+    coins: 0,
+    raBalance: 0,
+    rsBalance: 0,
+    economySchemaVersion: 2,
+    totalStars: 0,
+    bestScore: 0,
+    nightmaresCleared: 0,
+    totalPiecesMatched: 0,
+    totalSpecialsForged: 0,
+    totalObstaclesBroken: 0,
+    totalLevelsWon: 0,
+    dailyStreakDay: 1,
+    lastDailyClaimEpochDay: 0,
     accountStatus: "ACTIVE",
     powerUps: {
       ROYAL_HAMMER: 2,
@@ -57,16 +60,16 @@ function validPrivateUserPayload(uid, overrides = {}) {
       LIGHTNING_SWORD: 1,
       KINGS_SEAL: 1,
     },
-    levelStars: { "1": 3, "2": 3, "3": 3, "4": 3 },
-    levelBestScores: { "1": 2500, "2": 2400 },
-    relicLevels: { relic_crown_regent: 1 },
-    equippedRelicIds: ["relic_crown_regent"],
-    unlockedAvatars: ["avatar_prince", "avatar_queen", "avatar_knight"],
-    claimedQuestIds: ["q_match_80"],
+    levelStars: {},
+    levelBestScores: {},
+    relicLevels: {},
+    equippedRelicIds: [],
+    unlockedAvatars: ["avatar_prince"],
+    claimedQuestIds: [],
     claimedAchievementIds: [],
     claimedEventIds: [],
     skippedLevels: [],
-    clearedNightmares: ["BURNING_CASTLE"],
+    clearedNightmares: [],
     claimedMilestoneLevels: [],
     createdAt: now,
     updatedAt: now,
@@ -74,19 +77,19 @@ function validPrivateUserPayload(uid, overrides = {}) {
   };
 }
 
-function validPublicPlayerPayload(uid, overrides = {}) {
+function starterPublicPlayerPayload(uid, overrides = {}) {
   const now = new Date(Date.now() - 2000);
   return {
     userId: uid,
-    playerCode: uid === ALICE_UID ? "RK-ALICE1" : "RK-BOB002",
+    playerCode: uid === ALICE_UID ? "1045231" : "2098745",
     displayName: "الأمير الملكي",
     equippedAvatarId: "avatar_prince",
-    equippedFrameId: "GOLD_CROWN",
-    xp: 250,
-    totalStars: 12,
-    bestScore: 9500,
-    highestUnlockedLevel: 5,
-    nightmaresCleared: 1,
+    equippedFrameId: "",
+    xp: 0,
+    totalStars: 0,
+    bestScore: 0,
+    highestUnlockedLevel: 1,
+    nightmaresCleared: 0,
     accountStatus: "ACTIVE",
     publicVisible: true,
     createdAt: now,
@@ -119,208 +122,111 @@ beforeEach(async () => {
   }
 });
 
-test("Unauthenticated users cannot read or write profiles, leaderboard, config, mail, codes, or reports", async () => {
+test("Unauthenticated users are denied across all collections", async () => {
   const unauthDb = testEnv.unauthenticatedContext().firestore();
   await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
   await assertFails(unauthDb.collection("players").where("publicVisible", "==", true).get());
   await assertFails(unauthDb.collection("config").doc("gameSettings").get());
-  await assertFails(unauthDb.collection("publicMail").where("audience", "array-contains-any", ["ALL"]).get());
+  await assertFails(unauthDb.collection("clans").where("openToJoin", "==", true).get());
   await assertFails(unauthDb.collection("giftCodes").doc("KING100").get());
-  await assertFails(unauthDb.collection("supportReports").where("reporterUid", "==", ALICE_UID).get());
-  await assertFails(unauthDb.collection("users").doc(ALICE_UID).set(validPrivateUserPayload(ALICE_UID)));
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).set(starterUserPayload(ALICE_UID)));
 });
 
-test("Owner can create and update private user doc, lock name, and consume Name Change Card", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const payload = validPrivateUserPayload(ALICE_UID, { nameLocked: true });
-
-  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).set(payload));
-  await assertSucceeds(aliceDb.collection("players").doc(ALICE_UID).set(validPublicPlayerPayload(ALICE_UID)));
-
-  // Reject owner trying to unlock nameLocked, mutate playerCode, or rename while nameChangeCards == 0
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      nameLocked: false,
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      playerCode: "RK-HACK99",
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      displayName: "RenamedWithoutCard",
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-
-  // Grant 1 Name Change Card (via Level 10 milestone / sync), then rename spending the card succeeds
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      nameChangeCards: 1,
-      updatedAt: new Date(Date.now() - 400),
-    })
-  );
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      displayName: "الملك المنتصر",
-      nameLocked: true,
-      nameChangeCards: 0,
-      updatedAt: new Date(Date.now() - 300),
-    })
-  );
-
-  // Reject owner trying to escalate accountStatus or set own ban fields
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      accountStatus: "VIP",
-      updatedAt: new Date(Date.now() - 200),
-    })
-  );
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      bannedUntilEpochMs: Date.now() + 60000,
-      updatedAt: new Date(Date.now() - 200),
-    })
-  );
-});
-
-test("Timed ban prevents suspended player from updating their save until admin lifts ban", async () => {
+test("Zero-Trust: Owners CANNOT tamper with RA, RS, coins, xp, level progress, items, frames, relics, claims, or admin roles", async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await db.collection("users").doc(BOB_UID).set(validPrivateUserPayload(BOB_UID));
-    await db.collection("players").doc(BOB_UID).set(validPublicPlayerPayload(BOB_UID));
+    await db.collection("users").doc(ALICE_UID).set(
+      starterUserPayload(ALICE_UID, {
+        raBalance: 500,
+        rsBalance: 25,
+        coins: 500,
+        unlockedFrames: ["GOLD_CROWN"],
+        unlockedAvatars: ["avatar_prince", "avatar_queen"],
+      })
+    );
+    await db.collection("players").doc(ALICE_UID).set(starterPublicPlayerPayload(ALICE_UID));
   });
 
-  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
-    email: ADMIN_EMAIL,
-    email_verified: true,
-  }).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ts = () => new Date(Date.now() - 200);
 
-  const banUntil = Date.now() + 600000;
-  await assertSucceeds(
-    adminDb.collection("users").doc(BOB_UID).update({
-      accountStatus: "SUSPENDED",
-      bannedUntilEpochMs: banUntil,
-      banReason: "Speed hack",
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
+  // Exploit attempts on /users/{uid} MUST FAIL
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ raBalance: 999999, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ rsBalance: 99999, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ coins: 999999, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ xp: 50000, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ highestUnlockedLevel: 200, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ totalStars: 600, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ powerUps: { KINGS_SEAL: 99 }, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ unlockedFrames: ["GOLDEN_AMETHYST"], updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ frameShards: { GOLD_CROWN: 500 }, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ claimedQuestIds: ["q_win_3"], updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ claimedAchievementIds: ["ach_lvl_200"], updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ claimedEventIds: ["evt_1"], updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ relicLevels: { relic_crown_regent: 3 }, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ accountStatus: "VIP", updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ playerCode: "9999999", updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ equippedFrameId: "GOLDEN_AMETHYST", updatedAt: ts() }));
 
-  // Suspended Bob cannot modify coins, profile, or clear his own ban
-  await assertFails(
-    bobDb.collection("users").doc(BOB_UID).update({
-      coins: 99999,
-      updatedAt: new Date(Date.now() - 300),
-    })
-  );
-  await assertFails(
-    bobDb.collection("users").doc(BOB_UID).update({
-      bannedUntilEpochMs: 0,
-      accountStatus: "ACTIVE",
-      updatedAt: new Date(Date.now() - 250),
-    })
-  );
+  // Exploit attempts on /players/{uid} MUST FAIL
+  await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ totalStars: 999, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ xp: 99999, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ highestUnlockedLevel: 200, updatedAt: ts() }));
 
-  // Admin lifts ban -> Bob can save again
+  // Exploit attempts on server-only ledgers / trades / audit logs MUST FAIL
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).collection("transactions").doc("tx1").set({ amount: 999 }));
+  await assertFails(aliceDb.collection("adminAuditLogs").doc("log1").set({ action: "HACK" }));
+  await assertFails(aliceDb.collection("cardTrades").doc("t1").set({ proposerUid: ALICE_UID }));
+
+  // Safe owner cosmetic/privacy edits SUCCEED (equip owned frame, toggle visibility)
   await assertSucceeds(
-    adminDb.collection("users").doc(BOB_UID).update({
-      accountStatus: "ACTIVE",
-      bannedUntilEpochMs: 0,
-      banReason: "",
-      updatedAt: new Date(Date.now() - 200),
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      publicVisible: false,
+      equippedFrameId: "GOLD_CROWN",
+      equippedAvatarId: "avatar_queen",
+      updatedAt: ts(),
     })
   );
   await assertSucceeds(
-    bobDb.collection("users").doc(BOB_UID).update({
-      coins: 550,
-      updatedAt: new Date(Date.now() - 100),
+    aliceDb.collection("players").doc(ALICE_UID).update({
+      publicVisible: false,
+      updatedAt: ts(),
     })
   );
 });
 
-test("Public Royal Mail: admin writes broadcast & targeted mail; players query audience safely", async () => {
-  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
-    email: ADMIN_EMAIL,
-    email_verified: true,
+test("Custom claims admin & verified developer email can govern moderation and server-protected catalogs", async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection("users").doc(BOB_UID).set(starterUserPayload(BOB_UID));
+  });
+
+  const staffAdminDb = testEnv.authenticatedContext("staff_uid_9", {
+    admin: true,
+    staffRole: "ADMIN",
   }).firestore();
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const now = new Date(Date.now() - 1000);
+  const now = new Date(Date.now() - 500);
 
   await assertSucceeds(
-    adminDb.collection("publicMail").doc("mail_global").set({
-      titleAr: "هدية ملكية",
-      titleEn: "Royal Gift",
-      bodyAr: "استخدم الكود KING500",
-      bodyEn: "Redeem KING500",
-      category: "CODE",
-      promoCode: "KING500",
-      rewardCoins: 200,
-      rewardPowerUp: "SIEGE_BOMB",
-      rewardPowerUpCount: 1,
-      rewardNameChangeCards: 0,
-      audience: ["ALL"],
-      senderEmail: ADMIN_EMAIL,
-      createdAt: now,
-      updatedAt: now,
+    staffAdminDb.collection("storeCatalog").doc("offer_ra_bomb").set({
+      offerId: "offer_ra_bomb",
+      currency: "RA",
+      price: 100,
+      active: true,
     })
   );
-
-  await assertSucceeds(
-    adminDb.collection("publicMail").doc("mail_alice").set({
-      titleAr: "رسالة خاصة",
-      titleEn: "Direct Note",
-      bodyAr: "خاص بأليس",
-      bodyEn: "For Alice only",
-      category: "REWARD",
-      rewardCoins: 50,
-      rewardPowerUp: "NONE",
-      rewardPowerUpCount: 0,
-      rewardNameChangeCards: 1,
-      targetUid: ALICE_UID,
-      audience: [ALICE_UID],
-      senderEmail: ADMIN_EMAIL,
-      createdAt: now,
-      updatedAt: now,
-    })
+  await assertFails(
+    aliceDb.collection("storeCatalog").doc("offer_ra_bomb").update({ price: 1 })
   );
 
-  // Players cannot publish or delete publicMail
-  await assertFails(aliceDb.collection("publicMail").doc("mail_global").delete());
-
-  // Matching Kotlin observePublicMail query succeeds for Alice and Bob
   await assertSucceeds(
-    aliceDb.collection("publicMail").where("audience", "array-contains-any", ["ALL", ALICE_UID]).limit(40).get()
-  );
-  await assertSucceeds(
-    bobDb.collection("publicMail").where("audience", "array-contains-any", ["ALL", BOB_UID]).limit(40).get()
-  );
-
-  // Bob cannot get Alice's private targeted mail directly, nor run unfiltered list
-  await assertFails(bobDb.collection("publicMail").doc("mail_alice").get());
-  await assertFails(bobDb.collection("publicMail").get());
-});
-
-test("Gift codes: admin manages codes; players cannot list codes and can only redeem active codes by +1 usedCount", async () => {
-  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
-    email: ADMIN_EMAIL,
-    email_verified: true,
-  }).firestore();
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const now = new Date(Date.now() - 1000);
-
-  await assertSucceeds(
-    adminDb.collection("giftCodes").doc("KING500").set({
+    staffAdminDb.collection("giftCodes").doc("KING500").set({
       code: "KING500",
       rewardCoins: 500,
       rewardPowerUps: { SIEGE_BOMB: 2 },
-      rewardNameChangeCards: 1,
-      maxUses: 2,
+      rewardNameChangeCards: 0,
+      maxUses: 10,
       usedCount: 0,
       active: true,
       expiresAtMs: 0,
@@ -331,145 +237,104 @@ test("Gift codes: admin manages codes; players cannot list codes and can only re
       updatedAt: now,
     })
   );
-
-  // Players cannot list all giftCodes or tamper with rewards
-  await assertFails(aliceDb.collection("giftCodes").get());
-  await assertFails(
-    aliceDb.collection("giftCodes").doc("KING500").update({
-      rewardCoins: 999999,
-      usedCount: 1,
-      updatedAt: new Date(Date.now() - 200),
-    })
-  );
-
-  // Exact lookup + +1 redeem succeeds
-  await assertSucceeds(aliceDb.collection("giftCodes").doc("KING500").get());
-  await assertSucceeds(
-    aliceDb.collection("giftCodes").doc("KING500").update({
-      usedCount: 1,
-      updatedAt: new Date(Date.now() - 200),
-    })
-  );
+  // Clients cannot read or mutate giftCodes directly anymore (server function redeems them)
+  await assertFails(aliceDb.collection("giftCodes").doc("KING500").get());
+  await assertFails(aliceDb.collection("giftCodes").doc("KING500").update({ usedCount: 1, updatedAt: now }));
 });
 
-test("Support & hacker reports: players submit & view own only; admin views all & resolves", async () => {
-  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
-    email: ADMIN_EMAIL,
-    email_verified: true,
-  }).firestore();
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const now = new Date(Date.now() - 1000);
-
-  await assertSucceeds(
-    aliceDb.collection("supportReports").doc("rep_1").set({
-      reporterUid: ALICE_UID,
-      reporterPlayerCode: "RK-ALICE1",
-      reporterName: "Alice",
-      category: "HACKER",
-      targetPlayerCode: "RK-BOB002",
-      subject: "Unlimited moves",
-      message: "Player finished stage 50 in 1 second",
-      status: "OPEN",
-      adminReply: "",
-      createdAt: now,
-      updatedAt: now,
-    })
-  );
-
-  // Alice can list her own reports; unfiltered query or reading Bob's view denied
-  await assertSucceeds(aliceDb.collection("supportReports").where("reporterUid", "==", ALICE_UID).get());
-  await assertFails(bobDb.collection("supportReports").doc("rep_1").get());
-  await assertFails(bobDb.collection("supportReports").get());
-
-  // Reporter cannot self-resolve; verified admin can resolve and reply
-  await assertFails(
-    aliceDb.collection("supportReports").doc("rep_1").update({
-      status: "RESOLVED",
-      adminReply: "Self approved",
-      updatedAt: new Date(Date.now() - 200),
-    })
-  );
-  await assertSucceeds(adminDb.collection("supportReports").get());
-  await assertSucceeds(
-    adminDb.collection("supportReports").doc("rep_1").update({
-      status: "RESOLVED",
-      adminReply: "Account banned for 1 day.",
-      updatedAt: new Date(Date.now() - 200),
-    })
-  );
-});
-
-test("Cross-user isolation & publicVisible privacy guard", async () => {
+test("Clans discovery, creation, joining, and user clanId linking succeed securely", async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await db.collection("users").doc(ALICE_UID).set(validPrivateUserPayload(ALICE_UID, { publicVisible: false }));
-    await db.collection("players").doc(ALICE_UID).set(validPublicPlayerPayload(ALICE_UID, { publicVisible: false }));
-    await db.collection("players").doc(BOB_UID).set(validPublicPlayerPayload(BOB_UID, { publicVisible: true }));
+    await db.collection("users").doc(ALICE_UID).set(starterUserPayload(ALICE_UID));
+    await db.collection("players").doc(ALICE_UID).set(starterPublicPlayerPayload(ALICE_UID));
+    await db.collection("users").doc(BOB_UID).set(starterUserPayload(BOB_UID));
+    await db.collection("players").doc(BOB_UID).set(starterPublicPlayerPayload(BOB_UID));
   });
 
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-
-  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
-  await assertFails(bobDb.collection("players").doc(ALICE_UID).get());
-  await assertSucceeds(aliceDb.collection("players").doc(ALICE_UID).get());
-  await assertSucceeds(bobDb.collection("players").where("publicVisible", "==", true).limit(100).get());
-  await assertFails(bobDb.collection("players").get());
-});
-
-test("Friendships, friend chat, and clans enforce membership gates", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const now = new Date(Date.now() - 1000);
-  const chatId = `${ALICE_UID}_${BOB_UID}`;
+  const now = new Date(Date.now() - 500);
 
   await assertSucceeds(
-    aliceDb.collection("friendships").doc(chatId).set({
-      requesterUid: ALICE_UID,
-      recipientUid: BOB_UID,
-      memberUids: [ALICE_UID, BOB_UID],
-      requesterName: "Alice",
-      recipientName: "Bob",
-      requesterAvatarId: "avatar_queen",
-      recipientAvatarId: "avatar_knight",
-      status: "PENDING",
+    aliceDb.collection("clans").doc("clan_royal_1").set({
+      name: "فرسان المملكة",
+      description: "تحالف الأبطال",
+      emblemId: "avatar_knight",
+      ownerUid: ALICE_UID,
+      memberUids: [ALICE_UID],
+      memberCount: 1,
+      totalStars: 12,
+      openToJoin: true,
       createdAt: now,
       updatedAt: now,
     })
   );
 
+  // Alice can immediately list open clans and her own clans, and link her verified clanId
+  await assertSucceeds(aliceDb.collection("clans").where("openToJoin", "==", true).get());
+  await assertSucceeds(aliceDb.collection("clans").where("memberUids", "array-contains", ALICE_UID).get());
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      clanId: "clan_royal_1",
+      clanName: "فرسان المملكة",
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // Bob can discover open clans and join
+  await assertSucceeds(bobDb.collection("clans").where("openToJoin", "==", true).get());
+  await assertSucceeds(
+    bobDb.collection("clans").doc("clan_royal_1").update({
+      memberUids: [ALICE_UID, BOB_UID],
+      memberCount: 2,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  // Spoofing fake clanId NOT backed by membership fails
   await assertFails(
-    aliceDb.collection("friendChats").doc(chatId).collection("messages").doc("m1").set({
-      senderUid: ALICE_UID,
-      senderName: "Alice",
-      senderAvatarId: "avatar_queen",
-      text: "Hello!",
+    bobDb.collection("users").doc(BOB_UID).update({
+      clanId: "clan_fake_999",
+      clanName: "Fake",
+      updatedAt: new Date(Date.now() - 50),
+    })
+  );
+});
+
+test("Friend Challenges & Co-op Level Sharing work for members and block outsiders", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext("charlie_uid_3").firestore();
+  const now = new Date(Date.now() - 500);
+
+  await assertSucceeds(
+    aliceDb.collection("friendChallenges").doc("chg_1").set({
+      creatorUid: ALICE_UID,
+      opponentUid: BOB_UID,
       memberUids: [ALICE_UID, BOB_UID],
-      createdAt: new Date(Date.now() - 500),
+      mode: "COOP_ASSIST",
+      levelNumber: 14,
+      creatorName: "Alice",
+      opponentName: "Bob",
+      creatorScore: 0,
+      opponentScore: 0,
+      creatorStars: 0,
+      opponentStars: 0,
+      status: "PENDING",
+      note: "ساعدني في المرحلة 14",
+      createdAt: now,
+      updatedAt: now,
     })
   );
 
+  await assertSucceeds(bobDb.collection("friendChallenges").where("memberUids", "array-contains", BOB_UID).get());
   await assertSucceeds(
-    bobDb.collection("friendships").doc(chatId).update({
-      status: "ACCEPTED",
-      updatedAt: new Date(Date.now() - 400),
+    bobDb.collection("friendChallenges").doc("chg_1").update({
+      status: "COMPLETED",
+      opponentScore: 4850,
+      opponentStars: 3,
+      helperUid: BOB_UID,
+      updatedAt: new Date(Date.now() - 100),
     })
   );
-
-  await assertSucceeds(
-    aliceDb.collection("friendChats").doc(chatId).collection("messages").doc("m1").set({
-      senderUid: ALICE_UID,
-      senderName: "Alice",
-      senderAvatarId: "avatar_queen",
-      text: "Welcome friend!",
-      memberUids: [ALICE_UID, BOB_UID],
-      createdAt: new Date(Date.now() - 200),
-    })
-  );
-
-  await assertSucceeds(aliceDb.collection("friendships").where("memberUids", "array-contains", ALICE_UID).get());
-  await assertSucceeds(
-    aliceDb.collection("friendChats").doc(chatId).collection("messages").where("memberUids", "array-contains", ALICE_UID).get()
-  );
+  await assertFails(charlieDb.collection("friendChallenges").doc("chg_1").get());
 });

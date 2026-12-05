@@ -2,11 +2,12 @@
   "entities": {
     "UserSaveProfile": {
       "title": "UserSaveProfile",
-      "description": "Private cloud save state, inventory, progression, moderation, and account status for a signed-in player.",
+      "description": "Server-authoritative player save state, dual RS/RA economy, RELICS PASS, RELICS ALBUM, and moderation status.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "playerCode": { "type": "string" },
+        "playerCode": { "type": "string", "description": "Unique 7-digit numeric ID (1000000..9999999)" },
+        "legacyPlayerCode": { "type": "string" },
         "displayName": { "type": "string" },
         "nameLocked": { "type": "boolean" },
         "nameChangeCards": { "type": "integer" },
@@ -17,7 +18,11 @@
         "redeemedGiftCodes": { "type": "array" },
         "equippedAvatarId": { "type": "string" },
         "highestUnlockedLevel": { "type": "integer" },
-        "coins": { "type": "integer" },
+        "coins": { "type": "integer", "description": "Legacy mirror field for rollback compatibility" },
+        "raBalance": { "type": "integer", "description": "Standard RA currency balance" },
+        "rsBalance": { "type": "integer", "description": "Premium RS currency balance" },
+        "economySchemaVersion": { "type": "integer" },
+        "legacyCoinsMigrated": { "type": "integer" },
         "totalStars": { "type": "integer" },
         "bestScore": { "type": "integer" },
         "nightmaresCleared": { "type": "integer" },
@@ -45,12 +50,15 @@
         "unlockedFrames": { "type": "array" },
         "frameShards": { "type": "object" },
         "claimedFrameRewardIds": { "type": "array" },
+        "relicShards": { "type": "integer" },
+        "passState": { "type": "object" },
+        "albumState": { "type": "object" },
         "publicVisible": { "type": "boolean" },
         "blockedUids": { "type": "array" },
         "clanId": { "type": "string" },
         "clanName": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
-        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "userId", "displayName", "equippedAvatarId", "highestUnlockedLevel",
@@ -62,6 +70,35 @@
         "claimedQuestIds", "claimedAchievementIds", "claimedEventIds",
         "skippedLevels", "clearedNightmares", "createdAt", "updatedAt"
       ]
+    },
+    "TransactionLedgerEntry": {
+      "title": "TransactionLedgerEntry",
+      "description": "Immutable server-written currency and item transaction entry.",
+      "type": "object",
+      "properties": {
+        "txId": { "type": "string" },
+        "uid": { "type": "string" },
+        "playerCode": { "type": "string" },
+        "currency": { "type": "string", "enum": ["RA", "RS", "SHARDS", "ITEM"] },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "reason": { "type": "string" },
+        "source": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["txId", "uid", "currency", "amount", "balanceAfter", "reason", "source", "createdAt"]
+    },
+    "PlayerCodeIndex": {
+      "title": "PlayerCodeIndex",
+      "description": "Server-maintained 7-digit numeric ID uniqueness index.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "migratedFromCode": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
     },
     "PublicPlayerCard": {
       "title": "PublicPlayerCard",
@@ -110,6 +147,62 @@
         "guestMaxLevel", "globalCoinMultiplier", "announcementAr", "announcementEn",
         "seasonTitleAr", "seasonTitleEn", "maintenanceMode", "updatedAt"
       ]
+    },
+    "SeasonConfig": {
+      "title": "SeasonConfig",
+      "description": "RELICS PASS season configuration and 50-tier progression track.",
+      "type": "object",
+      "properties": {
+        "seasonId": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "ACTIVE", "ENDED", "ARCHIVED"] },
+        "premiumPriceRs": { "type": "integer" },
+        "tierCount": { "type": "integer" },
+        "xpPerTier": { "type": "integer" }
+      },
+      "required": ["seasonId", "titleAr", "titleEn", "status", "premiumPriceRs", "tierCount"]
+    },
+    "StoreOfferDoc": {
+      "title": "StoreOfferDoc",
+      "description": "Server-controlled RA and RS store offer.",
+      "type": "object",
+      "properties": {
+        "offerId": { "type": "string" },
+        "currency": { "type": "string", "enum": ["RA", "RS"] },
+        "price": { "type": "integer" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["offerId", "currency", "price", "active"]
+    },
+    "AlbumSeasonDoc": {
+      "title": "AlbumSeasonDoc",
+      "description": "RELICS ALBUM seasonal event manifest and asset download metadata.",
+      "type": "object",
+      "properties": {
+        "seasonId": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "cardCount": { "type": "integer" },
+        "assetManifestUrl": { "type": "string" }
+      },
+      "required": ["seasonId", "titleAr", "titleEn", "cardCount"]
+    },
+    "CardTradeDoc": {
+      "title": "CardTradeDoc",
+      "description": "Alliance duplicate card exchange managed via Cloud Functions.",
+      "type": "object",
+      "properties": {
+        "tradeId": { "type": "string" },
+        "clanId": { "type": "string" },
+        "proposerUid": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "offeredCardId": { "type": "string" },
+        "requestedCardId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED", "CANCELLED"] }
+      },
+      "required": ["tradeId", "clanId", "proposerUid", "offeredCardId", "memberUids", "status"]
     },
     "LiveEvent": {
       "title": "LiveEvent",
@@ -165,7 +258,7 @@
     },
     "GiftCodeSpec": {
       "title": "GiftCodeSpec",
-      "description": "Redeemable reward promo code authored by admin and claimed atomically by players.",
+      "description": "Redeemable reward promo code authored by admin and claimed exclusively via Cloud Function.",
       "type": "object",
       "properties": {
         "code": { "type": "string" },
@@ -190,7 +283,7 @@
     },
     "SupportReportItem": {
       "title": "SupportReportItem",
-      "description": "Player-submitted support ticket or hacker report reviewed and resolved by admin.",
+      "description": "Player-submitted support ticket or hacker report reviewed and resolved by moderator/admin.",
       "type": "object",
       "properties": {
         "reporterUid": { "type": "string" },
@@ -272,15 +365,39 @@
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserSaveProfile" },
-      "description": "Owner-private and developer-admin-managed player save profile."
+      "description": "Server-authoritative player save profile."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TransactionLedgerEntry" },
+      "description": "Server-only economy and item ledger."
     },
     "/players/{userId}": {
       "schema": { "$ref": "#/entities/PublicPlayerCard" },
       "description": "Public non-PII player ranking and search card."
     },
+    "/playerCodes/{playerCode}": {
+      "schema": { "$ref": "#/entities/PlayerCodeIndex" },
+      "description": "7-digit numeric ID uniqueness mapping."
+    },
     "/config/{configId}": {
       "schema": { "$ref": "#/entities/GameConfig" },
       "description": "Global developer-controlled game settings (doc: gameSettings)."
+    },
+    "/seasons/{seasonId}": {
+      "schema": { "$ref": "#/entities/SeasonConfig" },
+      "description": "RELICS PASS seasonal metadata and schedules."
+    },
+    "/storeCatalog/{offerId}": {
+      "schema": { "$ref": "#/entities/StoreOfferDoc" },
+      "description": "Server-authoritative RA and RS store offers."
+    },
+    "/albumSeasons/{seasonId}": {
+      "schema": { "$ref": "#/entities/AlbumSeasonDoc" },
+      "description": "RELICS ALBUM season metadata."
+    },
+    "/cardTrades/{tradeId}": {
+      "schema": { "$ref": "#/entities/CardTradeDoc" },
+      "description": "Alliance duplicate card exchange."
     },
     "/events/{eventId}": {
       "schema": { "$ref": "#/entities/LiveEvent" },
@@ -292,7 +409,7 @@
     },
     "/giftCodes/{codeId}": {
       "schema": { "$ref": "#/entities/GiftCodeSpec" },
-      "description": "Promo gift codes managed by developer and redeemed atomically by players."
+      "description": "Promo gift codes managed by developer and redeemed via Cloud Function."
     },
     "/supportReports/{reportId}": {
       "schema": { "$ref": "#/entities/SupportReportItem" },

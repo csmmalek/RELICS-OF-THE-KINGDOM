@@ -7,4 +7,8 @@ local.properties
 *-debug.log
 firebase-debug.log
 firestore-debug.log
+node_modules/
+functions/node_modules/
+functions/lib/
+.firebase/
 /tmp/

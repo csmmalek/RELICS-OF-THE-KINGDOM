@@ -11,6 +11,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isSevenDigitPlayerCode(code) {
+      return code is string && code.matches('^[1-9][0-9]{6}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -27,13 +31,28 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
-      return isSignedIn() &&
-             ('email_verified' in request.auth.token) &&
+    function hasVerifiedDeveloperEmail() {
+      return ('email_verified' in request.auth.token) &&
              request.auth.token.email_verified == true &&
              ('email' in request.auth.token) &&
              (request.auth.token.email == 'zmalqpgg7777@gmail.com' ||
               request.auth.token.email == 'zmalqpgg77@gmail.com');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (('admin' in request.auth.token) && request.auth.token.admin == true) ||
+        (('staffRole' in request.auth.token) && request.auth.token.staffRole in ['OWNER', 'ADMIN']) ||
+        hasVerifiedDeveloperEmail()
+      );
+    }
+
+    function isModerator() {
+      return isAdmin() || (
+        isSignedIn() &&
+        ('staffRole' in request.auth.token) &&
+        request.auth.token.staffRole == 'MODERATOR'
+      );
     }
 
     function validPastTimestamp(ts) {
@@ -53,9 +72,12 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
              data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 50 &&
-             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 1000 &&
-             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
-             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 3000 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 2000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 100000000 &&
+             (!('raBalance' in data) || (data.raBalance is int && data.raBalance >= 0 && data.raBalance <= 100000000)) &&
+             (!('rsBalance' in data) || (data.rsBalance is int && data.rsBalance >= 0 && data.rsBalance <= 100000000)) &&
+             (!('economySchemaVersion' in data) || (data.economySchemaVersion is int && data.economySchemaVersion >= 1 && data.economySchemaVersion <= 10)) &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 6000 &&
              data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
              data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 100 &&
              data.totalPiecesMatched is int && data.totalPiecesMatched >= 0 &&
@@ -70,29 +92,31 @@ service cloud.firestore {
              data.levelBestScores is map &&
              data.relicLevels is map &&
              isValidList(data.equippedRelicIds, 5) &&
-             isValidList(data.unlockedAvatars, 20) &&
-             isValidList(data.claimedQuestIds, 50) &&
-             isValidList(data.claimedAchievementIds, 80) &&
-             isValidList(data.claimedEventIds, 100) &&
+             isValidList(data.unlockedAvatars, 30) &&
+             isValidList(data.claimedQuestIds, 100) &&
+             isValidList(data.claimedAchievementIds, 100) &&
+             isValidList(data.claimedEventIds, 200) &&
              isValidList(data.skippedLevels, 500) &&
              isValidList(data.clearedNightmares, 100) &&
              (!('playerCode' in data) || (data.playerCode is string && data.playerCode.size() <= 20)) &&
+             (!('legacyPlayerCode' in data) || (data.legacyPlayerCode is string && data.legacyPlayerCode.size() <= 20)) &&
              (!('nameLocked' in data) || data.nameLocked is bool) &&
              (!('nameChangeCards' in data) || (data.nameChangeCards is int && data.nameChangeCards >= 0 && data.nameChangeCards <= 999)) &&
              (!('bannedUntilEpochMs' in data) || (data.bannedUntilEpochMs is int && data.bannedUntilEpochMs >= 0)) &&
              (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 200)) &&
              (!('xp' in data) || (data.xp is int && data.xp >= 0 && data.xp <= 100000000)) &&
              (!('equippedFrameId' in data) || (data.equippedFrameId is string && data.equippedFrameId.size() <= 50)) &&
-             (!('publicVisible' in data) || data.publicVisible is bool);
+             (!('publicVisible' in data) || data.publicVisible is bool) &&
+             (!('relicShards' in data) || (data.relicShards is int && data.relicShards >= 0 && data.relicShards <= 10000000));
     }
 
     function isValidPublicPlayer(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
              data.equippedAvatarId is string && data.equippedAvatarId.size() >= 1 && data.equippedAvatarId.size() <= 50 &&
-             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 3000 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 6000 &&
              data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
-             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 1000 &&
+             data.highestUnlockedLevel is int && data.highestUnlockedLevel >= 1 && data.highestUnlockedLevel <= 2000 &&
              data.nightmaresCleared is int && data.nightmaresCleared >= 0 && data.nightmaresCleared <= 100 &&
              data.accountStatus in ['ACTIVE', 'VIP', 'SUSPENDED'] &&
              data.publicVisible is bool &&
@@ -104,7 +128,7 @@ service cloud.firestore {
     }
 
     function isValidGameConfig(data) {
-      return data.guestMaxLevel is int && data.guestMaxLevel >= 1 && data.guestMaxLevel <= 1000 &&
+      return data.guestMaxLevel is int && data.guestMaxLevel >= 1 && data.guestMaxLevel <= 2000 &&
              data.globalCoinMultiplier is int && data.globalCoinMultiplier >= 1 && data.globalCoinMultiplier <= 5 &&
              data.announcementAr is string && data.announcementAr.size() <= 180 &&
              data.announcementEn is string && data.announcementEn.size() <= 180 &&
@@ -123,6 +147,8 @@ service cloud.firestore {
              data.goalKind in ['WIN_LEVELS', 'COLLECT_STARS', 'CLEAR_NIGHTMARES', 'MATCH_PIECES'] &&
              data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 100000 &&
              data.rewardCoins is int && data.rewardCoins >= 0 && data.rewardCoins <= 100000 &&
+             (!('rewardRa' in data) || (data.rewardRa is int && data.rewardRa >= 0 && data.rewardRa <= 100000)) &&
+             (!('rewardRs' in data) || (data.rewardRs is int && data.rewardRs >= 0 && data.rewardRs <= 10000)) &&
              data.rewardPowerUp in ['NONE', 'ROYAL_HAMMER', 'SIEGE_BOMB', 'LIGHTNING_SWORD', 'KINGS_SEAL'] &&
              data.activeFlag is bool &&
              data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 60;
@@ -206,47 +232,76 @@ service cloud.firestore {
              data.memberUids[0] is string;
     }
 
-    // 1. Private User Save Profiles (Owner + Verified Admin Only)
+    function isValidFriendChallenge(data) {
+      return data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+             data.opponentUid is string && data.opponentUid.size() >= 1 && data.opponentUid.size() <= 128 &&
+             data.creatorUid != data.opponentUid &&
+             data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.mode in ['DUEL', 'COOP_ASSIST'] &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 2000 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 40 &&
+             data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 40 &&
+             data.creatorScore is int && data.creatorScore >= 0 && data.creatorScore <= 100000000 &&
+             data.opponentScore is int && data.opponentScore >= 0 && data.opponentScore <= 100000000 &&
+             data.creatorStars is int && data.creatorStars >= 0 && data.creatorStars <= 3 &&
+             data.opponentStars is int && data.opponentStars >= 0 && data.opponentStars <= 3 &&
+             data.status in ['PENDING', 'ACCEPTED', 'COMPLETED', 'CLAIMED', 'DECLINED'] &&
+             (!('winnerUid' in data) || (data.winnerUid is string && data.winnerUid.size() <= 128)) &&
+             (!('helperUid' in data) || (data.helperUid is string && data.helperUid.size() <= 128)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 160));
+    }
+
+    function isMemberOfClan(clanId) {
+      return isValidId(clanId) &&
+             exists(/databases/$(database)/documents/clans/$(clanId)) &&
+             request.auth.uid in get(/databases/$(database)/documents/clans/$(clanId)).data.memberUids;
+    }
+
+    // 1. Private User Save Profiles (Zero-Trust: Owners can ONLY update safe cosmetic/privacy/UI preferences)
+    // All balances (raBalance, rsBalance, coins), xp, progression, claims, frames, relics, pass, album, and moderation
+    // are strictly server-authoritative (written only by Cloud Functions Admin SDK or authorized admin actions).
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
 
-      allow create: if isValidId(userId) &&
-                       (isOwner(userId) || isAdmin()) &&
-                       incoming().userId == userId &&
-                       incoming().accountStatus == 'ACTIVE' &&
-                       (!('bannedUntilEpochMs' in incoming()) || incoming().bannedUntilEpochMs == 0) &&
-                       (!('banReason' in incoming()) || incoming().banReason == '') &&
-                       (!('nameChangeCards' in incoming()) || incoming().nameChangeCards == 0 || isAdmin()) &&
-                       validPastTimestamp(incoming().createdAt) &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'userId', 'displayName', 'equippedAvatarId', 'highestUnlockedLevel',
-                         'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
-                         'totalPiecesMatched', 'totalSpecialsForged', 'totalObstaclesBroken',
-                         'totalLevelsWon', 'dailyStreakDay', 'lastDailyClaimEpochDay',
-                         'accountStatus', 'powerUps', 'levelStars', 'levelBestScores',
-                         'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
-                         'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
-                         'skippedLevels', 'clearedNightmares', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'userId', 'playerCode', 'displayName', 'nameLocked', 'nameChangeCards',
-                         'bannedUntilEpochMs', 'banReason', 'readPublicMailIds',
-                         'claimedPublicMailIds', 'redeemedGiftCodes',
-                         'equippedAvatarId', 'highestUnlockedLevel',
-                         'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
-                         'totalPiecesMatched', 'totalSpecialsForged', 'totalObstaclesBroken',
-                         'totalLevelsWon', 'dailyStreakDay', 'lastDailyClaimEpochDay',
-                         'accountStatus', 'powerUps', 'levelStars', 'levelBestScores',
-                         'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
-                         'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
-                         'skippedLevels', 'clearedNightmares', 'claimedMilestoneLevels', 'clanId', 'clanName',
-                         'xp', 'equippedFrameId', 'unlockedFrames', 'frameShards', 'claimedFrameRewardIds',
-                         'publicVisible', 'blockedUids',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       isValidPrivateUser(incoming());
+      // Client create is strictly restricted to a zeroed starter record (or Admin). Cannot mint coins/xp/items/roles.
+      allow create: if isValidId(userId) && (
+        isAdmin() || (
+          isOwner(userId) &&
+          incoming().userId == userId &&
+          incoming().accountStatus == 'ACTIVE' &&
+          incoming().highestUnlockedLevel == 1 &&
+          incoming().coins == 0 &&
+          (!('raBalance' in incoming()) || incoming().raBalance == 0) &&
+          (!('rsBalance' in incoming()) || incoming().rsBalance == 0) &&
+          (!('xp' in incoming()) || incoming().xp == 0) &&
+          incoming().totalStars == 0 &&
+          incoming().bestScore == 0 &&
+          incoming().nightmaresCleared == 0 &&
+          incoming().totalPiecesMatched == 0 &&
+          incoming().totalSpecialsForged == 0 &&
+          incoming().totalObstaclesBroken == 0 &&
+          incoming().totalLevelsWon == 0 &&
+          incoming().nameChangeCards == 0 &&
+          incoming().bannedUntilEpochMs == 0 &&
+          incoming().banReason == '' &&
+          (!('roles' in incoming())) &&
+          incoming().claimedQuestIds.size() == 0 &&
+          incoming().claimedAchievementIds.size() == 0 &&
+          incoming().claimedEventIds.size() == 0 &&
+          (!('claimedMilestoneLevels' in incoming()) || incoming().claimedMilestoneLevels.size() == 0) &&
+          (!('unlockedFrames' in incoming()) || incoming().unlockedFrames.size() == 0) &&
+          (!('frameShards' in incoming()) || incoming().frameShards.size() == 0) &&
+          (!('claimedFrameRewardIds' in incoming()) || incoming().claimedFrameRewardIds.size() == 0) &&
+          incoming().unlockedAvatars.size() <= 1 &&
+          (!('equippedAvatarId' in incoming()) || incoming().equippedAvatarId == 'avatar_prince') &&
+          (!('equippedFrameId' in incoming()) || incoming().equippedFrameId == '') &&
+          validPastTimestamp(incoming().createdAt) &&
+          validPastTimestamp(incoming().updatedAt) &&
+          isValidPrivateUser(incoming())
+        )
+      );
 
       allow update: if isValidId(userId) &&
                        isSignedIn() &&
@@ -255,66 +310,54 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        validPastTimestamp(incoming().updatedAt) && (
                          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-                           'playerCode', 'displayName', 'nameLocked', 'nameChangeCards',
-                           'bannedUntilEpochMs', 'banReason',
-                           'equippedAvatarId', 'highestUnlockedLevel',
-                           'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
-                           'accountStatus', 'powerUps', 'unlockedAvatars', 'claimedEventIds',
+                           'playerCode', 'legacyPlayerCode', 'displayName', 'nameLocked', 'nameChangeCards',
+                           'bannedUntilEpochMs', 'banReason', 'equippedAvatarId', 'highestUnlockedLevel',
+                           'coins', 'raBalance', 'rsBalance', 'economySchemaVersion', 'totalStars', 'bestScore',
+                           'nightmaresCleared', 'accountStatus', 'powerUps', 'unlockedAvatars', 'claimedEventIds',
                            'xp', 'equippedFrameId', 'unlockedFrames', 'frameShards', 'claimedFrameRewardIds',
-                           'clanId', 'clanName', 'updatedAt'
+                           'relicShards', 'passState', 'albumState', 'clanId', 'clanName', 'updatedAt'
                          ])) ||
                          (isOwner(userId) &&
                           notTimedBanned(existing()) &&
-                          incoming().accountStatus == existing().accountStatus &&
-                          (!('playerCode' in existing()) || existing().playerCode.size() == 0 || incoming().playerCode == existing().playerCode) &&
-                          (!('nameLocked' in existing()) || existing().nameLocked == false || incoming().nameLocked == true) &&
-                          (!('nameLocked' in existing()) || existing().nameLocked == false ||
-                           incoming().displayName == existing().displayName ||
-                           (('nameChangeCards' in existing()) && existing().nameChangeCards >= 1 &&
-                            incoming().nameChangeCards == existing().nameChangeCards - 1)) &&
                           incoming().diff(existing()).affectedKeys().hasOnly([
-                            'playerCode', 'displayName', 'nameLocked', 'nameChangeCards',
-                            'readPublicMailIds', 'claimedPublicMailIds', 'redeemedGiftCodes',
-                            'equippedAvatarId', 'highestUnlockedLevel',
-                            'coins', 'totalStars', 'bestScore', 'nightmaresCleared',
-                            'totalPiecesMatched', 'totalSpecialsForged', 'totalObstaclesBroken',
-                            'totalLevelsWon', 'dailyStreakDay', 'lastDailyClaimEpochDay',
-                            'powerUps', 'levelStars', 'levelBestScores',
-                            'relicLevels', 'equippedRelicIds', 'unlockedAvatars',
-                            'claimedQuestIds', 'claimedAchievementIds', 'claimedEventIds',
-                            'skippedLevels', 'clearedNightmares', 'claimedMilestoneLevels',
-                            'xp', 'equippedFrameId', 'unlockedFrames', 'frameShards', 'claimedFrameRewardIds',
-                            'publicVisible', 'blockedUids', 'clanId', 'clanName', 'updatedAt'
-                          ]))
+                            'publicVisible', 'blockedUids', 'readPublicMailIds',
+                            'equippedAvatarId', 'equippedFrameId', 'clanId', 'clanName', 'updatedAt'
+                          ]) &&
+                          incoming().equippedAvatarId in existing().get('unlockedAvatars', []) &&
+                          (incoming().get('equippedFrameId', '') == '' || incoming().get('equippedFrameId', '') in existing().get('unlockedFrames', [])) &&
+                          (incoming().get('clanId', '') == '' || isMemberOfClan(incoming().get('clanId', ''))))
                        );
 
       allow delete: if isValidId(userId) && isAdmin();
+
+      // Immutable Authoritative Economy & Reward Ledger (Server-written only)
+      match /transactions/{txId} {
+        allow get, list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow write: if false;
+      }
     }
 
-    // 2. Public Non-PII Player Leaderboard Cards
+    // 2. Public Non-PII Player Leaderboard Cards (Metrics server-authored only)
     match /players/{userId} {
       allow get: if isValidId(userId) && isSignedIn() &&
                     (isOwner(userId) || isAdmin() || resource.data.publicVisible == true);
       allow list: if isSignedIn() && (isAdmin() || resource.data.publicVisible == true);
 
-      allow create: if isValidId(userId) &&
-                       (isOwner(userId) || isAdmin()) &&
-                       incoming().userId == userId &&
-                       incoming().accountStatus == 'ACTIVE' &&
-                       validPastTimestamp(incoming().createdAt) &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'userId', 'displayName', 'equippedAvatarId', 'totalStars',
-                         'bestScore', 'highestUnlockedLevel', 'nightmaresCleared',
-                         'accountStatus', 'publicVisible', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'userId', 'playerCode', 'displayName', 'equippedAvatarId', 'equippedFrameId', 'xp', 'totalStars',
-                         'bestScore', 'highestUnlockedLevel', 'nightmaresCleared',
-                         'accountStatus', 'publicVisible', 'clanId', 'clanName',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       isValidPublicPlayer(incoming());
+      allow create: if isValidId(userId) && (
+        isAdmin() || (
+          isOwner(userId) &&
+          incoming().userId == userId &&
+          incoming().accountStatus == 'ACTIVE' &&
+          incoming().totalStars == 0 &&
+          incoming().bestScore == 0 &&
+          incoming().highestUnlockedLevel == 1 &&
+          incoming().nightmaresCleared == 0 &&
+          (!('xp' in incoming()) || incoming().xp == 0) &&
+          validPastTimestamp(incoming().createdAt) &&
+          validPastTimestamp(incoming().updatedAt) &&
+          isValidPublicPlayer(incoming())
+        )
+      );
 
       allow update: if isValidId(userId) &&
                        isSignedIn() &&
@@ -329,16 +372,28 @@ service cloud.firestore {
                          ])) ||
                          (isOwner(userId) &&
                           existing().accountStatus != 'SUSPENDED' &&
-                          incoming().accountStatus == existing().accountStatus &&
-                          (!('playerCode' in existing()) || existing().playerCode.size() == 0 || incoming().playerCode == existing().playerCode) &&
-                          incoming().diff(existing()).affectedKeys().hasOnly([
-                            'playerCode', 'displayName', 'equippedAvatarId', 'equippedFrameId', 'xp', 'totalStars', 'bestScore',
-                            'highestUnlockedLevel', 'nightmaresCleared', 'publicVisible', 'clanId', 'clanName',
-                            'updatedAt'
-                          ]))
+                          incoming().diff(existing()).affectedKeys().hasOnly(['publicVisible', 'clanId', 'clanName', 'updatedAt']) &&
+                          (incoming().get('clanId', '') == '' || isMemberOfClan(incoming().get('clanId', ''))))
                        );
 
       allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2b. 7-Digit Numeric Player ID Uniqueness Index (Server-written only)
+    match /playerCodes/{playerCode} {
+      allow get: if isSignedIn() && isSevenDigitPlayerCode(playerCode);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // 2c. Server-only Idempotency & Admin Audit Logs
+    match /idempotencyKeys/{keyId} {
+      allow read, write: if false;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow write: if false;
     }
 
     // 3. Global Developer Configuration
@@ -349,29 +404,45 @@ service cloud.firestore {
       allow create: if configId == 'gameSettings' &&
                        isAdmin() &&
                        validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
-                         'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
-                         'maintenanceMode', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
-                         'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
-                         'maintenanceMode', 'otaFeedUrl', 'updatedAt'
-                       ]) &&
                        isValidGameConfig(incoming());
 
       allow update: if configId == 'gameSettings' &&
                        isAdmin() &&
                        isValidGameConfig(incoming()) &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'guestMaxLevel', 'globalCoinMultiplier', 'announcementAr',
-                         'announcementEn', 'seasonTitleAr', 'seasonTitleEn',
-                         'maintenanceMode', 'otaFeedUrl', 'updatedAt'
-                       ]);
+                       validPastTimestamp(incoming().updatedAt);
 
       allow delete: if false;
+    }
+
+    // 3b. Seasons, 50-Tier RELICS PASS Configs, Store Catalog, Album Manifest, Level Batches
+    match /seasons/{seasonId} {
+      allow get, list: if isSignedIn();
+      allow write: if isAdmin();
+
+      match /passTiers/{tierId} {
+        allow get, list: if isSignedIn();
+        allow write: if isAdmin();
+      }
+    }
+
+    match /storeCatalog/{offerId} {
+      allow get, list: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /albumSeasons/{seasonId} {
+      allow get, list: if isSignedIn();
+      allow write: if isAdmin();
+
+      match /cards/{cardId} {
+        allow get, list: if isSignedIn();
+        allow write: if isAdmin();
+      }
+    }
+
+    match /levelBatches/{batchId} {
+      allow get, list: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     // 4. Live Events (Daily / Weekly / Seasonal)
@@ -383,30 +454,13 @@ service cloud.firestore {
                        isAdmin() &&
                        validPastTimestamp(incoming().createdAt) &&
                        validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn',
-                         'category', 'goalKind', 'targetCount', 'rewardCoins',
-                         'rewardPowerUp', 'activeFlag', 'scheduleLabel',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn',
-                         'category', 'goalKind', 'targetCount', 'rewardCoins',
-                         'rewardPowerUp', 'activeFlag', 'scheduleLabel',
-                         'createdAt', 'updatedAt'
-                       ]) &&
                        isValidGameEvent(incoming());
 
       allow update: if isValidId(eventId) &&
                        isAdmin() &&
                        isValidGameEvent(incoming()) &&
                        incoming().createdAt == existing().createdAt &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn',
-                         'category', 'goalKind', 'targetCount', 'rewardCoins',
-                         'rewardPowerUp', 'activeFlag', 'scheduleLabel', 'updatedAt'
-                       ]);
+                       validPastTimestamp(incoming().updatedAt);
 
       allow delete: if isValidId(eventId) && isAdmin();
     }
@@ -422,18 +476,6 @@ service cloud.firestore {
                        isAdmin() &&
                        validPastTimestamp(incoming().createdAt) &&
                        validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'titleAr', 'titleEn', 'bodyAr', 'bodyEn', 'category',
-                         'rewardCoins', 'rewardPowerUp', 'rewardPowerUpCount',
-                         'rewardNameChangeCards', 'audience', 'senderEmail',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'titleAr', 'titleEn', 'bodyAr', 'bodyEn', 'category',
-                         'promoCode', 'rewardCoins', 'rewardPowerUp', 'rewardPowerUpCount',
-                         'rewardNameChangeCards', 'targetUid', 'audience', 'senderEmail',
-                         'createdAt', 'updatedAt'
-                       ]) &&
                        isValidPublicMail(incoming());
 
       allow update: if isValidId(mailId) &&
@@ -445,55 +487,30 @@ service cloud.firestore {
       allow delete: if isValidId(mailId) && isAdmin();
     }
 
-    // 6. Promo Gift Codes (Admin creates/lists; Players lookup by code & increment usedCount atomically)
+    // 6. Promo Gift Codes (Admin-only reads/writes; Player redemptions processed exclusively by Cloud Function)
     match /giftCodes/{codeId} {
-      allow get: if isValidId(codeId) && isSignedIn();
-      allow list: if isAdmin();
-
+      allow get, list: if isAdmin();
       allow create: if isValidId(codeId) &&
                        isAdmin() &&
                        incoming().usedCount == 0 &&
                        validPastTimestamp(incoming().createdAt) &&
                        validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'code', 'rewardCoins', 'rewardPowerUps', 'rewardNameChangeCards',
-                         'maxUses', 'usedCount', 'active', 'expiresAtMs',
-                         'noteAr', 'noteEn', 'createdBy', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'code', 'rewardCoins', 'rewardPowerUps', 'rewardNameChangeCards',
-                         'maxUses', 'usedCount', 'active', 'expiresAtMs',
-                         'noteAr', 'noteEn', 'createdBy', 'createdAt', 'updatedAt'
-                       ]) &&
                        isValidGiftCode(incoming());
-
       allow update: if isValidId(codeId) &&
-                       isSignedIn() &&
+                       isAdmin() &&
                        isValidGiftCode(incoming()) &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().code == existing().code &&
-                       validPastTimestamp(incoming().updatedAt) && (
-                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-                           'rewardCoins', 'rewardPowerUps', 'rewardNameChangeCards',
-                           'maxUses', 'active', 'expiresAtMs', 'noteAr', 'noteEn',
-                           'createdBy', 'updatedAt'
-                         ])) ||
-                         (existing().active == true &&
-                          existing().usedCount < existing().maxUses &&
-                          (existing().expiresAtMs == 0 || existing().expiresAtMs > request.time.toMillis()) &&
-                          incoming().usedCount == existing().usedCount + 1 &&
-                          incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt']))
-                       );
-
+                       validPastTimestamp(incoming().updatedAt);
       allow delete: if isValidId(codeId) && isAdmin();
     }
 
     // 7. Support & Hacker Reports Inbox
     match /supportReports/{reportId} {
       allow get: if isValidId(reportId) && isSignedIn() &&
-                    (existing().reporterUid == request.auth.uid || isAdmin());
+                    (existing().reporterUid == request.auth.uid || isModerator());
       allow list: if isSignedIn() &&
-                     (isAdmin() || resource.data.reporterUid == request.auth.uid);
+                     (isModerator() || resource.data.reporterUid == request.auth.uid);
 
       allow create: if isValidId(reportId) &&
                        isSignedIn() &&
@@ -502,20 +519,10 @@ service cloud.firestore {
                        incoming().status == 'OPEN' &&
                        incoming().adminReply == '' &&
                        validPastTimestamp(incoming().createdAt) &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'reporterUid', 'reporterPlayerCode', 'reporterName',
-                         'category', 'targetPlayerCode', 'subject', 'message',
-                         'status', 'adminReply', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'reporterUid', 'reporterPlayerCode', 'reporterName',
-                         'category', 'targetPlayerCode', 'subject', 'message',
-                         'status', 'adminReply', 'createdAt', 'updatedAt'
-                       ]);
+                       validPastTimestamp(incoming().updatedAt);
 
       allow update: if isValidId(reportId) &&
-                       isAdmin() &&
+                       isModerator() &&
                        isValidSupportReport(incoming()) &&
                        incoming().reporterUid == existing().reporterUid &&
                        incoming().createdAt == existing().createdAt &&
@@ -539,17 +546,7 @@ service cloud.firestore {
                        incoming().recipientUid in incoming().memberUids &&
                        incoming().status == 'PENDING' &&
                        validPastTimestamp(incoming().createdAt) &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'requesterUid', 'recipientUid', 'memberUids',
-                         'requesterName', 'recipientName', 'requesterAvatarId',
-                         'recipientAvatarId', 'status', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'requesterUid', 'recipientUid', 'memberUids',
-                         'requesterName', 'recipientName', 'requesterAvatarId',
-                         'recipientAvatarId', 'status', 'createdAt', 'updatedAt'
-                       ]);
+                       validPastTimestamp(incoming().updatedAt);
 
       allow update: if isValidId(friendshipId) &&
                        isSignedIn() &&
@@ -584,14 +581,6 @@ service cloud.firestore {
                        request.auth.uid in incoming().memberUids &&
                        incoming().memberUids.size() == 2 &&
                        validPastTimestamp(incoming().createdAt) &&
-                       incoming().keys().hasAll([
-                         'senderUid', 'senderName', 'senderAvatarId',
-                         'text', 'memberUids', 'createdAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'senderUid', 'senderName', 'senderAvatarId',
-                         'text', 'memberUids', 'createdAt'
-                       ]) &&
                        exists(/databases/$(database)/documents/friendships/$(chatId)) &&
                        get(/databases/$(database)/documents/friendships/$(chatId)).data.status == 'ACCEPTED' &&
                        request.auth.uid in get(/databases/$(database)/documents/friendships/$(chatId)).data.memberUids;
@@ -601,7 +590,7 @@ service cloud.firestore {
                        (existing().senderUid == request.auth.uid || isAdmin());
     }
 
-    // 10. Royal Clans / Groups
+    // 10. Royal Clans / Groups (Always discoverable when openToJoin or member)
     match /clans/{clanId} {
       allow get: if isValidId(clanId) && isSignedIn();
       allow list: if isSignedIn() && (isAdmin() || resource.data.openToJoin == true || request.auth.uid in resource.data.memberUids);
@@ -613,17 +602,7 @@ service cloud.firestore {
                        request.auth.uid in incoming().memberUids &&
                        incoming().memberUids.size() == 1 &&
                        validPastTimestamp(incoming().createdAt) &&
-                       validPastTimestamp(incoming().updatedAt) &&
-                       incoming().keys().hasAll([
-                         'name', 'description', 'emblemId', 'ownerUid',
-                         'memberUids', 'memberCount', 'totalStars', 'openToJoin',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'name', 'description', 'emblemId', 'ownerUid',
-                         'memberUids', 'memberCount', 'totalStars', 'openToJoin',
-                         'createdAt', 'updatedAt'
-                       ]);
+                       validPastTimestamp(incoming().updatedAt);
 
       allow update: if isValidId(clanId) &&
                        isSignedIn() &&
@@ -634,7 +613,7 @@ service cloud.firestore {
                          (existing().ownerUid == request.auth.uid &&
                           incoming().diff(existing()).affectedKeys().hasOnly([
                             'name', 'description', 'emblemId', 'openToJoin',
-                            'memberUids', 'memberCount', 'totalStars', 'updatedAt'
+                            'memberUids', 'memberCount', 'updatedAt'
                           ])) ||
                          (existing().openToJoin == true &&
                           !(request.auth.uid in existing().memberUids) &&
@@ -643,7 +622,7 @@ service cloud.firestore {
                           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
                           incoming().ownerUid == existing().ownerUid &&
                           incoming().diff(existing()).affectedKeys().hasOnly([
-                            'memberUids', 'memberCount', 'totalStars', 'updatedAt'
+                            'memberUids', 'memberCount', 'updatedAt'
                           ])) ||
                          (request.auth.uid in existing().memberUids &&
                           !(request.auth.uid in incoming().memberUids) &&
@@ -652,19 +631,15 @@ service cloud.firestore {
                           incoming().memberUids.size() == existing().memberUids.size() - 1 &&
                           incoming().ownerUid == existing().ownerUid &&
                           incoming().diff(existing()).affectedKeys().hasOnly([
-                            'memberUids', 'memberCount', 'totalStars', 'updatedAt'
-                          ])) ||
-                         (request.auth.uid in existing().memberUids &&
-                          incoming().memberUids == existing().memberUids &&
-                          incoming().ownerUid == existing().ownerUid &&
-                          incoming().diff(existing()).affectedKeys().hasOnly(['totalStars', 'updatedAt']))
+                            'memberUids', 'memberCount', 'updatedAt'
+                          ]))
                        );
 
       allow delete: if isValidId(clanId) && isSignedIn() &&
                        (existing().ownerUid == request.auth.uid || isAdmin());
     }
 
-    // 11. Clan Group Chat Messages (Denormalized memberUids, Parent Clan Gate on Create)
+    // 11. Clan Group Chat Messages
     match /clans/{clanId}/messages/{messageId} {
       allow get: if isValidId(clanId) && isValidId(messageId) && isSignedIn() &&
                     (request.auth.uid in existing().memberUids || isAdmin());
@@ -677,20 +652,56 @@ service cloud.firestore {
                        incoming().senderUid == request.auth.uid &&
                        request.auth.uid in incoming().memberUids &&
                        validPastTimestamp(incoming().createdAt) &&
-                       incoming().keys().hasAll([
-                         'senderUid', 'senderName', 'senderAvatarId',
-                         'text', 'memberUids', 'createdAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'senderUid', 'senderName', 'senderAvatarId',
-                         'text', 'memberUids', 'createdAt'
-                       ]) &&
                        exists(/databases/$(database)/documents/clans/$(clanId)) &&
                        request.auth.uid in get(/databases/$(database)/documents/clans/$(clanId)).data.memberUids;
 
       allow update: if false;
       allow delete: if isValidId(clanId) && isValidId(messageId) && isSignedIn() &&
                        (existing().senderUid == request.auth.uid || isAdmin());
+    }
+
+    // 12. Alliance Card Trading (Server-mutated via Cloud Functions; Members read-only)
+    match /cardTrades/{tradeId} {
+      allow get: if isValidId(tradeId) && isSignedIn() &&
+                    (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+      allow write: if false;
+    }
+
+    // 13. Friend Challenges & Co-op Level Share/Assist
+    match /friendChallenges/{challengeId} {
+      allow get: if isValidId(challengeId) && isSignedIn() &&
+                    (request.auth.uid in existing().memberUids || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isValidId(challengeId) &&
+                       isSignedIn() &&
+                       isValidFriendChallenge(incoming()) &&
+                       incoming().creatorUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().opponentUid in incoming().memberUids &&
+                       incoming().status == 'PENDING' &&
+                       validPastTimestamp(incoming().createdAt) &&
+                       validPastTimestamp(incoming().updatedAt);
+
+      allow update: if isValidId(challengeId) &&
+                       isSignedIn() &&
+                       isValidFriendChallenge(incoming()) &&
+                       incoming().creatorUid == existing().creatorUid &&
+                       incoming().opponentUid == existing().opponentUid &&
+                       incoming().memberUids == existing().memberUids &&
+                       incoming().mode == existing().mode &&
+                       incoming().levelNumber == existing().levelNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       validPastTimestamp(incoming().updatedAt) &&
+                       request.auth.uid in existing().memberUids &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'creatorScore', 'opponentScore', 'creatorStars',
+                         'opponentStars', 'winnerUid', 'helperUid', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(challengeId) && isSignedIn() &&
+                       (existing().creatorUid == request.auth.uid || isAdmin());
     }
   }
 }
