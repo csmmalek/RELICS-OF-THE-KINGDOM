@@ -127,15 +127,28 @@ class LocalPreferencesRepository(context: Context) {
         prefs.edit().putInt(KEY_OTA_DISMISSED_REV, revision).apply()
     }
 
-    fun loadAdminGithubPat(): String =
-        prefs.getString(KEY_ADMIN_GH_PAT, null)?.trim().orEmpty()
+    /** رمز GitHub الإداري في ملف منفصل مستثنى من النسخ الاحتياطي (راجع res/xml/backup_rules.xml). */
+    private val secretPrefs by lazy {
+        context.applicationContext.getSharedPreferences(SECRET_PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    fun loadAdminGithubPat(): String {
+        val legacy = prefs.getString(KEY_ADMIN_GH_PAT, null)?.trim().orEmpty()
+        if (legacy.isNotEmpty()) {
+            // ترحيل من الملف القديم القابل للنسخ الاحتياطي مرة واحدة
+            secretPrefs.edit().putString(KEY_ADMIN_GH_PAT, legacy).apply()
+            prefs.edit().remove(KEY_ADMIN_GH_PAT).apply()
+        }
+        return secretPrefs.getString(KEY_ADMIN_GH_PAT, null)?.trim().orEmpty()
+    }
 
     fun saveAdminGithubPat(token: String) {
         val clean = token.trim()
+        prefs.edit().remove(KEY_ADMIN_GH_PAT).apply()
         if (clean.isEmpty()) {
-            prefs.edit().remove(KEY_ADMIN_GH_PAT).apply()
+            secretPrefs.edit().remove(KEY_ADMIN_GH_PAT).apply()
         } else {
-            prefs.edit().putString(KEY_ADMIN_GH_PAT, clean).apply()
+            secretPrefs.edit().putString(KEY_ADMIN_GH_PAT, clean).apply()
         }
     }
 
@@ -176,6 +189,7 @@ class LocalPreferencesRepository(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "relics_kingdom_prefs_v1"
+        private const val SECRET_PREFS_NAME = "relics_admin_secrets"
         private const val KEY_PROFILE = "relics_kingdom_profile_v1"
         private const val KEY_PROFILE_GUEST = "relics_kingdom_profile_guest_v1"
         private const val KEY_PROFILE_UID_PREFIX = "relics_kingdom_profile_uid_"
