@@ -94,6 +94,7 @@ import com.example.relics.ui.components.ObstacleOverlayArtwork
 import com.example.relics.ui.components.PieceArtwork
 import com.example.relics.ui.components.PortalBeaconArtwork
 import com.example.relics.ui.components.PowerUpSocketButton
+import com.example.relics.ui.components.RescueArenaCanvas
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalCircleIconButton
 import com.example.relics.ui.components.StarRatingRow
@@ -365,10 +366,12 @@ fun GameplayScreen(vm: GameViewModel) {
                 }
 
                 level.nightmareScenario?.let { scenario ->
-                    NightmareDangerBanner(
+                    RescueArenaCanvas(
                         scenario = scenario,
                         dangerMeter = state.dangerMeter,
+                        rescueProgressFraction = state.rescueProgressFraction,
                         timeLeftSeconds = state.timeLeftSeconds,
+                        reduceMotion = settings.reduceMotion,
                         strings = strings
                     )
                 }

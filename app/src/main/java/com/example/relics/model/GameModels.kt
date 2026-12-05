@@ -353,7 +353,15 @@ data class PlayerProfile(
     val sessionsPlayed: Int = 0,
     val levelAttempts: Int = 0,
     val levelWins: Int = 0,
-    val levelFails: Int = 0
+    val levelFails: Int = 0,
+    val playerCode: String = "",
+    val nameLocked: Boolean = false,
+    val nameChangeCards: Int = 0,
+    val readPublicMailIds: List<String> = emptyList(),
+    val claimedPublicMailIds: List<String> = emptyList(),
+    val redeemedGiftCodes: List<String> = emptyList(),
+    val bannedUntilEpochMs: Long = 0L,
+    val banReason: String = ""
 ) {
     val totalStars: Int
         get() = levelStars.values.sum()
@@ -415,7 +423,22 @@ data class ActiveLevelState(
     val explodingCells: Set<String> = emptySet(),
     val newPieceIds: Set<Long> = emptySet(),
     val trauma: Float = 0f
-)
+) {
+    val rescueProgressFraction: Float
+        get() {
+            if (level.goals.isEmpty()) return 0f
+            val sum = level.goals.sumOf { g ->
+                val cur = when {
+                    g.pieceType != null -> collectedPieceGoals[g.pieceType] ?: 0
+                    g.obstacleKind == ObstacleGoalKind.SCORE -> score
+                    g.obstacleKind != null -> collectedObstacleGoals[g.obstacleKind] ?: 0
+                    else -> 0
+                }
+                (cur.toFloat() / g.targetCount.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f).toDouble()
+            }
+            return (sum / level.goals.size).toFloat().coerceIn(0f, 1f)
+        }
+}
 
 fun coordKey(row: Int, col: Int): String = "$row,$col"
 

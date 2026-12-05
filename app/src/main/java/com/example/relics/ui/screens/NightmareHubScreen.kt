@@ -131,12 +131,18 @@ fun NightmareHubScreen(vm: GameViewModel) {
                                         modifier = Modifier.size(28.dp)
                                     )
                                 } else {
-                                    Icon(
-                                        imageVector = if (cleared) Icons.Filled.CheckCircle else Icons.Filled.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = if (cleared) RoyalColors.Emerald else RoyalColors.Crimson,
-                                        modifier = Modifier.size(28.dp)
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = (if (cleared) RoyalColors.Emerald else RoyalColors.Crimson).copy(alpha = 0.22f),
+                                        border = BorderStroke(1.2.dp, if (cleared) RoyalColors.Emerald else RoyalColors.GoldBright)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (cleared) Icons.Filled.CheckCircle else Icons.Filled.LocalFireDepartment,
+                                            contentDescription = null,
+                                            tint = if (cleared) RoyalColors.Emerald else RoyalColors.Crimson,
+                                            modifier = Modifier.padding(6.dp).size(22.dp)
+                                        )
+                                    }
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {

@@ -15,9 +15,14 @@ import org.junit.Test
 class AvatarFrameProgressionTest {
 
     @Test
-    fun framesCatalogHasExactlyFiveNonBuyableFrames() {
-        assertEquals(5, AvatarFrameCatalog.FRAMES.size)
+    fun framesCatalogHasTenNonBuyableFrames() {
+        assertEquals(10, AvatarFrameCatalog.FRAMES.size)
+        assertEquals(10, AvatarFrameCatalog.FRAMES.map { it.id }.toSet().size)
         assertTrue(AvatarFrameCatalog.FRAMES.all { it.nonBuyable })
+        AvatarFrameId.ALL.forEach { fid ->
+            val sources = AvatarFrameCatalog.getShardSources().filter { it.frameId == fid }
+            assertTrue("Missing shard sources for $fid", sources.isNotEmpty())
+        }
     }
 
     @Test

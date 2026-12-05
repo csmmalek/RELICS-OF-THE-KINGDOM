@@ -25,10 +25,15 @@ import com.example.relics.model.RemoteLevelSpec
 import com.example.relics.model.RemoteLiveContentPayload
 import com.example.relics.model.RemoteObstaclePreset
 import com.example.relics.model.StagedInternalUpdate
+import android.util.Base64
+import com.example.relics.model.GithubPublishConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -697,6 +702,96 @@ class GithubOtaService(
             )
         } finally {
             conn.disconnect()
+        }
+    }
+
+    suspend fun publishLiveContentToGithub(
+        pat: String,
+        payload: RemoteLiveContentPayload,
+        commitMessage: String,
+        config: GithubPublishConfig = GithubPublishConfig()
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanPat = pat.trim()
+            require(cleanPat.isNotEmpty()) { "GitHub Personal Access Token is required" }
+            val owner = config.owner.trim().ifBlank { OtaConstants.DEFAULT_GITHUB_OWNER }
+            val repo = config.repo.trim().ifBlank { OtaConstants.DEFAULT_GITHUB_REPO }
+            val branch = config.branch.trim().ifBlank { OtaConstants.DEFAULT_GITHUB_BRANCH }
+            val path = config.path.trim().trimStart('/').ifBlank { OtaConstants.DEFAULT_GITHUB_PATH }
+
+            val apiBase = "https://api.github.com/repos/$owner/$repo/contents/$path"
+            var currentSha: String? = null
+            val getConn = (URL("$apiBase?ref=$branch").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Authorization", "Bearer $cleanPat")
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "RelicsOfTheKingdom-Admin")
+            }
+            try {
+                val getCode = getConn.responseCode
+                if (getCode in 200..299) {
+                    val getBody = BufferedReader(InputStreamReader(getConn.inputStream)).use { it.readText() }
+                    currentSha = JSONObject(getBody).optString("sha").takeIf { it.isNotBlank() }
+                } else if (getCode != 404) {
+                    val errText = getConn.errorStream?.let { BufferedReader(InputStreamReader(it)).use { r -> r.readText() } }.orEmpty()
+                    error("GitHub GET HTTP $getCode: ${errText.take(180)}")
+                }
+            } finally {
+                getConn.disconnect()
+            }
+
+            val sanitized = sanitizePayload(payload).copy(
+                patchMode = OtaPatchMode.FULL,
+                updatedAtIso = java.time.Instant.now().toString()
+            )
+            val prettyJson = kotlinx.serialization.json.Json {
+                prettyPrint = true
+                encodeDefaults = true
+                ignoreUnknownKeys = true
+            }.encodeToString(sanitized)
+            val encodedBase64 = Base64.encodeToString(prettyJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+            val putPayload = JSONObject().apply {
+                put("message", commitMessage.trim().ifBlank { "Update live content rev #${sanitized.contentRevision}" })
+                put("content", encodedBase64)
+                put("branch", branch)
+                if (!currentSha.isNullOrBlank()) {
+                    put("sha", currentSha)
+                }
+            }.toString()
+
+            val putConn = (URL(apiBase).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                connectTimeout = 12_000
+                readTimeout = 12_000
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer $cleanPat")
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                setRequestProperty("User-Agent", "RelicsOfTheKingdom-Admin")
+            }
+            try {
+                OutputStreamWriter(putConn.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(putPayload)
+                    writer.flush()
+                }
+                val putCode = putConn.responseCode
+                if (putCode !in 200..299) {
+                    val errText = putConn.errorStream?.let { BufferedReader(InputStreamReader(it)).use { r -> r.readText() } }.orEmpty()
+                    error("GitHub PUT HTTP $putCode: ${errText.take(200)}")
+                }
+                val respText = BufferedReader(InputStreamReader(putConn.inputStream)).use { it.readText() }
+                val commitSha = JSONObject(respText).optJSONObject("commit")?.optString("sha")?.take(7).orEmpty()
+                prefs.saveCachedOtaPayload(sanitized)
+                prefs.saveOtaEtag(null)
+                "Rev #${sanitized.contentRevision} committed ($commitSha)"
+            } finally {
+                putConn.disconnect()
+            }
         }
     }
 

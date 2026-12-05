@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
@@ -54,6 +55,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -296,6 +298,37 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                 )
                             }
 
+                            Spacer(Modifier.height(6.dp))
+                            Surface(
+                                onClick = {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(ClipData.newPlainText("Player ID", profile.playerCode))
+                                    toastMessage = strings.copiedPlayerIdNotice
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                color = RoyalColors.NavyElevated,
+                                border = BorderStroke(1.dp, RoyalColors.Cyan.copy(alpha = 0.55f)),
+                                modifier = Modifier.defaultMinSize(minHeight = 36.dp).testTag("profile_copy_id_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${strings.playerIdLabel}: ${profile.playerCode}",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = RoyalColors.Cyan
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Filled.ContentCopy,
+                                        contentDescription = strings.copyPlayerIdButton,
+                                        tint = RoyalColors.GoldBright,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+
                             Spacer(Modifier.height(8.dp))
                             LinearProgressIndicator(
                                 progress = { xpInfo.progressFraction },
@@ -312,6 +345,76 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = RoyalColors.CreamMuted
                             )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    // Name Lock & Level-10 Name Change Card Control
+                    val isDev by vm.isDeveloper.collectAsStateWithLifecycle()
+                    var showCardRename by remember { mutableStateOf(false) }
+                    var cardDraftName by remember(profile.displayName) { mutableStateOf(profile.displayName) }
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = RoyalColors.NavyCard,
+                        border = BorderStroke(1.dp, RoyalColors.Gold.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = strings.nameChangeCardsCountLabel(profile.nameChangeCards),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (profile.nameChangeCards > 0) RoyalColors.GoldBright else RoyalColors.CreamMuted
+                                )
+                                if (!profile.nameLocked || isDev || profile.nameChangeCards > 0) {
+                                    RoyalButton(
+                                        text = if (profile.nameLocked && !isDev) strings.useNameChangeCardAction else (if (isAr) "تعديل الاسم" else "Edit Name"),
+                                        onClick = { showCardRename = !showCardRename },
+                                        tone = RoyalButtonTone.GOLD,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                        testTag = "profile_toggle_rename_card"
+                                    )
+                                }
+                            }
+                            if (profile.nameLocked && !isDev) {
+                                Text(
+                                    text = strings.nameLockedHint,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = RoyalColors.Amber
+                                )
+                            }
+                            AnimatedVisibility(visible = showCardRename) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedTextField(
+                                        value = cardDraftName,
+                                        onValueChange = { cardDraftName = it.take(40) },
+                                        label = { Text(strings.displayNameLabel) },
+                                        singleLine = true,
+                                        colors = royalTextFieldColors(),
+                                        modifier = Modifier.fillMaxWidth().testTag("profile_rename_input")
+                                    )
+                                    RoyalButton(
+                                        text = strings.saveIdentity,
+                                        onClick = {
+                                            if (vm.renameWithNameChangeCard(cardDraftName)) {
+                                                showCardRename = false
+                                                toastMessage = strings.renameSuccessNotice
+                                            }
+                                        },
+                                        enabled = cardDraftName.trim().length >= 2 && cardDraftName.trim() != profile.displayName,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        tone = RoyalButtonTone.EMERALD,
+                                        testTag = "profile_use_name_card_button"
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -378,7 +481,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                             kitIconRes = R.drawable.kit_ic_trophy
                         ),
                         ProfileStatItem(
-                            label = if (isAr) "الكوابيس" else "Nightmares",
+                            label = strings.nightmareModeTitle,
                             value = profile.clearedNightmares.size.toString(),
                             icon = Icons.Filled.LocalFireDepartment,
                             tint = RoyalColors.Crimson
@@ -745,7 +848,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                             }
                         }
 
-                        // 5 Animated Frame Cards
+                        // All 10 Animated Frame Cards
                         AvatarFrameCatalog.FRAMES.forEach { def ->
                             val status = AvatarFrameCatalog.frameStatus(def, profile)
                             val shards = profile.frameShards[def.id.name] ?: 0

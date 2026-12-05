@@ -39,6 +39,8 @@ import com.example.relics.model.Friendship
 import com.example.relics.model.GameConfig
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.GameSettings
+import com.example.relics.model.GiftCodeSpec
+import com.example.relics.model.GithubPublishConfig
 import com.example.relics.model.GraphicsQuality
 import com.example.relics.model.GridCoord
 import com.example.relics.model.LeaderboardSeasonInfo
@@ -58,6 +60,7 @@ import com.example.relics.model.OtaSyncPhase
 import com.example.relics.model.PieceType
 import com.example.relics.model.PlayerProfile
 import com.example.relics.model.PowerUpType
+import com.example.relics.model.PublicMailItem
 import com.example.relics.model.PublicPlayerCard
 import com.example.relics.model.RemoteLiveContentPayload
 import com.example.relics.model.ScreenRoute
@@ -65,10 +68,12 @@ import com.example.relics.model.ShopOffer
 import com.example.relics.model.SpecialType
 import com.example.relics.model.StagedInternalUpdate
 import com.example.relics.model.StagedLevelPack
+import com.example.relics.model.SupportReportItem
 import com.example.relics.model.VfxEvent
 import com.example.relics.model.VfxKind
 import com.example.relics.model.compareSemver
 import com.example.relics.model.coordKey
+import com.example.relics.model.generateDeterministicPlayerCode
 import com.example.relics.model.parseCoordKey
 import com.example.relics.storage.GithubOtaService
 import com.example.relics.storage.InternalUpdateParseResult
@@ -183,6 +188,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _showInGameUpdateDialog = MutableStateFlow(false)
     val showInGameUpdateDialog: StateFlow<Boolean> = _showInGameUpdateDialog.asStateFlow()
 
+    private val _showMailboxDialog = MutableStateFlow(false)
+    val showMailboxDialog: StateFlow<Boolean> = _showMailboxDialog.asStateFlow()
+
+    private val _showRedeemCodeDialog = MutableStateFlow(false)
+    val showRedeemCodeDialog: StateFlow<Boolean> = _showRedeemCodeDialog.asStateFlow()
+
+    private val _showSupportReportDialog = MutableStateFlow(false)
+    val showSupportReportDialog: StateFlow<Boolean> = _showSupportReportDialog.asStateFlow()
+
     private val _stagedInternalUpdate = MutableStateFlow<StagedInternalUpdate?>(null)
     val stagedInternalUpdate: StateFlow<StagedInternalUpdate?> = _stagedInternalUpdate.asStateFlow()
 
@@ -218,6 +232,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _accountStatus = MutableStateFlow(AccountStatus.ACTIVE)
     val accountStatus: StateFlow<AccountStatus> = _accountStatus.asStateFlow()
+
+    private val _activeBanUntilMs = MutableStateFlow(0L)
+    val activeBanUntilMs: StateFlow<Long> = _activeBanUntilMs.asStateFlow()
+
+    private val _activeBanReason = MutableStateFlow("")
+    val activeBanReason: StateFlow<String> = _activeBanReason.asStateFlow()
 
     private val _remoteConfig = MutableStateFlow(GameConfig.DEFAULT)
     val remoteConfig: StateFlow<GameConfig> = _remoteConfig.asStateFlow()
@@ -308,6 +328,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _adminEventsState = MutableStateFlow<CloudUiState<List<LiveEvent>>>(CloudUiState.Success(emptyList()))
     val adminEventsState: StateFlow<CloudUiState<List<LiveEvent>>> = _adminEventsState.asStateFlow()
 
+    private val _publicMailState = MutableStateFlow<List<PublicMailItem>>(emptyList())
+    val publicMailState: StateFlow<List<PublicMailItem>> = _publicMailState.asStateFlow()
+
+    val unreadPublicMailCount: StateFlow<Int> = combine(_publicMailState, _profile) { mails, prof ->
+        mails.count { mail ->
+            mail.id !in prof.readPublicMailIds || (mail.hasAttachableGift && mail.id !in prof.claimedPublicMailIds)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    private val _giftCodesAdminState = MutableStateFlow<List<GiftCodeSpec>>(emptyList())
+    val giftCodesAdminState: StateFlow<List<GiftCodeSpec>> = _giftCodesAdminState.asStateFlow()
+
+    private val _mySupportReportsState = MutableStateFlow<List<SupportReportItem>>(emptyList())
+    val mySupportReportsState: StateFlow<List<SupportReportItem>> = _mySupportReportsState.asStateFlow()
+
+    private val _adminSupportReportsState = MutableStateFlow<List<SupportReportItem>>(emptyList())
+    val adminSupportReportsState: StateFlow<List<SupportReportItem>> = _adminSupportReportsState.asStateFlow()
+
+    private val _adminGithubPat = MutableStateFlow(prefs.loadAdminGithubPat())
+    val adminGithubPat: StateFlow<String> = _adminGithubPat.asStateFlow()
+
+    private val _githubPublishConfig = MutableStateFlow(prefs.loadGithubPublishConfig())
+    val githubPublishConfig: StateFlow<GithubPublishConfig> = _githubPublishConfig.asStateFlow()
+
+    private val _isPublishingToGithub = MutableStateFlow(false)
+    val isPublishingToGithub: StateFlow<Boolean> = _isPublishingToGithub.asStateFlow()
+
+    private val _githubPublishStatus = MutableStateFlow<String?>(null)
+    val githubPublishStatus: StateFlow<String?> = _githubPublishStatus.asStateFlow()
+
     private val _onlineStatusBanner = MutableStateFlow<String?>(null)
     val onlineStatusBanner: StateFlow<String?> = _onlineStatusBanner.asStateFlow()
 
@@ -369,6 +419,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val normalizedAvatar = AvatarCatalog.normalizeAvatarId(prof.equippedAvatarId)
             val unlockedAv = AvatarCatalog.computeUnlockedAvatars(prof)
             prof.copy(
+                playerCode = prof.playerCode.ifBlank { generateDeterministicPlayerCode(initialSignedInUid) },
                 equippedAvatarId = if (normalizedAvatar in unlockedAv) normalizedAvatar else "avatar_prince",
                 unlockedAvatars = unlockedAv,
                 sessionsPlayed = prof.sessionsPlayed + 1
@@ -560,6 +611,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }.collectLatest { _adminEventsState.value = it }
         }
 
+        // Public Mail & Support Reports listeners
+        viewModelScope.launch {
+            _currentUser.flatMapLatest { user ->
+                if (user == null) flowOf(emptyList())
+                else repository.observePublicMail(user.uid).catch { emit(emptyList()) }
+            }.collectLatest { _publicMailState.value = it }
+        }
+
+        viewModelScope.launch {
+            _currentUser.flatMapLatest { user ->
+                if (user == null) flowOf(emptyList())
+                else repository.observeMySupportReports(user.uid).catch { emit(emptyList()) }
+            }.collectLatest { _mySupportReportsState.value = it }
+        }
+
+        viewModelScope.launch {
+            combine(_currentUser, _authRefreshTick) { user, _ -> user }
+                .flatMapLatest { user ->
+                    if (user == null || !AuthHelper.isDeveloperUser(user)) flowOf(emptyList())
+                    else repository.observeGiftCodesAdmin(user.uid).catch { emit(emptyList()) }
+                }.collectLatest { _giftCodesAdminState.value = it }
+        }
+
+        viewModelScope.launch {
+            combine(_currentUser, _authRefreshTick) { user, _ -> user }
+                .flatMapLatest { user ->
+                    if (user == null || !AuthHelper.isDeveloperUser(user)) flowOf(emptyList())
+                    else repository.observeAllSupportReportsAdmin(user.uid).catch { emit(emptyList()) }
+                }.collectLatest { _adminSupportReportsState.value = it }
+        }
+
         // Debounced local profile -> cloud push whenever local state changes meaningfully
         viewModelScope.launch {
             _profile.collectLatest { prof ->
@@ -601,17 +683,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         activeCloudClanId = null
         activeCloudClanName = null
         _accountStatus.value = AccountStatus.ACTIVE
+        _activeBanUntilMs.value = 0L
+        _activeBanReason.value = ""
         _remoteConfig.value = GameConfig.DEFAULT
         _cloudEvents.value = emptyList()
+        _publicMailState.value = emptyList()
+        _mySupportReportsState.value = emptyList()
         _selectedFriendChatId.value = null
         _selectedClanId.value = null
         _showDevConsoleDialog.value = false
     }
 
-    private fun normalizeLoadedProfile(prof: PlayerProfile): PlayerProfile {
+    fun isAccountBannedNow(nowMs: Long = System.currentTimeMillis()): Boolean =
+        (_accountStatus.value == AccountStatus.SUSPENDED) ||
+            (_activeBanUntilMs.value > nowMs) ||
+            (_profile.value.bannedUntilEpochMs > nowMs)
+
+    private fun normalizeLoadedProfile(prof: PlayerProfile, scopeUid: String?): PlayerProfile {
         val normalizedAvatar = AvatarCatalog.normalizeAvatarId(prof.equippedAvatarId)
         val unlockedAv = AvatarCatalog.computeUnlockedAvatars(prof)
         return prof.copy(
+            playerCode = prof.playerCode.ifBlank { generateDeterministicPlayerCode(scopeUid) },
             equippedAvatarId = if (normalizedAvatar in unlockedAv) normalizedAvatar else "avatar_prince",
             unlockedAvatars = unlockedAv
         )
@@ -629,7 +721,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         resetCloudSyncState()
         activeProfileUid = newUid
         activeScopeHadLocalSave = prefs.hasSavedProfileForAccount(newUid)
-        _profile.value = normalizeLoadedProfile(prefs.loadProfileForAccount(newUid))
+        _profile.value = normalizeLoadedProfile(prefs.loadProfileForAccount(newUid), newUid)
     }
 
     private fun handleCloudProfileSnapshot(user: FirebaseUser, cloud: CloudUserProfile?) {
@@ -653,11 +745,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         _accountStatus.value = AccountStatus.safeParse(cloud.accountStatus)
+        _activeBanUntilMs.value = cloud.bannedUntilEpochMs
+        _activeBanReason.value = cloud.banReason
         if (!cloud.clanId.isNullOrBlank()) activeCloudClanId = cloud.clanId
         if (!cloud.clanName.isNullOrBlank()) activeCloudClanName = cloud.clanName
 
         val cloudSig = cloudSyncSignature(cloud)
-        val cloudStamp = "$cloudSig|${cloud.accountStatus}|${cloud.updatedAtMs}"
+        val cloudStamp = "$cloudSig|${cloud.accountStatus}|${cloud.bannedUntilEpochMs}|${cloud.banReason}|${cloud.updatedAtMs}"
         if (cloudStamp == lastCloudStamp) return
         lastCloudStamp = cloudStamp
         lastCloudSyncSig = cloudSig
@@ -761,7 +855,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             frameShards = mergedFrameShards,
             claimedFrameRewardIds = (local.claimedFrameRewardIds + cloud.claimedFrameRewardIds).distinct(),
             profilePublicVisible = cloud.publicVisible,
-            blockedUids = (local.blockedUids + cloud.blockedUids).distinct()
+            blockedUids = (local.blockedUids + cloud.blockedUids).distinct(),
+            playerCode = cloud.playerCode.ifBlank { local.playerCode.ifBlank { generateDeterministicPlayerCode(cloud.userId) } },
+            nameLocked = local.nameLocked || cloud.nameLocked,
+            nameChangeCards = if (forceRemoteEconomy) cloud.nameChangeCards.coerceAtLeast(0) else max(local.nameChangeCards, cloud.nameChangeCards),
+            readPublicMailIds = (local.readPublicMailIds + cloud.readPublicMailIds).distinct(),
+            claimedPublicMailIds = (local.claimedPublicMailIds + cloud.claimedPublicMailIds).distinct(),
+            redeemedGiftCodes = (local.redeemedGiftCodes + cloud.redeemedGiftCodes).distinct(),
+            bannedUntilEpochMs = cloud.bannedUntilEpochMs,
+            banReason = cloud.banReason
         )
         return draft.copy(unlockedAvatars = AvatarCatalog.computeUnlockedAvatars(draft))
     }
@@ -773,6 +875,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val relics = p.relicLevels.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         val shards = p.frameShards.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         return listOf(
+            p.playerCode, p.nameLocked, p.nameChangeCards,
             p.displayName, p.equippedAvatarId, p.equippedFrameId.orEmpty(),
             AvatarFrameCatalog.computeXpProgress(p).totalXp,
             p.profilePublicVisible, p.highestUnlockedLevel, p.coins,
@@ -784,6 +887,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             p.unlockedFrames.sorted().joinToString(","),
             p.claimedFrameRewardIds.sorted().joinToString(","),
             p.blockedUids.sorted().joinToString(","),
+            p.readPublicMailIds.sorted().joinToString(","),
+            p.claimedPublicMailIds.sorted().joinToString(","),
+            p.redeemedGiftCodes.sorted().joinToString(","),
             p.claimedQuestIds.sorted().joinToString(","),
             p.claimedAchievementIds.sorted().joinToString(","),
             p.claimedEventIds.sorted().joinToString(","),
@@ -799,6 +905,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val relics = c.relicLevels.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         val shards = c.frameShards.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         return listOf(
+            c.playerCode, c.nameLocked, c.nameChangeCards,
             c.displayName, c.equippedAvatarId, c.equippedFrameId,
             c.xp, c.publicVisible, c.highestUnlockedLevel, c.coins,
             c.totalStars, c.bestScore, c.clearedNightmares.size,
@@ -809,6 +916,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             c.unlockedFrames.sorted().joinToString(","),
             c.claimedFrameRewardIds.sorted().joinToString(","),
             c.blockedUids.sorted().joinToString(","),
+            c.readPublicMailIds.sorted().joinToString(","),
+            c.claimedPublicMailIds.sorted().joinToString(","),
+            c.redeemedGiftCodes.sorted().joinToString(","),
             c.claimedQuestIds.sorted().joinToString(","),
             c.claimedAchievementIds.sorted().joinToString(","),
             c.claimedEventIds.sorted().joinToString(","),
@@ -1309,6 +1419,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openMailbox() {
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        _showMailboxDialog.value = true
+        markAllPublicMailRead()
+    }
+
+    fun closeMailbox() {
+        soundEngine.playSfx(SoundEffect.PANEL_CLOSE)
+        _showMailboxDialog.value = false
+    }
+
+    fun openRedeemCodeDialog() {
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        _showRedeemCodeDialog.value = true
+    }
+
+    fun closeRedeemCodeDialog() {
+        soundEngine.playSfx(SoundEffect.PANEL_CLOSE)
+        _showRedeemCodeDialog.value = false
+    }
+
+    fun openSupportReportDialog() {
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        _showSupportReportDialog.value = true
+    }
+
+    fun closeSupportReportDialog() {
+        soundEngine.playSfx(SoundEffect.PANEL_CLOSE)
+        _showSupportReportDialog.value = false
+    }
+
     // --- Settings Actions ---
 
     fun updateSettings(transform: (GameSettings) -> GameSettings) {
@@ -1368,15 +1509,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _authInfoMessage.value = null
     }
 
-    fun signInWithEmail(email: String, password: String, createAccount: Boolean) {
+    fun signInWithEmail(
+        email: String,
+        password: String,
+        createAccount: Boolean,
+        initialDisplayName: String = ""
+    ) {
         if (_isSigningIn.value) return
         viewModelScope.launch {
             _isSigningIn.value = true
             _authErrorMessage.value = null
             _authInfoMessage.value = null
+            val cleanInitialName = initialDisplayName.trim().take(40)
+            if (createAccount && cleanInitialName.length < 2) {
+                _authErrorMessage.value = if (_settings.value.language == GameLanguage.AR) {
+                    "يرجى إدخال اسم اللاعب في المملكة (حرفان على الأقل) قبل إنشاء الحساب."
+                } else {
+                    "Please enter an in-game player name (at least 2 characters)."
+                }
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                _isSigningIn.value = false
+                return@launch
+            }
             when (val res = AuthHelper.signInWithEmail(email, password, createAccount, getApplication())) {
                 is AuthHelper.SignInResult.Success -> {
                     switchActiveProfileScope(res.user.uid)
+                    if (createAccount && cleanInitialName.isNotEmpty()) {
+                        _profile.update { p ->
+                            p.copy(
+                                playerCode = p.playerCode.ifBlank { generateDeterministicPlayerCode(res.user.uid) },
+                                displayName = cleanInitialName,
+                                nameLocked = true
+                            )
+                        }
+                    } else if (cleanInitialName.isNotEmpty() && !_profile.value.nameLocked) {
+                        _profile.update { p ->
+                            p.copy(
+                                playerCode = p.playerCode.ifBlank { generateDeterministicPlayerCode(res.user.uid) },
+                                displayName = cleanInitialName,
+                                nameLocked = true
+                            )
+                        }
+                    }
                     _currentUser.value = res.user
                     _authRefreshTick.update { it + 1 }
                     _showAuthPromptDialog.value = false
@@ -1477,15 +1651,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         avatarId: String,
         frameId: AvatarFrameId? = AvatarFrameId.safeParse(_profile.value.equippedFrameId)
     ) {
+        val prof = _profile.value
         val cleanName = newDisplayName.trim().take(40)
-        if (cleanName.isEmpty()) return
-        val unlocked = AvatarCatalog.computeUnlockedAvatars(_profile.value)
+        val unlocked = AvatarCatalog.computeUnlockedAvatars(prof)
         val normalizedId = AvatarCatalog.normalizeAvatarId(avatarId)
-        val safeAvatar = if (normalizedId in unlocked) normalizedId else _profile.value.equippedAvatarId
-        val safeFrame = frameId?.takeIf { it.name in _profile.value.unlockedFrames }?.name
+        val safeAvatar = if (normalizedId in unlocked) normalizedId else prof.equippedAvatarId
+        val safeFrame = frameId?.takeIf { it.name in prof.unlockedFrames }?.name
+
+        val wantsRename = cleanName.isNotEmpty() && cleanName != prof.displayName
+        val (effectiveName, nextLocked, nextCards) = when {
+            !wantsRename -> Triple(prof.displayName, prof.nameLocked, prof.nameChangeCards)
+            !prof.nameLocked || isDeveloper.value -> Triple(cleanName, true, prof.nameChangeCards)
+            prof.nameChangeCards > 0 -> Triple(cleanName, true, prof.nameChangeCards - 1)
+            else -> {
+                setOnlineBanner(strings.value.nameLockedHint)
+                Triple(prof.displayName, prof.nameLocked, prof.nameChangeCards)
+            }
+        }
+
         _profile.update {
             it.copy(
-                displayName = cleanName,
+                displayName = effectiveName,
+                nameLocked = nextLocked,
+                nameChangeCards = nextCards,
                 equippedAvatarId = safeAvatar,
                 equippedFrameId = safeFrame,
                 unlockedAvatars = unlocked
@@ -1495,7 +1683,176 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _showAvatarPickerDialog.value = false
         if (_currentUser.value != null) {
             viewModelScope.launch {
-                runCatching { repository.updateIdentity(cleanName, safeAvatar, safeFrame) }
+                runCatching {
+                    repository.updateIdentity(
+                        displayName = effectiveName,
+                        avatarId = safeAvatar,
+                        frameId = safeFrame,
+                        nameLocked = nextLocked,
+                        nameChangeCards = nextCards
+                    )
+                }
+            }
+        }
+    }
+
+    fun renameWithNameChangeCard(newDisplayName: String): Boolean {
+        val cleanName = newDisplayName.trim().take(40)
+        if (cleanName.length < 2) return false
+        val prof = _profile.value
+        if (cleanName == prof.displayName) return false
+        if (prof.nameLocked && !isDeveloper.value && prof.nameChangeCards <= 0) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            haptics.trigger(HapticKind.ERROR)
+            setOnlineBanner(strings.value.nameLockedHint)
+            return false
+        }
+        val nextCards = if (prof.nameLocked && !isDeveloper.value) max(0, prof.nameChangeCards - 1) else prof.nameChangeCards
+        _profile.update {
+            it.copy(
+                displayName = cleanName,
+                nameLocked = true,
+                nameChangeCards = nextCards
+            )
+        }
+        soundEngine.playSfx(SoundEffect.REWARD)
+        haptics.trigger(HapticKind.VICTORY)
+        setOnlineBanner(strings.value.renameSuccessNotice)
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                runCatching {
+                    repository.updateIdentity(
+                        displayName = cleanName,
+                        avatarId = prof.equippedAvatarId,
+                        frameId = prof.equippedFrameId,
+                        nameLocked = true,
+                        nameChangeCards = nextCards
+                    )
+                }
+            }
+        }
+        return true
+    }
+
+    // --- Public Royal Mail, Gift Codes & Support/Hacker Reports ---
+
+    fun markAllPublicMailRead() {
+        val mails = _publicMailState.value
+        if (mails.isEmpty()) return
+        val ids = mails.map { it.id }
+        _profile.update { p ->
+            val merged = (p.readPublicMailIds + ids).distinct().takeLast(200)
+            if (merged == p.readPublicMailIds) p else p.copy(readPublicMailIds = merged)
+        }
+    }
+
+    fun claimPublicMailGift(mail: PublicMailItem) {
+        val prof = _profile.value
+        if (!mail.hasAttachableGift || mail.id in prof.claimedPublicMailIds) return
+        val nextPower = prof.powerUps.toMutableMap()
+        PowerUpType.safeParse(mail.rewardPowerUp)?.let { pu ->
+            if (mail.rewardPowerUpCount > 0) {
+                nextPower[pu] = (nextPower[pu] ?: 0) + mail.rewardPowerUpCount
+            }
+        }
+        _profile.update { p ->
+            p.copy(
+                coins = p.coins + mail.rewardCoins.coerceAtLeast(0),
+                earnedCoins = p.earnedCoins + mail.rewardCoins.coerceAtLeast(0),
+                powerUps = nextPower,
+                nameChangeCards = p.nameChangeCards + mail.rewardNameChangeCards.coerceAtLeast(0),
+                readPublicMailIds = (p.readPublicMailIds + mail.id).distinct().takeLast(200),
+                claimedPublicMailIds = (p.claimedPublicMailIds + mail.id).distinct().takeLast(200)
+            )
+        }
+        soundEngine.playSfx(SoundEffect.REWARD)
+        haptics.trigger(HapticKind.VICTORY)
+        setOnlineBanner(strings.value.rewardsEarned)
+    }
+
+    fun redeemGiftCode(rawCode: String, onResult: (Boolean, String) -> Unit) {
+        val clean = rawCode.trim().uppercase().replace(" ", "")
+        if (clean.length < 3) {
+            onResult(false, strings.value.redeemCodeInvalid)
+            return
+        }
+        if (_currentUser.value == null) {
+            onResult(false, strings.value.offlineNoticeHonest)
+            return
+        }
+        if (clean in _profile.value.redeemedGiftCodes) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            onResult(false, strings.value.redeemCodeInvalid)
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                repository.redeemGiftCodeAtomic(clean)
+            }.onSuccess { spec ->
+                _profile.update { p ->
+                    val nextPower = p.powerUps.toMutableMap()
+                    spec.rewardPowerUps.forEach { (k, qty) ->
+                        PowerUpType.safeParse(k)?.let { pu ->
+                            if (qty > 0) nextPower[pu] = (nextPower[pu] ?: 0) + qty
+                        }
+                    }
+                    p.copy(
+                        coins = p.coins + spec.rewardCoins.coerceAtLeast(0),
+                        earnedCoins = p.earnedCoins + spec.rewardCoins.coerceAtLeast(0),
+                        powerUps = nextPower,
+                        nameChangeCards = p.nameChangeCards + spec.rewardNameChangeCards.coerceAtLeast(0),
+                        redeemedGiftCodes = (p.redeemedGiftCodes + spec.code).distinct().takeLast(200)
+                    )
+                }
+                val summary = buildString {
+                    if (spec.rewardCoins > 0) append("+${spec.rewardCoins} ${strings.value.coinsLabel} ")
+                    if (spec.rewardNameChangeCards > 0) append("+${spec.rewardNameChangeCards} ${strings.value.nameChangeCardLabel} ")
+                    val pTotal = spec.rewardPowerUps.values.sum()
+                    if (pTotal > 0) append("+$pTotal Boosters")
+                }.trim().ifEmpty { spec.code }
+                soundEngine.playSfx(SoundEffect.VICTORY)
+                haptics.trigger(HapticKind.VICTORY)
+                onResult(true, strings.value.redeemCodeSuccess(summary))
+            }.onFailure {
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                haptics.trigger(HapticKind.ERROR)
+                onResult(false, strings.value.redeemCodeInvalid)
+            }
+        }
+    }
+
+    fun submitSupportReport(
+        category: String,
+        targetPlayerCode: String,
+        subject: String,
+        message: String,
+        onDone: (Boolean, String) -> Unit
+    ) {
+        if (_currentUser.value == null) {
+            onDone(false, strings.value.offlineNoticeHonest)
+            return
+        }
+        val cleanMsg = message.trim()
+        if (cleanMsg.length < 4) {
+            onDone(false, strings.value.reportMessageHint)
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                repository.submitSupportReport(
+                    playerCode = _profile.value.playerCode,
+                    playerName = _profile.value.displayName,
+                    category = category,
+                    targetPlayerCode = targetPlayerCode,
+                    subject = subject,
+                    message = cleanMsg
+                )
+            }.onSuccess {
+                soundEngine.playSfx(SoundEffect.REWARD)
+                onDone(true, strings.value.reportSubmittedNotice)
+            }.onFailure { err ->
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                onDone(false, err.message ?: "Error")
             }
         }
     }
@@ -2046,6 +2403,205 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun adminUpdateFullPlayerProfile(
+        target: CloudUserProfile,
+        newPlayerCode: String,
+        newDisplayName: String,
+        newAvatarId: String,
+        newFrameId: String?,
+        newCoins: Int,
+        newHighestLevel: Int,
+        newStatus: AccountStatus,
+        newNameChangeCards: Int,
+        powerUpGift: Int = 0
+    ) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminUpdateFullPlayerProfile(
+                    targetUser = target,
+                    newPlayerCode = newPlayerCode,
+                    newDisplayName = newDisplayName,
+                    newAvatarId = newAvatarId,
+                    newFrameId = newFrameId,
+                    newCoins = newCoins,
+                    newHighestLevel = newHighestLevel,
+                    newStatus = newStatus,
+                    newNameChangeCards = newNameChangeCards,
+                    powerUpGift = powerUpGift
+                )
+                recordAudit("CLOUD", "FULL_EDIT_PLAYER", "$newPlayerCode • $newDisplayName • Lv.$newHighestLevel")
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminApplyTimedBan(targetUid: String, durationMs: Long?, reason: String) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminApplyTimedBan(targetUid, durationMs, reason)
+                val tag = if (durationMs == null || durationMs <= 0L) "UNBAN" else "BAN_${durationMs / 60000L}m"
+                recordAudit("CLOUD", tag, "$targetUid: ${reason.take(60)}")
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminBroadcastGiftToAllUsers(
+        coinsBonus: Int,
+        powerUpBonus: PowerUpType?,
+        powerUpQty: Int,
+        nameCardBonus: Int,
+        mailTitleAr: String,
+        mailTitleEn: String,
+        mailBodyAr: String,
+        mailBodyEn: String
+    ) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                val count = repository.adminBroadcastGiftToAllUsers(
+                    coinsBonus = coinsBonus,
+                    powerUpBonus = powerUpBonus,
+                    powerUpQty = powerUpQty,
+                    nameCardBonus = nameCardBonus,
+                    mailTitleAr = mailTitleAr,
+                    mailTitleEn = mailTitleEn,
+                    mailBodyAr = mailBodyAr,
+                    mailBodyEn = mailBodyEn,
+                    senderEmail = _currentUser.value?.email.orEmpty()
+                )
+                recordAudit("CLOUD", "BROADCAST_GIFT", "Gifted $coinsBonus coins & $nameCardBonus cards to $count accounts")
+                soundEngine.playSfx(SoundEffect.VICTORY)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminPublishPublicMail(mail: PublicMailItem) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminPublishPublicMail(
+                    mail.copy(senderEmail = _currentUser.value?.email.orEmpty())
+                )
+                recordAudit("CLOUD", "PUBLISH_MAIL", mail.titleEn.ifBlank { mail.titleAr })
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminDeletePublicMail(mailId: String) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminDeletePublicMail(mailId)
+                recordAudit("CLOUD", "DELETE_MAIL", mailId)
+                soundEngine.playSfx(SoundEffect.UI_CLICK)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminUpsertGiftCode(spec: GiftCodeSpec) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminUpsertGiftCode(
+                    spec.copy(createdBy = _currentUser.value?.email.orEmpty())
+                )
+                recordAudit("CLOUD", "UPSERT_GIFT_CODE", spec.code)
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminDeleteGiftCode(codeId: String) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminDeleteGiftCode(codeId)
+                recordAudit("CLOUD", "DELETE_GIFT_CODE", codeId)
+                soundEngine.playSfx(SoundEffect.UI_CLICK)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminResolveSupportReport(reportId: String, newStatus: String, adminReply: String) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            runCatching {
+                repository.adminResolveSupportReport(reportId, newStatus, adminReply)
+                recordAudit("CLOUD", "RESOLVE_REPORT", "$reportId -> $newStatus")
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun saveAdminGithubSettings(pat: String, config: GithubPublishConfig) {
+        if (!isDeveloper.value) return
+        prefs.saveAdminGithubPat(pat)
+        prefs.saveGithubPublishConfig(config)
+        _adminGithubPat.value = pat.trim()
+        _githubPublishConfig.value = config
+        val rawUrl = "https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/${config.path.trimStart('/')}"
+        val savedFeed = prefs.saveOtaFeedUrl(rawUrl)
+        _otaState.update { it.copy(feedUrl = savedFeed) }
+        soundEngine.playSfx(SoundEffect.UI_CLICK)
+    }
+
+    fun publishCurrentOtaToGithub(patOverride: String? = null, commitMessage: String = "") {
+        if (!isDeveloper.value || _isPublishingToGithub.value) return
+        val pat = patOverride?.trim()?.takeIf { it.isNotEmpty() } ?: _adminGithubPat.value
+        if (pat.isBlank()) {
+            _githubPublishStatus.value = "GitHub PAT is required"
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        prefs.saveAdminGithubPat(pat)
+        _adminGithubPat.value = pat
+
+        viewModelScope.launch {
+            _isPublishingToGithub.value = true
+            _githubPublishStatus.value = null
+            val currentBase = _otaPayload.value ?: prefs.loadCachedOtaPayload() ?: otaService.loadBundledPayload()
+                ?: RemoteLiveContentPayload()
+            val mergedEditableMap = linkedMapOf<Int, EditableLevelSpec>().apply {
+                currentBase.editableLevels.forEach { put(it.number, it) }
+                _levelOverlaySnapshot.value.customLevels.forEach { put(it.number, it) }
+            }
+            val nextPayload = currentBase.copy(
+                contentRevision = currentBase.contentRevision + 1,
+                patchMode = OtaPatchMode.FULL,
+                editableLevels = mergedEditableMap.values.sortedBy { it.number }
+            )
+            val msg = commitMessage.trim().ifBlank {
+                "Publish Relics OTA rev #${nextPayload.contentRevision} (${nextPayload.levels.size + nextPayload.editableLevels.size} stages)"
+            }
+            otaService.publishLiveContentToGithub(
+                pat = pat,
+                payload = nextPayload,
+                commitMessage = msg,
+                config = _githubPublishConfig.value
+            ).onSuccess { summary ->
+                applyOtaPayload(nextPayload, OtaSourceLabel.GITHUB, markAsSynced = true)
+                _githubPublishStatus.value = summary
+                recordAudit("CLOUD", "GITHUB_PUBLISH", summary)
+                soundEngine.playSfx(SoundEffect.VICTORY)
+                setOnlineBanner(summary)
+            }.onFailure { err ->
+                _githubPublishStatus.value = err.message ?: "Publish failed"
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            }
+            _isPublishingToGithub.value = false
+        }
+    }
+
     fun updateDraftOtaPayload(newPayload: RemoteLiveContentPayload) {
         applyOtaPayload(newPayload, _otaState.value.sourceLabel, markAsSynced = false)
         prefs.saveCachedOtaPayload(newPayload)
@@ -2416,20 +2972,61 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        val tappedPiece = state.board.getOrNull(coord.row)?.getOrNull(coord.col)
         val selected = state.selectedCell
         if (selected == null) {
+            if (tappedPiece != null && !tappedPiece.isChest && tappedPiece.special != SpecialType.NONE) {
+                triggerSpecialTileTap(coord)
+                return
+            }
             _activeLevel.value = state.copy(selectedCell = coord, hintPair = null)
             soundEngine.playSfx(SoundEffect.PIECE_SELECT)
             haptics.trigger(HapticKind.TAP)
         } else if (selected == coord) {
+            if (tappedPiece != null && !tappedPiece.isChest && tappedPiece.special != SpecialType.NONE) {
+                triggerSpecialTileTap(coord)
+                return
+            }
             _activeLevel.value = state.copy(selectedCell = null)
             soundEngine.playSfx(SoundEffect.UI_CLICK)
         } else if (Match3Engine.areAdjacent(selected, coord)) {
             attemptSwap(selected, coord)
         } else {
+            if (tappedPiece != null && !tappedPiece.isChest && tappedPiece.special != SpecialType.NONE) {
+                triggerSpecialTileTap(coord)
+                return
+            }
             _activeLevel.value = state.copy(selectedCell = coord, hintPair = null)
             soundEngine.playSfx(SoundEffect.PIECE_SELECT)
             haptics.trigger(HapticKind.TAP)
+        }
+    }
+
+    private fun triggerSpecialTileTap(coord: GridCoord) {
+        val state = _activeLevel.value ?: return
+        if (state.phase != BoardPhase.IDLE) return
+        val piece = state.board.getOrNull(coord.row)?.getOrNull(coord.col) ?: return
+        if (piece.isChest || piece.special == SpecialType.NONE) return
+
+        hintJob?.cancel()
+        boardOperationJob?.cancel()
+        boardOperationJob = viewModelScope.launch {
+            moveCounterInLevel++
+            val nextFever = if (state.feverActive) state.comboFever else (state.comboFever - 0.08f).coerceAtLeast(0f)
+            _activeLevel.value = state.copy(
+                movesLeft = (state.movesLeft - 1).coerceAtLeast(0),
+                comboFever = nextFever,
+                selectedCell = null,
+                hintPair = null,
+                comboCount = 0
+            )
+            resolveBoardWithClears(
+                initialMatchedKeys = emptySet(),
+                extraBlastKeys = setOf(coordKey(coord.row, coord.col)),
+                specialSpawns = emptyMap(),
+                forceStrongBlast = true,
+                turnEndedByMove = true
+            )
         }
     }
 
@@ -2952,6 +3549,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         } else null
         val bonusQty = if (level.isBossStage) 2 else 1
 
+        val isFirstLevel10Clear = !playtest && level.number == 10 && 10 !in _profile.value.levelStars.keys
+
         if (!playtest) {
             _profile.update { p ->
                 val maxLv = maxOf(LevelCatalog.TOTAL_CAMPAIGN_LEVELS, LevelCatalog.levelCatalog.maxOfOrNull { it.number } ?: 200)
@@ -2981,9 +3580,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     xp = p.xp + xpEarned,
                     powerUps = nextPowerUps,
                     totalLevelsWon = p.totalLevelsWon + 1,
-                    levelWins = p.levelWins + 1
+                    levelWins = p.levelWins + 1,
+                    nameChangeCards = p.nameChangeCards + if (isFirstLevel10Clear) 1 else 0
                 )
                 updated.copy(unlockedAvatars = AvatarCatalog.computeUnlockedAvatars(updated))
+            }
+            if (isFirstLevel10Clear) {
+                setOnlineBanner(strings.value.level10NameCardRewardNotice)
             }
         }
 

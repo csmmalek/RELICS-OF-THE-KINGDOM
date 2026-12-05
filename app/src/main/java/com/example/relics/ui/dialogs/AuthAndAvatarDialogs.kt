@@ -76,6 +76,7 @@ import com.example.relics.viewmodel.GameViewModel
 
 @Composable
 fun AuthPromptDialog(vm: GameViewModel) {
+    var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var createMode by remember { mutableStateOf(false) }
@@ -132,6 +133,19 @@ fun AuthPromptDialog(vm: GameViewModel) {
                 }
             }
             Spacer(Modifier.height(12.dp))
+            if (createMode) {
+                OutlinedTextField(
+                    value = displayName,
+                    onValueChange = { displayName = it.take(40) },
+                    label = { Text(strings.registrationNameLabel) },
+                    singleLine = true,
+                    enabled = !isSigningIn,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    colors = royalTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth().testTag("auth_display_name_input")
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it.take(120) },
@@ -174,7 +188,7 @@ fun AuthPromptDialog(vm: GameViewModel) {
             } else {
                 RoyalButton(
                     text = if (createMode) strings.createAccountButton else strings.signInButton,
-                    onClick = { vm.signInWithEmail(email, password, createMode) },
+                    onClick = { vm.signInWithEmail(email, password, createMode, displayName) },
                     modifier = Modifier.fillMaxWidth(),
                     tone = RoyalButtonTone.GOLD,
                     icon = Icons.Filled.VerifiedUser,
@@ -225,20 +239,24 @@ fun AvatarPickerDialog(vm: GameViewModel) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
+    val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
     val isAr = settings.language == GameLanguage.AR
 
     var draftName by remember(profile.displayName) { mutableStateOf(profile.displayName) }
+    var useCardUnlock by remember { mutableStateOf(false) }
     var selectedAvatarId by remember(profile.equippedAvatarId) { mutableStateOf(profile.equippedAvatarId) }
     var selectedFrameId by remember(profile.equippedFrameId) {
         mutableStateOf(AvatarFrameId.safeParse(profile.equippedFrameId))
     }
 
+    val canEditName = !profile.nameLocked || isDeveloper || (useCardUnlock && profile.nameChangeCards > 0)
     val previewAvatar = AvatarCatalog.avatarById(selectedAvatarId)
 
     Dialog(onDismissRequest = { vm.closeAvatarPicker() }) {
         RoyalPanel(modifier = Modifier.imePadding()) {
             RoyalDialogHeader(
                 title = strings.avatarsTitle,
+                subtitle = "${strings.playerIdLabel}: ${profile.playerCode}",
                 onClose = { vm.closeAvatarPicker() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.Person,
@@ -259,19 +277,48 @@ fun AvatarPickerDialog(vm: GameViewModel) {
                     contentDescription = strings.avatarNames[previewAvatar.id] ?: previewAvatar.id
                 )
                 Spacer(Modifier.width(12.dp))
-                OutlinedTextField(
-                    value = draftName,
-                    onValueChange = { draftName = it },
-                    label = { Text(strings.displayNameLabel) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).testTag("avatar_name_input"),
-                    colors = royalTextFieldColors()
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    OutlinedTextField(
+                        value = draftName,
+                        onValueChange = { if (canEditName) draftName = it.take(40) },
+                        label = { Text(strings.displayNameLabel) },
+                        singleLine = true,
+                        enabled = canEditName,
+                        modifier = Modifier.fillMaxWidth().testTag("avatar_name_input"),
+                        colors = royalTextFieldColors()
+                    )
+                    if (profile.nameLocked && !isDeveloper) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "${strings.nameChangeCardsCountLabel(profile.nameChangeCards)} • ${strings.nameLockedHint}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (profile.nameChangeCards > 0) RoyalColors.GoldBright else RoyalColors.Amber,
+                            maxLines = 2
+                        )
+                        if (profile.nameChangeCards > 0 && !useCardUnlock) {
+                            Spacer(Modifier.height(4.dp))
+                            Surface(
+                                onClick = { useCardUnlock = true },
+                                shape = RoundedCornerShape(8.dp),
+                                color = RoyalColors.Gold.copy(alpha = 0.22f),
+                                border = BorderStroke(1.dp, RoyalColors.GoldBright),
+                                modifier = Modifier.defaultMinSize(minHeight = 36.dp).testTag("avatar_unlock_rename_card")
+                            ) {
+                                Text(
+                                    text = strings.useNameChangeCardAction,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = RoyalColors.GoldBright,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(10.dp))
 
-            // Horizontal Frame Selector Strip (None + All 5 frames)
+            // Horizontal Frame Selector Strip (None + All 10 frames)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -2,11 +2,19 @@
   "entities": {
     "UserSaveProfile": {
       "title": "UserSaveProfile",
-      "description": "Private cloud save state, inventory, progression, and account status for a signed-in player.",
+      "description": "Private cloud save state, inventory, progression, moderation, and account status for a signed-in player.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
+        "playerCode": { "type": "string" },
         "displayName": { "type": "string" },
+        "nameLocked": { "type": "boolean" },
+        "nameChangeCards": { "type": "integer" },
+        "bannedUntilEpochMs": { "type": "integer" },
+        "banReason": { "type": "string" },
+        "readPublicMailIds": { "type": "array" },
+        "claimedPublicMailIds": { "type": "array" },
+        "redeemedGiftCodes": { "type": "array" },
         "equippedAvatarId": { "type": "string" },
         "highestUnlockedLevel": { "type": "integer" },
         "coins": { "type": "integer" },
@@ -61,6 +69,7 @@
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
+        "playerCode": { "type": "string" },
         "displayName": { "type": "string" },
         "equippedAvatarId": { "type": "string" },
         "equippedFrameId": { "type": "string" },
@@ -94,6 +103,7 @@
         "seasonTitleAr": { "type": "string" },
         "seasonTitleEn": { "type": "string" },
         "maintenanceMode": { "type": "boolean" },
+        "otaFeedUrl": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -124,6 +134,81 @@
         "titleAr", "titleEn", "descriptionAr", "descriptionEn", "category",
         "goalKind", "targetCount", "rewardCoins", "rewardPowerUp", "activeFlag",
         "scheduleLabel", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicMailItem": {
+      "title": "PublicMailItem",
+      "description": "Admin-published global or player-targeted Royal Mail announcement, gift pack, or promo code broadcast.",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "category": { "type": "string", "enum": ["NOTICE", "CODE", "UPDATE", "REWARD"] },
+        "promoCode": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "rewardPowerUp": { "type": "string", "enum": ["NONE", "ROYAL_HAMMER", "SIEGE_BOMB", "LIGHTNING_SWORD", "KINGS_SEAL"] },
+        "rewardPowerUpCount": { "type": "integer" },
+        "rewardNameChangeCards": { "type": "integer" },
+        "targetUid": { "type": "string" },
+        "audience": { "type": "array" },
+        "senderEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleAr", "titleEn", "bodyAr", "bodyEn", "category",
+        "rewardCoins", "rewardPowerUp", "rewardPowerUpCount", "rewardNameChangeCards",
+        "audience", "senderEmail", "createdAt", "updatedAt"
+      ]
+    },
+    "GiftCodeSpec": {
+      "title": "GiftCodeSpec",
+      "description": "Redeemable reward promo code authored by admin and claimed atomically by players.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "rewardPowerUps": { "type": "object" },
+        "rewardNameChangeCards": { "type": "integer" },
+        "maxUses": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "expiresAtMs": { "type": "integer" },
+        "noteAr": { "type": "string" },
+        "noteEn": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code", "rewardCoins", "rewardPowerUps", "rewardNameChangeCards",
+        "maxUses", "usedCount", "active", "expiresAtMs", "noteAr", "noteEn",
+        "createdBy", "createdAt", "updatedAt"
+      ]
+    },
+    "SupportReportItem": {
+      "title": "SupportReportItem",
+      "description": "Player-submitted support ticket or hacker report reviewed and resolved by admin.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reporterPlayerCode": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "category": { "type": "string", "enum": ["SUPPORT", "HACKER", "BUG"] },
+        "targetPlayerCode": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWING", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reporterUid", "reporterPlayerCode", "reporterName", "category",
+        "targetPlayerCode", "subject", "message", "status", "adminReply",
+        "createdAt", "updatedAt"
       ]
     },
     "Friendship": {
@@ -200,6 +285,18 @@
     "/events/{eventId}": {
       "schema": { "$ref": "#/entities/LiveEvent" },
       "description": "Daily, weekly, and seasonal live events controlled by developer."
+    },
+    "/publicMail/{mailId}": {
+      "schema": { "$ref": "#/entities/PublicMailItem" },
+      "description": "Public Royal Mail broadcasts and targeted player reward mail."
+    },
+    "/giftCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/GiftCodeSpec" },
+      "description": "Promo gift codes managed by developer and redeemed atomically by players."
+    },
+    "/supportReports/{reportId}": {
+      "schema": { "$ref": "#/entities/SupportReportItem" },
+      "description": "Support tickets and hacker reports sent by players to developers."
     },
     "/friendships/{friendshipId}": {
       "schema": { "$ref": "#/entities/Friendship" },

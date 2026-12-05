@@ -3,6 +3,7 @@ package com.example.relics.storage
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.relics.model.GameSettings
+import com.example.relics.model.GithubPublishConfig
 import com.example.relics.model.OtaConstants
 import com.example.relics.model.PlayerProfile
 import com.example.relics.model.PowerUpType
@@ -126,6 +127,29 @@ class LocalPreferencesRepository(context: Context) {
         prefs.edit().putInt(KEY_OTA_DISMISSED_REV, revision).apply()
     }
 
+    fun loadAdminGithubPat(): String =
+        prefs.getString(KEY_ADMIN_GH_PAT, null)?.trim().orEmpty()
+
+    fun saveAdminGithubPat(token: String) {
+        val clean = token.trim()
+        if (clean.isEmpty()) {
+            prefs.edit().remove(KEY_ADMIN_GH_PAT).apply()
+        } else {
+            prefs.edit().putString(KEY_ADMIN_GH_PAT, clean).apply()
+        }
+    }
+
+    fun loadGithubPublishConfig(): GithubPublishConfig {
+        val raw = prefs.getString(KEY_ADMIN_GH_CFG, null) ?: return GithubPublishConfig()
+        return runCatching { json.decodeFromString<GithubPublishConfig>(raw) }.getOrElse { GithubPublishConfig() }
+    }
+
+    fun saveGithubPublishConfig(config: GithubPublishConfig) {
+        runCatching {
+            prefs.edit().putString(KEY_ADMIN_GH_CFG, json.encodeToString(config)).apply()
+        }
+    }
+
     fun exportBackupJson(profile: PlayerProfile, settings: GameSettings): String {
         val wrapper = mapOf(
             "schema" to "relics_backup_v1",
@@ -161,6 +185,8 @@ class LocalPreferencesRepository(context: Context) {
         private const val KEY_OTA_SEEN_REV = "relics_github_ota_seen_rev_v1"
         private const val KEY_OTA_ETAG = "relics_github_ota_etag_v1"
         private const val KEY_OTA_DISMISSED_REV = "relics_github_ota_dismissed_rev_v1"
+        private const val KEY_ADMIN_GH_PAT = "relics_admin_gh_pat_v1"
+        private const val KEY_ADMIN_GH_CFG = "relics_admin_gh_cfg_v1"
 
         fun defaultProfile(): PlayerProfile = PlayerProfile(
             powerUps = mapOf(

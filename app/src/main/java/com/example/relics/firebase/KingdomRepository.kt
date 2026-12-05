@@ -13,10 +13,14 @@ import com.example.relics.model.EventCategory
 import com.example.relics.model.EventGoalKind
 import com.example.relics.model.Friendship
 import com.example.relics.model.GameConfig
+import com.example.relics.model.GiftCodeSpec
 import com.example.relics.model.LiveEvent
 import com.example.relics.model.PlayerProfile
 import com.example.relics.model.PowerUpType
+import com.example.relics.model.PublicMailItem
 import com.example.relics.model.PublicPlayerCard
+import com.example.relics.model.SupportReportItem
+import com.example.relics.model.generateDeterministicPlayerCode
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
@@ -311,11 +315,22 @@ class KingdomRepository(context: Context) {
             val existingClanName = existingUserSnap.getString("clanName")?.takeIf { it.isNotBlank() }
             val effectiveClanId = clanId?.trim()?.takeIf { it.isNotBlank() }?.take(128) ?: existingClanId
             val effectiveClanName = clanName?.trim()?.takeIf { it.isNotBlank() }?.take(40) ?: existingClanName
+            val effectivePlayerCode = existingUserSnap.getString("playerCode")?.takeIf { it.isNotBlank() }
+                ?: profile.playerCode.trim().takeIf { it.isNotBlank() }
+                ?: generateDeterministicPlayerCode(uid)
 
             if (!existingUserSnap.exists()) {
                 val createUserMap = hashMapOf<String, Any>(
                     "userId" to uid,
+                    "playerCode" to effectivePlayerCode,
                     "displayName" to safeName,
+                    "nameLocked" to profile.nameLocked,
+                    "nameChangeCards" to profile.nameChangeCards.coerceIn(0, 999),
+                    "bannedUntilEpochMs" to 0L,
+                    "banReason" to "",
+                    "readPublicMailIds" to profile.readPublicMailIds.take(200),
+                    "claimedPublicMailIds" to profile.claimedPublicMailIds.take(200),
+                    "redeemedGiftCodes" to profile.redeemedGiftCodes.take(200),
                     "equippedAvatarId" to safeAvatar,
                     "equippedFrameId" to safeFrame,
                     "xp" to xpTotal,
@@ -356,9 +371,17 @@ class KingdomRepository(context: Context) {
                 userRef.set(createUserMap).await()
             } else {
                 val status = existingUserSnap.getString("accountStatus") ?: "ACTIVE"
-                if (status != "SUSPENDED") {
+                val bannedUntil = (existingUserSnap.get("bannedUntilEpochMs") as? Number)?.toLong() ?: 0L
+                val isCurrentlyBanned = status == "SUSPENDED" || bannedUntil > System.currentTimeMillis()
+                if (!isCurrentlyBanned) {
                     val updateUserMap = hashMapOf<String, Any>(
+                        "playerCode" to effectivePlayerCode,
                         "displayName" to safeName,
+                        "nameLocked" to (existingUserSnap.getBoolean("nameLocked") ?: profile.nameLocked),
+                        "nameChangeCards" to profile.nameChangeCards.coerceIn(0, 999),
+                        "readPublicMailIds" to profile.readPublicMailIds.take(200),
+                        "claimedPublicMailIds" to profile.claimedPublicMailIds.take(200),
+                        "redeemedGiftCodes" to profile.redeemedGiftCodes.take(200),
                         "equippedAvatarId" to safeAvatar,
                         "equippedFrameId" to safeFrame,
                         "xp" to xpTotal,
@@ -402,6 +425,7 @@ class KingdomRepository(context: Context) {
             if (!existingPlayerSnap.exists()) {
                 val createPlayerMap = hashMapOf<String, Any>(
                     "userId" to uid,
+                    "playerCode" to effectivePlayerCode,
                     "displayName" to safeName,
                     "equippedAvatarId" to safeAvatar,
                     "equippedFrameId" to safeFrame,
@@ -422,6 +446,7 @@ class KingdomRepository(context: Context) {
                 val pStatus = existingPlayerSnap.getString("accountStatus") ?: "ACTIVE"
                 if (pStatus != "SUSPENDED") {
                     val updatePlayerMap = hashMapOf<String, Any>(
+                        "playerCode" to effectivePlayerCode,
                         "displayName" to safeName,
                         "equippedAvatarId" to safeAvatar,
                         "equippedFrameId" to safeFrame,
@@ -448,7 +473,13 @@ class KingdomRepository(context: Context) {
         }
     }
 
-    suspend fun updateIdentity(displayName: String, avatarId: String, frameId: String? = null) {
+    suspend fun updateIdentity(
+        displayName: String,
+        avatarId: String,
+        frameId: String? = null,
+        nameLocked: Boolean? = null,
+        nameChangeCards: Int? = null
+    ) {
         var path = "users"
         try {
             val uid = requireUserId()
@@ -460,14 +491,15 @@ class KingdomRepository(context: Context) {
             val userRef = requireDb().collection("users").document(uid)
             path = userRef.path
             if (userRef.get().await().exists()) {
-                userRef.update(
-                    mapOf(
-                        "displayName" to safeName,
-                        "equippedAvatarId" to safeAvatar,
-                        "equippedFrameId" to safeFrame,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                val userPatch = hashMapOf<String, Any>(
+                    "displayName" to safeName,
+                    "equippedAvatarId" to safeAvatar,
+                    "equippedFrameId" to safeFrame,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                nameLocked?.let { userPatch["nameLocked"] = it }
+                nameChangeCards?.let { userPatch["nameChangeCards"] = it.coerceIn(0, 999) }
+                userRef.update(userPatch).await()
             }
 
             val playerRef = requireDb().collection("players").document(uid)
@@ -880,8 +912,8 @@ class KingdomRepository(context: Context) {
                 id = "evt_seasonal_king_valor",
                 titleAr = "موسم بسالة الملك",
                 titleEn = "Season of King's Valor",
-                descriptionAr = "تجاوز كابوسين من كوابيس الملك لفتح جائزة الموسم",
-                descriptionEn = "Survive 2 King's Nightmares for the seasonal chest",
+                descriptionAr = "تجاوز مرحلتين من إنقاذ الملك لفتح جائزة الموسم",
+                descriptionEn = "Complete 2 King's Rescue stages for the seasonal chest",
                 category = "SEASONAL",
                 goalKind = "CLEAR_NIGHTMARES",
                 targetCount = 2,
@@ -903,11 +935,43 @@ class KingdomRepository(context: Context) {
         newStatus: AccountStatus,
         powerUpGift: Int = 0
     ) {
+        adminUpdateFullPlayerProfile(
+            targetUser = targetUser,
+            newPlayerCode = targetUser.playerCode,
+            newDisplayName = targetUser.displayName,
+            newAvatarId = targetUser.equippedAvatarId,
+            newFrameId = targetUser.equippedFrameId,
+            newCoins = newCoins,
+            newHighestLevel = newHighestLevel,
+            newStatus = newStatus,
+            newNameChangeCards = targetUser.nameChangeCards,
+            powerUpGift = powerUpGift
+        )
+    }
+
+    suspend fun adminUpdateFullPlayerProfile(
+        targetUser: CloudUserProfile,
+        newPlayerCode: String,
+        newDisplayName: String,
+        newAvatarId: String,
+        newFrameId: String?,
+        newCoins: Int,
+        newHighestLevel: Int,
+        newStatus: AccountStatus,
+        newNameChangeCards: Int,
+        powerUpGift: Int = 0
+    ) {
         var path = "users/${targetUser.userId}"
         try {
             requireUserId()
             val safeUid = targetUser.userId
             require(safeUid.isNotBlank()) { "Invalid target userId" }
+            val safeCode = newPlayerCode.trim().uppercase().take(16)
+                .ifBlank { targetUser.playerCode.ifBlank { generateDeterministicPlayerCode(safeUid) } }
+            val safeName = newDisplayName.trim().take(40).ifBlank { targetUser.displayName.ifBlank { "Royal Hero" } }
+            val safeAvatar = AvatarCatalog.normalizeAvatarId(newAvatarId).take(50)
+            val safeFrame = newFrameId?.trim()?.take(50) ?: ""
+            val safeCards = newNameChangeCards.coerceIn(0, 999)
             val updatedPowerUps = PowerUpType.ALL.associate { pu ->
                 pu.name to maxOf(0, (targetUser.powerUps[pu.name] ?: 0) + powerUpGift)
             }
@@ -916,9 +980,14 @@ class KingdomRepository(context: Context) {
 
             requireDb().collection("users").document(safeUid).update(
                 mapOf(
+                    "playerCode" to safeCode,
+                    "displayName" to safeName,
+                    "equippedAvatarId" to safeAvatar,
+                    "equippedFrameId" to safeFrame,
                     "coins" to safeCoins,
                     "highestUnlockedLevel" to safeLevel,
                     "accountStatus" to newStatus.name,
+                    "nameChangeCards" to safeCards,
                     "powerUps" to updatedPowerUps,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -929,12 +998,384 @@ class KingdomRepository(context: Context) {
             if (playerDoc.get().await().exists()) {
                 playerDoc.update(
                     mapOf(
+                        "playerCode" to safeCode,
+                        "displayName" to safeName,
+                        "equippedAvatarId" to safeAvatar,
+                        "equippedFrameId" to safeFrame,
                         "highestUnlockedLevel" to safeLevel,
                         "accountStatus" to newStatus.name,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
             }
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
+            throw e
+        }
+    }
+
+    suspend fun adminApplyTimedBan(
+        targetUid: String,
+        durationMs: Long?,
+        reason: String
+    ) {
+        var path = "users/$targetUid"
+        try {
+            requireUserId()
+            require(targetUid.isNotBlank()) { "Invalid target UID" }
+            val now = System.currentTimeMillis()
+            val banUntil = if (durationMs == null || durationMs <= 0L) 0L else now + durationMs
+            val nextStatus = if (banUntil > now) AccountStatus.SUSPENDED.name else AccountStatus.ACTIVE.name
+            val cleanReason = if (banUntil > now) reason.trim().take(200) else ""
+
+            requireDb().collection("users").document(targetUid).update(
+                mapOf(
+                    "accountStatus" to nextStatus,
+                    "bannedUntilEpochMs" to banUntil,
+                    "banReason" to cleanReason,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+
+            path = "players/$targetUid"
+            val playerDoc = requireDb().collection("players").document(targetUid)
+            if (playerDoc.get().await().exists()) {
+                playerDoc.update(
+                    mapOf(
+                        "accountStatus" to nextStatus,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
+            throw e
+        }
+    }
+
+    suspend fun adminBroadcastGiftToAllUsers(
+        coinsBonus: Int,
+        powerUpBonus: PowerUpType?,
+        powerUpQty: Int,
+        nameCardBonus: Int,
+        mailTitleAr: String,
+        mailTitleEn: String,
+        mailBodyAr: String,
+        mailBodyEn: String,
+        senderEmail: String
+    ): Int {
+        var path = "users"
+        try {
+            requireUserId()
+            val snap = requireDb().collection("users").limit(200).get().await()
+            val batch = requireDb().batch()
+            var count = 0
+            for (doc in snap.documents) {
+                val curCoins = (doc.get("coins") as? Number)?.toInt() ?: 0
+                val curCards = (doc.get("nameChangeCards") as? Number)?.toInt() ?: 0
+                val curPower = ((doc.get("powerUps") as? Map<*, *>)?.entries?.mapNotNull { (k, v) ->
+                    val key = k as? String ?: return@mapNotNull null
+                    val value = (v as? Number)?.toInt() ?: return@mapNotNull null
+                    key to value
+                }?.toMap() ?: emptyMap()).toMutableMap()
+                if (powerUpBonus != null && powerUpQty > 0) {
+                    curPower[powerUpBonus.name] = (curPower[powerUpBonus.name] ?: 0) + powerUpQty
+                }
+                batch.update(
+                    doc.reference,
+                    mapOf(
+                        "coins" to (curCoins + coinsBonus.coerceAtLeast(0)).coerceAtMost(10_000_000),
+                        "nameChangeCards" to (curCards + nameCardBonus.coerceAtLeast(0)).coerceAtMost(999),
+                        "powerUps" to curPower,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                count++
+            }
+            if (count > 0) {
+                batch.commit().await()
+            }
+            if (mailTitleAr.isNotBlank() || mailTitleEn.isNotBlank()) {
+                path = "publicMail"
+                adminPublishPublicMail(
+                    PublicMailItem(
+                        titleAr = mailTitleAr.ifBlank { mailTitleEn },
+                        titleEn = mailTitleEn.ifBlank { mailTitleAr },
+                        bodyAr = mailBodyAr.ifBlank { mailBodyEn },
+                        bodyEn = mailBodyEn.ifBlank { mailBodyAr },
+                        category = "REWARD",
+                        senderEmail = senderEmail
+                    )
+                )
+            }
+            return count
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.WRITE, path)
+            throw e
+        }
+    }
+
+    // --- Public Royal Mail, Gift Codes & Support/Hacker Reports ---
+
+    fun observePublicMail(uid: String): Flow<List<PublicMailItem>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "publicMail"
+        val reg = firestore.collection("publicMail")
+            .whereArrayContainsAny("audience", listOf("ALL", uid))
+            .limit(40)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { PublicMailItem.fromDocument(it) }
+                    .orEmpty()
+                    .filter { it.targetUid == null || it.targetUid == uid }
+                    .sortedByDescending { it.createdAtMs }
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun adminPublishPublicMail(mail: PublicMailItem) {
+        var path = "publicMail"
+        try {
+            requireUserId()
+            val id = mail.id.trim().ifBlank { "mail_${randomShortId(12)}" }
+            val docRef = requireDb().collection("publicMail").document(id)
+            path = docRef.path
+            val cleanTarget = mail.targetUid?.trim()?.takeIf { it.isNotBlank() }
+            val audience = if (cleanTarget == null) listOf("ALL") else listOf(cleanTarget)
+            val payload = hashMapOf<String, Any>(
+                "titleAr" to mail.titleAr.trim().take(100),
+                "titleEn" to mail.titleEn.trim().take(100),
+                "bodyAr" to mail.bodyAr.trim().take(500),
+                "bodyEn" to mail.bodyEn.trim().take(500),
+                "category" to mail.category.trim().ifBlank { "NOTICE" },
+                "rewardCoins" to mail.rewardCoins.coerceIn(0, 100_000),
+                "rewardPowerUp" to mail.rewardPowerUp.trim().ifBlank { "NONE" },
+                "rewardPowerUpCount" to mail.rewardPowerUpCount.coerceIn(0, 20),
+                "rewardNameChangeCards" to mail.rewardNameChangeCards.coerceIn(0, 10),
+                "audience" to audience,
+                "senderEmail" to mail.senderEmail.trim().take(80),
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            mail.promoCode?.trim()?.takeIf { it.isNotBlank() }?.let { payload["promoCode"] = it.uppercase().take(32) }
+            cleanTarget?.let { payload["targetUid"] = it }
+            docRef.set(payload).await()
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.CREATE, path)
+            throw e
+        }
+    }
+
+    suspend fun adminDeletePublicMail(mailId: String) {
+        val path = "publicMail/$mailId"
+        try {
+            requireUserId()
+            requireDb().collection("publicMail").document(mailId).delete().await()
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.DELETE, path)
+            throw e
+        }
+    }
+
+    fun observeGiftCodesAdmin(uid: String): Flow<List<GiftCodeSpec>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "giftCodes"
+        val reg = firestore.collection("giftCodes")
+            .limit(60)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { GiftCodeSpec.fromDocument(it) }
+                    .orEmpty()
+                    .sortedByDescending { it.createdAtMs }
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun adminUpsertGiftCode(spec: GiftCodeSpec) {
+        val cleanCode = spec.code.trim().uppercase().replace(" ", "")
+        require(cleanCode.length in 3..24) { "Code must be 3-24 characters" }
+        val path = "giftCodes/$cleanCode"
+        try {
+            requireUserId()
+            val docRef = requireDb().collection("giftCodes").document(cleanCode)
+            val existing = docRef.get().await()
+            val payload = hashMapOf<String, Any>(
+                "code" to cleanCode,
+                "rewardCoins" to spec.rewardCoins.coerceIn(0, 500_000),
+                "rewardPowerUps" to spec.rewardPowerUps.mapValues { (_, v) -> v.coerceIn(0, 50) },
+                "rewardNameChangeCards" to spec.rewardNameChangeCards.coerceIn(0, 20),
+                "maxUses" to spec.maxUses.coerceIn(1, 1_000_000),
+                "active" to spec.active,
+                "expiresAtMs" to spec.expiresAtMs,
+                "noteAr" to spec.noteAr.trim().take(120),
+                "noteEn" to spec.noteEn.trim().take(120),
+                "createdBy" to spec.createdBy.trim().take(80),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (!existing.exists()) {
+                payload["usedCount"] = 0
+                payload["createdAt"] = FieldValue.serverTimestamp()
+                docRef.set(payload).await()
+            } else {
+                docRef.update(payload).await()
+            }
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.WRITE, path)
+            throw e
+        }
+    }
+
+    suspend fun adminDeleteGiftCode(codeId: String) {
+        val path = "giftCodes/$codeId"
+        try {
+            requireUserId()
+            requireDb().collection("giftCodes").document(codeId).delete().await()
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.DELETE, path)
+            throw e
+        }
+    }
+
+    suspend fun redeemGiftCodeAtomic(rawCode: String): GiftCodeSpec {
+        val cleanCode = rawCode.trim().uppercase().replace(" ", "")
+        require(cleanCode.length >= 3) { "Invalid gift code" }
+        val uid = requireUserId()
+        val path = "giftCodes/$cleanCode"
+        try {
+            val firestore = requireDb()
+            val codeRef = firestore.collection("giftCodes").document(cleanCode)
+            val userRef = firestore.collection("users").document(uid)
+            val now = System.currentTimeMillis()
+            return firestore.runTransaction { tx ->
+                val codeSnap = tx.get(codeRef)
+                val spec = GiftCodeSpec.fromDocument(codeSnap) ?: error("CODE_NOT_FOUND")
+                require(spec.active) { "CODE_INACTIVE" }
+                require(spec.expiresAtMs == 0L || spec.expiresAtMs > now) { "CODE_EXPIRED" }
+                require(spec.usedCount < spec.maxUses) { "CODE_LIMIT_REACHED" }
+
+                val userSnap = tx.get(userRef)
+                val redeemedList = (userSnap.get("redeemedGiftCodes") as? List<*>)
+                    ?.mapNotNull { it as? String } ?: emptyList()
+                require(cleanCode !in redeemedList) { "CODE_ALREADY_REDEEMED" }
+
+                tx.update(codeRef, mapOf(
+                    "usedCount" to spec.usedCount + 1,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                tx.update(userRef, mapOf(
+                    "redeemedGiftCodes" to (redeemedList + cleanCode).takeLast(200),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ))
+                spec
+            }.await()
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.WRITE, path)
+            throw e
+        }
+    }
+
+    fun observeMySupportReports(uid: String): Flow<List<SupportReportItem>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "supportReports"
+        val reg = firestore.collection("supportReports")
+            .whereEqualTo("reporterUid", uid)
+            .limit(30)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { SupportReportItem.fromDocument(it) }
+                    .orEmpty()
+                    .sortedByDescending { it.createdAtMs }
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    fun observeAllSupportReportsAdmin(uid: String): Flow<List<SupportReportItem>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "supportReports"
+        val reg = firestore.collection("supportReports")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(80)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { SupportReportItem.fromDocument(it) }.orEmpty()
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun submitSupportReport(
+        playerCode: String,
+        playerName: String,
+        category: String,
+        targetPlayerCode: String,
+        subject: String,
+        message: String
+    ) {
+        val uid = requireUserId()
+        val id = "rep_${randomShortId(12)}"
+        val path = "supportReports/$id"
+        try {
+            val cleanMsg = message.trim().take(800)
+            require(cleanMsg.length >= 4) { "Message too short" }
+            requireDb().collection("supportReports").document(id).set(
+                mapOf(
+                    "reporterUid" to uid,
+                    "reporterPlayerCode" to playerCode.trim().take(20),
+                    "reporterName" to playerName.trim().take(40),
+                    "category" to category.trim().ifBlank { "SUPPORT" }.take(20),
+                    "targetPlayerCode" to targetPlayerCode.trim().uppercase().take(20),
+                    "subject" to subject.trim().take(100),
+                    "message" to cleanMsg,
+                    "status" to "OPEN",
+                    "adminReply" to "",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.CREATE, path)
+            throw e
+        }
+    }
+
+    suspend fun adminResolveSupportReport(
+        reportId: String,
+        newStatus: String,
+        adminReply: String
+    ) {
+        val path = "supportReports/$reportId"
+        try {
+            requireUserId()
+            requireDb().collection("supportReports").document(reportId).update(
+                mapOf(
+                    "status" to newStatus.trim().ifBlank { "RESOLVED" },
+                    "adminReply" to adminReply.trim().take(400),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
         } catch (e: Exception) {
             FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
             throw e

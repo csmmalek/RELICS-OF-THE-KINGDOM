@@ -14,6 +14,15 @@ object OtaConstants {
 
 @Serializable
 @Immutable
+data class GithubPublishConfig(
+    val owner: String = OtaConstants.DEFAULT_GITHUB_OWNER,
+    val repo: String = OtaConstants.DEFAULT_GITHUB_REPO,
+    val branch: String = OtaConstants.DEFAULT_GITHUB_BRANCH,
+    val path: String = OtaConstants.DEFAULT_GITHUB_PATH
+)
+
+@Serializable
+@Immutable
 data class RemoteChapterMeta(
     val chapter: Int,
     val nameAr: String,

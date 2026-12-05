@@ -370,6 +370,51 @@ object Match3Engine {
             }
             return SpecialComboResult(cleared, bombs, rows, cols, null)
         }
+        // Single special swapped with a normal tile (Royal Match style immediate detonation!)
+        val singleCoord: GridCoord?
+        val singleSpecial: SpecialType
+        when {
+            spA != SpecialType.NONE -> {
+                singleCoord = a
+                singleSpecial = spA
+            }
+            spB != SpecialType.NONE -> {
+                singleCoord = b
+                singleSpecial = spB
+            }
+            else -> {
+                singleCoord = null
+                singleSpecial = SpecialType.NONE
+            }
+        }
+        if (singleCoord != null && singleSpecial != SpecialType.NONE) {
+            val cleared = linkedSetOf(coordKey(singleCoord.row, singleCoord.col))
+            val bombs = mutableListOf<GridCoord>()
+            val rows = mutableListOf<Int>()
+            val cols = mutableListOf<Int>()
+            when (singleSpecial) {
+                SpecialType.LIGHTNING_H -> {
+                    rows.add(singleCoord.row)
+                    for (c in 0 until colsCount) {
+                        if (isInsideMask(mask, singleCoord.row, c)) cleared.add(coordKey(singleCoord.row, c))
+                    }
+                }
+                SpecialType.LIGHTNING_V -> {
+                    cols.add(singleCoord.col)
+                    for (r in 0 until rowsCount) {
+                        if (isInsideMask(mask, r, singleCoord.col)) cleared.add(coordKey(r, singleCoord.col))
+                    }
+                }
+                SpecialType.SIEGE_BOMB -> {
+                    bombs.add(singleCoord)
+                    area3x3(singleCoord, mask).forEach { cell -> cleared.add(coordKey(cell.row, cell.col)) }
+                }
+                SpecialType.KINGS_SEAL, SpecialType.NONE -> Unit
+            }
+            if (cleared.size > 1 || bombs.isNotEmpty() || rows.isNotEmpty() || cols.isNotEmpty()) {
+                return SpecialComboResult(cleared, bombs, rows, cols, null)
+            }
+        }
         return null
     }
 
@@ -427,7 +472,16 @@ object Match3Engine {
                 }
                 SpecialType.KINGS_SEAL -> {
                     seals.add(coord)
-                    val targetType = PieceType.ALL.random()
+                    val counts = mutableMapOf<PieceType, Int>()
+                    for (r in 0 until rowsCount) {
+                        for (c in 0 until colsCount) {
+                            val cand = board[r][c]
+                            if (isInsideMask(mask, r, c) && cand != null && !cand.isChest) {
+                                counts[cand.type] = (counts[cand.type] ?: 0) + 1
+                            }
+                        }
+                    }
+                    val targetType = counts.maxByOrNull { it.value }?.key ?: PieceType.ALL.random()
                     for (r in 0 until rowsCount) {
                         for (c in 0 until colsCount) {
                             val candidate = board[r][c]

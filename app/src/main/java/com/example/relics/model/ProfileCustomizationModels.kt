@@ -9,7 +9,12 @@ enum class AvatarFrameId {
     ARCANE_VIOLET,
     ICE_CRYSTAL,
     NATURE_BLOSSOM,
-    FLAME_DRAGON;
+    FLAME_DRAGON,
+    LUNAR_CRESCENT,
+    WINGED_SAPPHIRE,
+    CYBER_PRISM,
+    COSMIC_VORTEX,
+    GOLDEN_AMETHYST;
 
     companion object {
         val ALL: List<AvatarFrameId> = entries.toList()

@@ -55,6 +55,7 @@ import com.example.relics.model.PowerUpType
 import com.example.relics.ui.components.PowerUpArtwork
 import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
+import com.example.relics.ui.components.RoyalCrimsonRibbonHeader
 import com.example.relics.ui.components.RoyalDialogHeader
 import com.example.relics.ui.components.RoyalPanel
 import com.example.relics.ui.components.StarRatingRow
@@ -106,18 +107,40 @@ fun LevelVictoryDialog(vm: GameViewModel) {
     }
 
     Dialog(onDismissRequest = {}) {
-        RoyalPanel(borderColor = RoyalColors.Gold) {
-            RoyalDialogHeader(
-                title = title,
-                subtitle = "${strings.levelPrefix(state.level.number)} • ${strings.levelName(state.level.number)}",
-                onClose = {
-                    if (isEditorPlaytest) vm.exitPlaytestToEditor() else vm.navigateToMainMenuDirect()
-                },
-                closeContentDescription = if (isEditorPlaytest) strings.editorReturnButton else strings.mainMenu,
-                icon = Icons.Filled.EmojiEvents,
-                kitIconRes = R.drawable.kit_ic_trophy,
-                accentColor = RoyalColors.GoldBright,
-                closeTestTag = "victory_close_button"
+        RoyalPanel(borderColor = RoyalColors.GoldBright) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Image(
+                    painter = painterResource(R.drawable.sp3d_royal_crown),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .align(Alignment.TopCenter)
+                )
+                androidx.compose.material3.IconButton(
+                    onClick = {
+                        if (isEditorPlaytest) vm.exitPlaytestToEditor() else vm.navigateToMainMenuDirect()
+                    },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(48.dp)
+                        .testTag("victory_close_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Home,
+                        contentDescription = if (isEditorPlaytest) strings.editorReturnButton else strings.mainMenu,
+                        tint = RoyalColors.GoldBright
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            RoyalCrimsonRibbonHeader(title = title)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "${strings.levelPrefix(state.level.number)} • ${strings.levelName(state.level.number)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = RoyalColors.CreamMuted,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             if (isEditorPlaytest) {
                 Spacer(Modifier.height(8.dp))
@@ -136,19 +159,19 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
-                    modifier = Modifier.size(86.dp),
+                    modifier = Modifier.size(72.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.size(86.dp)) {
+                    Canvas(modifier = Modifier.size(72.dp)) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                listOf(RoyalColors.GoldBright.copy(alpha = 0.42f), Color.Transparent)
+                                listOf(RoyalColors.GoldBright.copy(alpha = 0.45f), Color.Transparent)
                             ),
                             radius = size.minDimension * 0.5f,
                             center = center
@@ -159,7 +182,7 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                                 val r1 = size.minDimension * 0.26f
                                 val r2 = size.minDimension * 0.48f
                                 drawLine(
-                                    color = RoyalColors.GoldBright.copy(alpha = 0.55f),
+                                    color = RoyalColors.GoldBright.copy(alpha = 0.58f),
                                     start = Offset(center.x + cos(ang).toFloat() * r1, center.y + sin(ang).toFloat() * r1),
                                     end = Offset(center.x + cos(ang).toFloat() * r2, center.y + sin(ang).toFloat() * r2),
                                     strokeWidth = 2.5.dp.toPx(),
@@ -172,11 +195,11 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                         painter = painterResource(R.drawable.kit_ic_trophy),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(56.dp)
+                        modifier = Modifier.size(48.dp)
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                StarRatingRow(stars = state.earnedStars, starSize = 36.dp)
+                StarRatingRow(stars = state.earnedStars, starSize = 42.dp)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = "${strings.score}: ${state.score}",
@@ -235,12 +258,20 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                     text = strings.nextLevel,
                     onClick = { vm.startNextLevel() },
                     modifier = Modifier.fillMaxWidth(),
-                    tone = RoyalButtonTone.GOLD,
+                    tone = RoyalButtonTone.EMERALD,
                     icon = Icons.Filled.PlayArrow,
                     testTag = "victory_next_level_button"
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RoyalButton(
+                        text = strings.mainMenu,
+                        onClick = { vm.navigateToMainMenuDirect() },
+                        modifier = Modifier.weight(1f),
+                        tone = RoyalButtonTone.CYAN,
+                        icon = Icons.Filled.Home,
+                        testTag = "victory_menu_button"
+                    )
                     RoyalButton(
                         text = strings.replay,
                         onClick = { vm.replayCurrentLevel() },
@@ -248,14 +279,6 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                         tone = RoyalButtonTone.NAVY,
                         icon = Icons.Filled.Refresh,
                         testTag = "victory_replay_button"
-                    )
-                    RoyalButton(
-                        text = strings.mainMenu,
-                        onClick = { vm.navigateToMainMenuDirect() },
-                        modifier = Modifier.weight(1f),
-                        tone = RoyalButtonTone.NAVY,
-                        icon = Icons.Filled.Home,
-                        testTag = "victory_menu_button"
                     )
                 }
             }
@@ -369,9 +392,18 @@ fun PauseMenuDialog(vm: GameViewModel) {
                 text = strings.resume,
                 onClick = { vm.closePause() },
                 modifier = Modifier.fillMaxWidth(),
-                tone = RoyalButtonTone.GOLD,
+                tone = RoyalButtonTone.EMERALD,
                 icon = Icons.Filled.PlayArrow,
                 testTag = "pause_resume_button"
+            )
+            Spacer(Modifier.height(8.dp))
+            RoyalButton(
+                text = strings.restart,
+                onClick = { vm.requestRestartConfirm() },
+                modifier = Modifier.fillMaxWidth(),
+                tone = RoyalButtonTone.CYAN,
+                icon = Icons.Filled.Refresh,
+                testTag = "pause_restart_button"
             )
             Spacer(Modifier.height(8.dp))
             RoyalButton(
@@ -381,15 +413,6 @@ fun PauseMenuDialog(vm: GameViewModel) {
                 tone = RoyalButtonTone.CYAN,
                 kitIconRes = R.drawable.kit_ic_settings,
                 testTag = "pause_settings_button"
-            )
-            Spacer(Modifier.height(8.dp))
-            RoyalButton(
-                text = strings.restart,
-                onClick = { vm.requestRestartConfirm() },
-                modifier = Modifier.fillMaxWidth(),
-                tone = RoyalButtonTone.NAVY,
-                icon = Icons.Filled.Refresh,
-                testTag = "pause_restart_button"
             )
             Spacer(Modifier.height(8.dp))
             RoyalButton(

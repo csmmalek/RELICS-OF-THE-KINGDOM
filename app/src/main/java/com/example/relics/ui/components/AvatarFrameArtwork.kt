@@ -43,11 +43,16 @@ import kotlin.math.sin
 
 @DrawableRes
 fun avatarFrameDrawableRes(frameId: AvatarFrameId): Int = when (frameId) {
-    AvatarFrameId.GOLD_CROWN -> R.drawable.kit_frame_royal_gold
-    AvatarFrameId.ARCANE_VIOLET -> R.drawable.kit_frame_arcane_purple
-    AvatarFrameId.ICE_CRYSTAL -> R.drawable.kit_frame_frozen_crystal
-    AvatarFrameId.NATURE_BLOSSOM -> R.drawable.kit_frame_nature_blossom
-    AvatarFrameId.FLAME_DRAGON -> R.drawable.kit_frame_inferno_dragon
+    AvatarFrameId.GOLD_CROWN -> R.drawable.frame_3d_gold_crown
+    AvatarFrameId.ARCANE_VIOLET -> R.drawable.frame_3d_arcane_violet
+    AvatarFrameId.ICE_CRYSTAL -> R.drawable.frame_3d_ice_crystal
+    AvatarFrameId.NATURE_BLOSSOM -> R.drawable.frame_3d_nature_blossom
+    AvatarFrameId.FLAME_DRAGON -> R.drawable.frame_3d_flame_dragon
+    AvatarFrameId.LUNAR_CRESCENT -> R.drawable.frame_3d_lunar_crescent
+    AvatarFrameId.WINGED_SAPPHIRE -> R.drawable.frame_3d_winged_sapphire
+    AvatarFrameId.CYBER_PRISM -> R.drawable.frame_3d_cyber_prism
+    AvatarFrameId.COSMIC_VORTEX -> R.drawable.frame_3d_cosmic_vortex
+    AvatarFrameId.GOLDEN_AMETHYST -> R.drawable.frame_3d_golden_amethyst
 }
 
 @Composable
@@ -60,7 +65,7 @@ fun AnimatedAvatarWithFrame(
     modifier: Modifier = Modifier
 ) {
     val parsedFrame = AvatarFrameId.safeParse(frameId)
-    val innerPadding = if (parsedFrame != null) (size * 0.145f).coerceAtLeast(4.dp) else 2.dp
+    val innerPadding = if (parsedFrame != null) (size * 0.16f).coerceAtLeast(4.dp) else 2.dp
 
     Box(
         modifier = modifier.size(size),
@@ -76,7 +81,7 @@ fun AnimatedAvatarWithFrame(
                 .clip(CircleShape)
                 .border(
                     width = 1.6.dp,
-                    color = if (parsedFrame == null) RoyalColors.Gold.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.28f),
+                    color = if (parsedFrame == null) RoyalColors.Gold.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.25f),
                     shape = CircleShape
                 )
         )
@@ -144,14 +149,19 @@ fun AnimatedFrameOverlay(
             val cx = size.width / 2f
             val cy = size.height / 2f
             val minDim = minOf(size.width, size.height)
-            val ringRadius = minDim * 0.43f
-            val strokeW = (minDim * 0.085f).coerceAtLeast(2.5f)
+            val ringRadius = minDim * 0.42f
+            val strokeW = (minDim * 0.082f).coerceAtLeast(2.5f)
             val (auraPrimary, auraSecondary) = when (frameId) {
                 AvatarFrameId.GOLD_CROWN -> Color(0xFFFFD84D) to Color(0xFFFF8C1A)
                 AvatarFrameId.ARCANE_VIOLET -> Color(0xFFD55CFF) to Color(0xFF6236FF)
                 AvatarFrameId.ICE_CRYSTAL -> Color(0xFF42E2FF) to Color(0xFF1976FF)
                 AvatarFrameId.NATURE_BLOSSOM -> Color(0xFF42F58D) to Color(0xFFFFDF6B)
                 AvatarFrameId.FLAME_DRAGON -> Color(0xFFFF4D2E) to Color(0xFFFFB300)
+                AvatarFrameId.LUNAR_CRESCENT -> Color(0xFFFFE47A) to Color(0xFF9C4DFF)
+                AvatarFrameId.WINGED_SAPPHIRE -> Color(0xFF4CC9F0) to Color(0xFFFFD166)
+                AvatarFrameId.CYBER_PRISM -> Color(0xFF00F5FF) to Color(0xFFFF2EC4)
+                AvatarFrameId.COSMIC_VORTEX -> Color(0xFF38B6FF) to Color(0xFFDF52FF)
+                AvatarFrameId.GOLDEN_AMETHYST -> Color(0xFFFFC947) to Color(0xFFB54CFF)
             }
 
             drawCircle(
@@ -167,45 +177,34 @@ fun AnimatedFrameOverlay(
                 brush = Brush.sweepGradient(listOf(auraPrimary, auraSecondary, auraPrimary)),
                 radius = ringRadius,
                 center = Offset(cx, cy),
-                style = Stroke(width = strokeW * 0.9f),
-                alpha = 0.35f + 0.25f * pulse
+                style = Stroke(width = strokeW * 0.72f),
+                alpha = 0.28f + 0.22f * pulse
             )
         }
 
-        // 2) Crisp Sculpted Vector Frame Ring with Transparent Cutout
+        // 2) Crisp Sculpted 3D PNG Frame Ring from User's 10-Frame Sheet
         Image(
             painter = painterResource(avatarFrameDrawableRes(frameId)),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    if (!reduceMotion && frameId == AvatarFrameId.COSMIC_VORTEX) {
+                        val s = 0.99f + 0.025f * pulse
+                        scaleX = s
+                        scaleY = s
+                    }
+                }
         )
 
-        // 3) Theme-specific Animated Crest & Particle Motes (Image-3 Inspired)
-        if (frameId == AvatarFrameId.GOLD_CROWN) {
-            Image(
-                painter = painterResource(R.drawable.sp3d_royal_crown),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxSize(0.32f)
-                    .offset(y = (-2).dp)
-                    .graphicsLayer {
-                        if (!reduceMotion) {
-                            val s = 0.96f + 0.08f * pulse
-                            scaleX = s
-                            scaleY = s
-                        }
-                    }
-            )
-        }
-
+        // 3) Specular Glint Sweep & Orbiting Motes Overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width / 2f
             val cy = size.height / 2f
             val minDim = minOf(size.width, size.height)
-            val ringRadius = minDim * 0.425f
-            val strokeW = (minDim * 0.068f).coerceAtLeast(2f)
+            val ringRadius = minDim * 0.42f
+            val strokeW = (minDim * 0.065f).coerceAtLeast(2f)
 
             val glintColor = when (frameId) {
                 AvatarFrameId.GOLD_CROWN -> Color(0xFFFFF6B8)
@@ -213,86 +212,60 @@ fun AnimatedFrameOverlay(
                 AvatarFrameId.ICE_CRYSTAL -> Color(0xFFD6FAFF)
                 AvatarFrameId.NATURE_BLOSSOM -> Color(0xFFCEFFD9)
                 AvatarFrameId.FLAME_DRAGON -> Color(0xFFFFCE54)
+                AvatarFrameId.LUNAR_CRESCENT -> Color(0xFFFFF3B0)
+                AvatarFrameId.WINGED_SAPPHIRE -> Color(0xFFC2F3FF)
+                AvatarFrameId.CYBER_PRISM -> Color(0xFF72FFFF)
+                AvatarFrameId.COSMIC_VORTEX -> Color(0xFFF3B8FF)
+                AvatarFrameId.GOLDEN_AMETHYST -> Color(0xFFFFE599)
             }
 
-            // Counter-rotating dual specular glints
             rotate(degrees = phase * 360f, pivot = Offset(cx, cy)) {
                 drawArc(
-                    color = glintColor.copy(alpha = 0.85f * pulse),
+                    color = glintColor.copy(alpha = 0.78f * pulse),
                     startAngle = -24f,
-                    sweepAngle = 52f,
+                    sweepAngle = 48f,
                     useCenter = false,
                     topLeft = Offset(cx - ringRadius, cy - ringRadius),
                     size = Size(ringRadius * 2f, ringRadius * 2f),
-                    style = Stroke(width = strokeW * 0.6f, cap = StrokeCap.Round)
+                    style = Stroke(width = strokeW * 0.55f, cap = StrokeCap.Round)
                 )
             }
-            if (frameId == AvatarFrameId.ARCANE_VIOLET || frameId == AvatarFrameId.ICE_CRYSTAL) {
+            if (frameId == AvatarFrameId.ARCANE_VIOLET ||
+                frameId == AvatarFrameId.ICE_CRYSTAL ||
+                frameId == AvatarFrameId.CYBER_PRISM ||
+                frameId == AvatarFrameId.COSMIC_VORTEX
+            ) {
                 rotate(degrees = -phase * 360f, pivot = Offset(cx, cy)) {
                     drawArc(
-                        color = Color.White.copy(alpha = 0.72f * pulse),
+                        color = Color.White.copy(alpha = 0.65f * pulse),
                         startAngle = 140f,
-                        sweepAngle = 42f,
+                        sweepAngle = 40f,
                         useCenter = false,
                         topLeft = Offset(cx - ringRadius, cy - ringRadius),
                         size = Size(ringRadius * 2f, ringRadius * 2f),
-                        style = Stroke(width = strokeW * 0.45f, cap = StrokeCap.Round)
+                        style = Stroke(width = strokeW * 0.42f, cap = StrokeCap.Round)
                     )
                 }
             }
 
-            // Thematic perimeter ornaments
-            when (frameId) {
-                AvatarFrameId.ICE_CRYSTAL -> {
-                    for (i in 0 until 4) {
-                        val a = (i * 90f + 45f) * PI / 180.0
-                        val sx = cx + cos(a).toFloat() * ringRadius
-                        val sy = cy + sin(a).toFloat() * ringRadius
-                        val spike = minDim * (0.045f + 0.015f * pulse)
-                        drawLine(Color.White.copy(alpha = 0.9f), Offset(sx - spike, sy), Offset(sx + spike, sy), strokeW * 0.35f, StrokeCap.Round)
-                        drawLine(Color.White.copy(alpha = 0.9f), Offset(sx, sy - spike), Offset(sx, sy + spike), strokeW * 0.35f, StrokeCap.Round)
-                    }
-                }
-                AvatarFrameId.NATURE_BLOSSOM -> {
-                    for (i in 0 until 4) {
-                        val a = (i * 90f + phase * 180f) * PI / 180.0
-                        val lx = cx + cos(a).toFloat() * (ringRadius + strokeW * 0.25f)
-                        val ly = cy + sin(a).toFloat() * (ringRadius + strokeW * 0.25f)
-                        drawCircle(Color(0xFFFFF8DC).copy(alpha = 0.92f), minDim * 0.028f, Offset(lx, ly))
-                    }
-                }
-                AvatarFrameId.ARCANE_VIOLET -> {
-                    val topShard = Path().apply {
-                        moveTo(cx, cy - ringRadius - minDim * 0.075f)
-                        lineTo(cx + minDim * 0.04f, cy - ringRadius)
-                        lineTo(cx, cy - ringRadius + minDim * 0.04f)
-                        lineTo(cx - minDim * 0.04f, cy - ringRadius)
-                        close()
-                    }
-                    drawPath(topShard, Color(0xFFE89CFF).copy(alpha = 0.95f))
-                }
-                else -> Unit
-            }
-
-            // Orbiting energy sparkles / rising dragon embers
             val particleCount = when (frameId) {
-                AvatarFrameId.FLAME_DRAGON -> 8
-                AvatarFrameId.GOLD_CROWN, AvatarFrameId.ICE_CRYSTAL -> 7
+                AvatarFrameId.FLAME_DRAGON, AvatarFrameId.COSMIC_VORTEX -> 8
+                AvatarFrameId.GOLD_CROWN, AvatarFrameId.ICE_CRYSTAL, AvatarFrameId.GOLDEN_AMETHYST -> 7
                 else -> 6
             }
             for (i in 0 until particleCount) {
                 val drift = (phase + i / particleCount.toFloat()) % 1f
                 val ang = (phase * 360f + i * (360f / particleCount)) * PI / 180.0
-                val px = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.55f)
+                val px = cx + cos(ang).toFloat() * (ringRadius + strokeW * 0.52f)
                 val py = if (frameId == AvatarFrameId.FLAME_DRAGON) {
-                    cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.45f) - drift * strokeW * 1.6f
+                    cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.42f) - drift * strokeW * 1.4f
                 } else {
-                    cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.55f)
+                    cy + sin(ang).toFloat() * (ringRadius + strokeW * 0.52f)
                 }
                 val moteAlpha = if (frameId == AvatarFrameId.FLAME_DRAGON || frameId == AvatarFrameId.ICE_CRYSTAL) {
-                    (1f - drift).coerceIn(0f, 1f) * 0.94f
+                    (1f - drift).coerceIn(0f, 1f) * 0.9f
                 } else {
-                    0.78f * pulse
+                    0.75f * pulse
                 }
                 drawCircle(
                     color = glintColor.copy(alpha = moteAlpha),

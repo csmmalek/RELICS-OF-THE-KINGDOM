@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -48,9 +49,11 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Redeem
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -110,6 +113,7 @@ fun MainMenuScreen(vm: GameViewModel) {
     val activeEventsState by vm.activeEventsState.collectAsStateWithLifecycle()
     val featuredCampaigns by vm.featuredCampaigns.collectAsStateWithLifecycle()
     val featuredCampaign by vm.featuredCampaign.collectAsStateWithLifecycle()
+    val unreadMailCount by vm.unreadPublicMailCount.collectAsStateWithLifecycle()
 
     val isAr = settings.language == GameLanguage.AR
     val isMuted = !settings.musicEnabled && !settings.sfxEnabled
@@ -386,6 +390,15 @@ fun MainMenuScreen(vm: GameViewModel) {
                                     onQuests = { vm.openQuests() },
                                     onRelicHall = { vm.openRelicHall() }
                                 )
+                                CommunityAndSupportStrip(
+                                    mailboxTitle = strings.mailboxButton,
+                                    unreadMailCount = unreadMailCount,
+                                    redeemTitle = strings.redeemCodeTitle,
+                                    supportTitle = strings.supportReportButton,
+                                    onMailbox = { vm.openMailbox() },
+                                    onRedeemCode = { vm.openRedeemCodeDialog() },
+                                    onSupportReport = { vm.openSupportReportDialog() }
+                                )
                             }
                         }
                     } else {
@@ -430,6 +443,15 @@ fun MainMenuScreen(vm: GameViewModel) {
                             onDaily = { vm.openDaily() },
                             onQuests = { vm.openQuests() },
                             onRelicHall = { vm.openRelicHall() }
+                        )
+                        CommunityAndSupportStrip(
+                            mailboxTitle = strings.mailboxButton,
+                            unreadMailCount = unreadMailCount,
+                            redeemTitle = strings.redeemCodeTitle,
+                            supportTitle = strings.supportReportButton,
+                            onMailbox = { vm.openMailbox() },
+                            onRedeemCode = { vm.openRedeemCodeDialog() },
+                            onSupportReport = { vm.openSupportReportDialog() }
                         )
                     }
                 }
@@ -736,6 +758,53 @@ private fun MetaHubFourTilesGrid(
             onClick = onRelicHall,
             modifier = Modifier.weight(1f),
             testTag = "menu_relic_hall_button"
+        )
+    }
+}
+
+@Composable
+private fun CommunityAndSupportStrip(
+    mailboxTitle: String,
+    unreadMailCount: Int,
+    redeemTitle: String,
+    supportTitle: String,
+    onMailbox: () -> Unit,
+    onRedeemCode: () -> Unit,
+    onSupportReport: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        MetaHubSmallButton(
+            title = mailboxTitle,
+            icon = Icons.Filled.Email,
+            tone = RoyalButtonTone.GOLD,
+            accent = RoyalColors.GoldBright,
+            badgeText = if (unreadMailCount > 0) "$unreadMailCount" else null,
+            onClick = onMailbox,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_mailbox_button"
+        )
+        MetaHubSmallButton(
+            title = redeemTitle,
+            icon = Icons.Filled.Redeem,
+            tone = RoyalButtonTone.AMETHYST,
+            accent = RoyalColors.Amethyst,
+            badgeText = null,
+            onClick = onRedeemCode,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_redeem_code_button"
+        )
+        MetaHubSmallButton(
+            title = supportTitle,
+            icon = Icons.Filled.SupportAgent,
+            tone = RoyalButtonTone.CRIMSON,
+            accent = RoyalColors.Crimson,
+            badgeText = null,
+            onClick = onSupportReport,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_support_report_button"
         )
     }
 }

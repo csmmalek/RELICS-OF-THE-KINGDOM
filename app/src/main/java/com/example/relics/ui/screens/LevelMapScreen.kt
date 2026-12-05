@@ -367,6 +367,19 @@ fun LevelMapScreen(vm: GameViewModel) {
                                 val milestone = MetaCatalog.milestoneRewards.firstOrNull { it.level == level.number }
                                 val milestoneClaimed = level.number in profile.claimedMilestoneLevels
 
+                                val anchorFraction: (Int) -> Float = { i ->
+                                    when (i % 4) {
+                                        0 -> 0.34f
+                                        1 -> 0.50f
+                                        2 -> 0.66f
+                                        else -> 0.50f
+                                    }
+                                }
+                                val curFrac = anchorFraction(index)
+                                val hasNext = index < chapterLevels.lastIndex
+                                val nextFrac = if (hasNext) anchorFraction(index + 1) else curFrac
+                                val segmentCleared = level.number < profile.highestUnlockedLevel
+
                                 val staggerPadding = when (index % 4) {
                                     0 -> PaddingValues(end = 44.dp)
                                     1 -> PaddingValues(start = 22.dp, end = 22.dp)
@@ -375,11 +388,55 @@ fun LevelMapScreen(vm: GameViewModel) {
                                 }
 
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(staggerPadding)
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (hasNext) {
+                                        Canvas(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(106.dp)
+                                                .align(Alignment.BottomCenter)
+                                        ) {
+                                            val startX = size.width * curFrac
+                                            val endX = size.width * nextFrac
+                                            val startY = 26.dp.toPx()
+                                            val endY = size.height + 14.dp.toPx()
+                                            val ctrlY = (startY + endY) * 0.5f
+                                            val roadPath = Path().apply {
+                                                moveTo(startX, startY)
+                                                cubicTo(startX, ctrlY, endX, ctrlY, endX, endY)
+                                            }
+                                            // Outer cobblestone earth border
+                                            drawPath(
+                                                path = roadPath,
+                                                color = Color(0xFF473628),
+                                                style = Stroke(width = 22.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                            )
+                                            // Cobblestone road body (warm stone or golden lit when cleared)
+                                            drawPath(
+                                                path = roadPath,
+                                                color = if (segmentCleared) Color(0xFFD9B675) else Color(0xFF8B847A),
+                                                style = Stroke(width = 15.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                            )
+                                            // Dashed stone paver center joints
+                                            drawPath(
+                                                path = roadPath,
+                                                color = if (segmentCleared) RoyalColors.GoldBright else Color(0xFFCBC4BA),
+                                                style = Stroke(
+                                                    width = 4.dp.toPx(),
+                                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 14f), 0f)
+                                                )
+                                            )
+                                        }
+                                    }
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(staggerPadding),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         LevelNodeCard(
                                             level = level,
                                             levelName = strings.levelName(level.number),
@@ -684,7 +741,26 @@ private fun LevelNodeCard(
                     }
                 }
             }
-            if (isUnlocked) {
+            if (isCurrentTarget) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(RoyalColors.GoldBright.copy(alpha = 0.22f))
+                        .border(2.dp, RoyalColors.GoldBright, CircleShape)
+                        .testTag("map_king_token"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.img_king_royal),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                    )
+                }
+            } else if (isUnlocked) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = null,

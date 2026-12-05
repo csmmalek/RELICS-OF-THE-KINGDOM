@@ -114,6 +114,14 @@ data class CloudUserProfile(
     val claimedFrameRewardIds: List<String> = emptyList(),
     val publicVisible: Boolean = true,
     val blockedUids: List<String> = emptyList(),
+    val playerCode: String = "",
+    val nameLocked: Boolean = false,
+    val nameChangeCards: Int = 0,
+    val bannedUntilEpochMs: Long = 0L,
+    val banReason: String = "",
+    val readPublicMailIds: List<String> = emptyList(),
+    val claimedPublicMailIds: List<String> = emptyList(),
+    val redeemedGiftCodes: List<String> = emptyList(),
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L
 ) {
@@ -121,9 +129,11 @@ data class CloudUserProfile(
         fun fromDocument(doc: DocumentSnapshot): CloudUserProfile? {
             if (!doc.exists()) return null
             val data = doc.data ?: return null
+            val uid = data["userId"] as? String ?: doc.id
+            val rawCode = (data["playerCode"] as? String)?.trim().orEmpty()
             return CloudUserProfile(
                 id = doc.id,
-                userId = data["userId"] as? String ?: doc.id,
+                userId = uid,
                 displayName = data["displayName"] as? String ?: "Royal Hero",
                 equippedAvatarId = data["equippedAvatarId"] as? String ?: "avatar_prince",
                 highestUnlockedLevel = (data["highestUnlockedLevel"] as? Number)?.toInt() ?: 1,
@@ -159,6 +169,14 @@ data class CloudUserProfile(
                 claimedFrameRewardIds = toStringList(data["claimedFrameRewardIds"]),
                 publicVisible = data["publicVisible"] as? Boolean ?: true,
                 blockedUids = toStringList(data["blockedUids"]),
+                playerCode = rawCode.ifBlank { generateDeterministicPlayerCode(uid) },
+                nameLocked = data["nameLocked"] as? Boolean ?: false,
+                nameChangeCards = (data["nameChangeCards"] as? Number)?.toInt() ?: 0,
+                bannedUntilEpochMs = (data["bannedUntilEpochMs"] as? Number)?.toLong() ?: 0L,
+                banReason = data["banReason"] as? String ?: "",
+                readPublicMailIds = toStringList(data["readPublicMailIds"]),
+                claimedPublicMailIds = toStringList(data["claimedPublicMailIds"]),
+                redeemedGiftCodes = toStringList(data["redeemedGiftCodes"]),
                 createdAtMs = timestampToMs(doc, "createdAt"),
                 updatedAtMs = timestampToMs(doc, "updatedAt")
             )
@@ -183,15 +201,18 @@ data class PublicPlayerCard(
     val publicVisible: Boolean = true,
     val clanId: String? = null,
     val clanName: String? = null,
+    val playerCode: String = "",
     val updatedAtMs: Long = 0L
 ) {
     companion object {
         fun fromDocument(doc: DocumentSnapshot): PublicPlayerCard? {
             if (!doc.exists()) return null
             val data = doc.data ?: return null
+            val uid = data["userId"] as? String ?: doc.id
+            val rawCode = (data["playerCode"] as? String)?.trim().orEmpty()
             return PublicPlayerCard(
                 id = doc.id,
-                userId = data["userId"] as? String ?: doc.id,
+                userId = uid,
                 displayName = data["displayName"] as? String ?: "Royal Hero",
                 equippedAvatarId = data["equippedAvatarId"] as? String ?: "avatar_prince",
                 equippedFrameId = (data["equippedFrameId"] as? String)?.takeIf { it.isNotBlank() },
@@ -204,6 +225,7 @@ data class PublicPlayerCard(
                 publicVisible = data["publicVisible"] as? Boolean ?: true,
                 clanId = (data["clanId"] as? String)?.takeIf { it.isNotBlank() },
                 clanName = (data["clanName"] as? String)?.takeIf { it.isNotBlank() },
+                playerCode = rawCode.ifBlank { generateDeterministicPlayerCode(uid) },
                 updatedAtMs = timestampToMs(doc, "updatedAt")
             )
         }
@@ -379,6 +401,158 @@ data class ChatMessage(
             )
         }
     }
+}
+
+enum class TimedBanPreset(val durationMs: Long, val labelAr: String, val labelEn: String) {
+    TEN_MINUTES(10L * 60L * 1000L, "١٠ دقائق", "10 Minutes"),
+    ONE_DAY(24L * 60L * 60L * 1000L, "يوم واحد", "1 Day"),
+    ONE_MONTH(30L * 24L * 60L * 60L * 1000L, "شهر واحد", "1 Month"),
+    ONE_YEAR(365L * 24L * 60L * 60L * 1000L, "سنة واحدة", "1 Year"),
+    TEN_YEARS(3650L * 24L * 60L * 60L * 1000L, "١٠ سنوات", "10 Years")
+}
+
+@Keep
+@Immutable
+data class GiftCodeSpec(
+    val id: String = "",
+    val code: String = "",
+    val rewardCoins: Int = 200,
+    val rewardPowerUps: Map<String, Int> = emptyMap(),
+    val rewardNameChangeCards: Int = 0,
+    val maxUses: Int = 100,
+    val usedCount: Int = 0,
+    val active: Boolean = true,
+    val expiresAtMs: Long = 0L,
+    val noteAr: String = "",
+    val noteEn: String = "",
+    val createdBy: String = "",
+    val createdAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): GiftCodeSpec? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return GiftCodeSpec(
+                id = doc.id,
+                code = (data["code"] as? String)?.trim()?.uppercase() ?: doc.id,
+                rewardCoins = (data["rewardCoins"] as? Number)?.toInt() ?: 0,
+                rewardPowerUps = toIntMap(data["rewardPowerUps"]),
+                rewardNameChangeCards = (data["rewardNameChangeCards"] as? Number)?.toInt() ?: 0,
+                maxUses = (data["maxUses"] as? Number)?.toInt() ?: 100,
+                usedCount = (data["usedCount"] as? Number)?.toInt() ?: 0,
+                active = data["active"] as? Boolean ?: true,
+                expiresAtMs = (data["expiresAtMs"] as? Number)?.toLong() ?: 0L,
+                noteAr = data["noteAr"] as? String ?: "",
+                noteEn = data["noteEn"] as? String ?: "",
+                createdBy = data["createdBy"] as? String ?: "",
+                createdAtMs = timestampToMs(doc, "createdAt")
+            )
+        }
+    }
+}
+
+@Keep
+@Immutable
+data class PublicMailItem(
+    val id: String = "",
+    val titleAr: String = "",
+    val titleEn: String = "",
+    val bodyAr: String = "",
+    val bodyEn: String = "",
+    val category: String = "NOTICE",
+    val promoCode: String? = null,
+    val rewardCoins: Int = 0,
+    val rewardPowerUp: String = "NONE",
+    val rewardPowerUpCount: Int = 0,
+    val rewardNameChangeCards: Int = 0,
+    val targetUid: String? = null,
+    val senderEmail: String = "",
+    val createdAtMs: Long = 0L
+) {
+    val hasAttachableGift: Boolean
+        get() = rewardCoins > 0 || (rewardPowerUp != "NONE" && rewardPowerUpCount > 0) || rewardNameChangeCards > 0
+
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): PublicMailItem? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return PublicMailItem(
+                id = doc.id,
+                titleAr = data["titleAr"] as? String ?: "",
+                titleEn = data["titleEn"] as? String ?: "",
+                bodyAr = data["bodyAr"] as? String ?: "",
+                bodyEn = data["bodyEn"] as? String ?: "",
+                category = data["category"] as? String ?: "NOTICE",
+                promoCode = (data["promoCode"] as? String)?.trim()?.takeIf { it.isNotBlank() },
+                rewardCoins = (data["rewardCoins"] as? Number)?.toInt() ?: 0,
+                rewardPowerUp = data["rewardPowerUp"] as? String ?: "NONE",
+                rewardPowerUpCount = (data["rewardPowerUpCount"] as? Number)?.toInt() ?: 0,
+                rewardNameChangeCards = (data["rewardNameChangeCards"] as? Number)?.toInt() ?: 0,
+                targetUid = (data["targetUid"] as? String)?.trim()?.takeIf { it.isNotBlank() },
+                senderEmail = data["senderEmail"] as? String ?: "",
+                createdAtMs = timestampToMs(doc, "createdAt")
+            )
+        }
+    }
+}
+
+@Keep
+@Immutable
+data class SupportReportItem(
+    val id: String = "",
+    val reporterUid: String = "",
+    val reporterPlayerCode: String = "",
+    val reporterName: String = "",
+    val category: String = "SUPPORT",
+    val targetPlayerCode: String = "",
+    val subject: String = "",
+    val message: String = "",
+    val status: String = "OPEN",
+    val adminReply: String = "",
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): SupportReportItem? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return SupportReportItem(
+                id = doc.id,
+                reporterUid = data["reporterUid"] as? String ?: "",
+                reporterPlayerCode = data["reporterPlayerCode"] as? String ?: "",
+                reporterName = data["reporterName"] as? String ?: "",
+                category = data["category"] as? String ?: "SUPPORT",
+                targetPlayerCode = data["targetPlayerCode"] as? String ?: "",
+                subject = data["subject"] as? String ?: "",
+                message = data["message"] as? String ?: "",
+                status = data["status"] as? String ?: "OPEN",
+                adminReply = data["adminReply"] as? String ?: "",
+                createdAtMs = timestampToMs(doc, "createdAt"),
+                updatedAtMs = timestampToMs(doc, "updatedAt")
+            )
+        }
+    }
+}
+
+fun generateDeterministicPlayerCode(seed: String?): String {
+    val clean = seed?.trim().orEmpty()
+    val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    if (clean.isEmpty()) {
+        val rnd = java.security.SecureRandom()
+        return "RK-" + (1..6).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
+    }
+    var h = 2166136261L
+    for (ch in clean) {
+        h = h xor ch.code.toLong()
+        h *= 16777619L
+    }
+    val sb = StringBuilder("RK-")
+    var cur = kotlin.math.abs(h)
+    repeat(6) {
+        sb.append(alphabet[(cur % alphabet.length).toInt()])
+        cur = cur / alphabet.length + 7L
+    }
+    return sb.toString()
 }
 
 sealed interface CloudUiState<out T> {

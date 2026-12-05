@@ -75,10 +75,70 @@ object AvatarFrameCatalog {
             nonBuyable = true,
             titleAr = "تنين اللهب",
             titleEn = "Flame Dragon",
-            unlockRuleAr = "إطار أسطوري نادر: اجمع ١٥ شظية تنين من الكوابيس والتصنيف الشهري (غير قابل للشراء)",
-            unlockRuleEn = "Rare Relic Frame: Collect 15 dragon shards from nightmares & monthly top rank (Non-buyable)",
+            unlockRuleAr = "إطار أسطوري نادر: اجمع ١٥ شظية تنين من إنقاذ الملك والتصنيف الشهري (غير قابل للشراء)",
+            unlockRuleEn = "Rare Relic Frame: Collect 15 dragon shards from King's Rescue & monthly top rank (Non-buyable)",
             badgeTagAr = "تجميع نادر",
             badgeTagEn = "Rare Shards"
+        ),
+        AvatarFrameDefinition(
+            id = AvatarFrameId.LUNAR_CRESCENT,
+            requiredShards = 12,
+            acquisitionRule = FrameAcquisitionRule.SEASONAL_EVENT,
+            nonBuyable = true,
+            titleAr = "هلال النجوم السحري",
+            titleEn = "Starlight Crescent",
+            unlockRuleAr = "إطار ليلي ملكي: اجمع ١٢ شظية من المهام والنجوم (غير قابل للشراء)",
+            unlockRuleEn = "Moonlit Frame: Collect 12 shards from quests & star milestones (Non-buyable)",
+            badgeTagAr = "ضوء القمر",
+            badgeTagEn = "Moonlight"
+        ),
+        AvatarFrameDefinition(
+            id = AvatarFrameId.WINGED_SAPPHIRE,
+            requiredShards = 14,
+            acquisitionRule = FrameAcquisitionRule.ACHIEVEMENT,
+            nonBuyable = true,
+            titleAr = "أجنحة الياقوت السماوي",
+            titleEn = "Winged Sapphire Halo",
+            unlockRuleAr = "إطار النصر السماوي: اجمع ١٤ شظية من المراحل وإنقاذ الملك (غير قابل للشراء)",
+            unlockRuleEn = "Celestial Wings: Collect 14 shards from campaign stages & King's Rescue (Non-buyable)",
+            badgeTagAr = "أجنحة ملكية",
+            badgeTagEn = "Celestial"
+        ),
+        AvatarFrameDefinition(
+            id = AvatarFrameId.CYBER_PRISM,
+            requiredShards = 12,
+            acquisitionRule = FrameAcquisitionRule.QUESTS,
+            nonBuyable = true,
+            titleAr = "منشور النيون البلوري",
+            titleEn = "Neon Prism Ring",
+            unlockRuleAr = "إطار المنشور المتوهج: اجمع ١٢ شظية من الفعاليات والمهام (غير قابل للشراء)",
+            unlockRuleEn = "Prism Frame: Collect 12 shards from events & royal quests (Non-buyable)",
+            badgeTagAr = "طيف متوهج",
+            badgeTagEn = "Neon Prism"
+        ),
+        AvatarFrameDefinition(
+            id = AvatarFrameId.COSMIC_VORTEX,
+            requiredShards = 16,
+            acquisitionRule = FrameAcquisitionRule.WEEKLY_RANK,
+            nonBuyable = true,
+            titleAr = "دوامة المجرة البلورية",
+            titleEn = "Cosmic Crystal Vortex",
+            unlockRuleAr = "إطار المجرة الأسطوري: اجمع ١٦ شظية من التصنيف والنجوم (غير قابل للشراء)",
+            unlockRuleEn = "Cosmic Frame: Collect 16 shards from weekly ranks & star mastery (Non-buyable)",
+            badgeTagAr = "دوامة كونية",
+            badgeTagEn = "Cosmic"
+        ),
+        AvatarFrameDefinition(
+            id = AvatarFrameId.GOLDEN_AMETHYST,
+            requiredShards = 18,
+            acquisitionRule = FrameAcquisitionRule.SHARD_COLLECTION,
+            nonBuyable = true,
+            titleAr = "الأميثيست الذهبي الملكي",
+            titleEn = "Golden Amethyst Crown",
+            unlockRuleAr = "أندر إطار ملكي: اجمع ١٨ شظية من مراحل إنقاذ الملك والأحداث والتصنيف (غير قابل للشراء)",
+            unlockRuleEn = "Grand Sovereign Frame: Collect 18 shards from King's Rescue, events & rank mastery (Non-buyable)",
+            badgeTagAr = "تاج الأميثيست",
+            badgeTagEn = "Grand Relic"
         )
     )
 
@@ -175,7 +235,7 @@ object AvatarFrameCatalog {
             titleEn = "Reach Level 35 in Frost Kingdom"
         ),
 
-        // ARCANE_VIOLET (12 required -> seasonal events + nightmares)
+        // ARCANE_VIOLET (12 required -> seasonal events + rescues)
         FrameShardSource(
             claimId = "shard_arcane_event_1",
             frameId = AvatarFrameId.ARCANE_VIOLET,
@@ -191,8 +251,8 @@ object AvatarFrameCatalog {
             shards = 4,
             kind = FrameShardSourceKind.NIGHTMARE_CLEAR,
             targetValue = 2,
-            titleAr = "اهزم ٢ من كوابيس الملك",
-            titleEn = "Clear 2 King's Nightmares"
+            titleAr = "أنجز ٢ من مراحل إنقاذ الملك",
+            titleEn = "Clear 2 King's Rescue stages"
         ),
         FrameShardSource(
             claimId = "shard_arcane_stars_75",
@@ -204,15 +264,15 @@ object AvatarFrameCatalog {
             titleEn = "Collect 75 Arcane Stars"
         ),
 
-        // FLAME_DRAGON (15 required -> nightmares + monthly rank + high mastery)
+        // FLAME_DRAGON (15 required -> rescues + monthly rank + high mastery)
         FrameShardSource(
             claimId = "shard_flame_nightmare_4",
             frameId = AvatarFrameId.FLAME_DRAGON,
             shards = 5,
             kind = FrameShardSourceKind.NIGHTMARE_CLEAR,
             targetValue = 4,
-            titleAr = "اهزم ٤ من كوابيس التنين والملك",
-            titleEn = "Clear 4 Dragon & King Nightmares"
+            titleAr = "أنجز ٤ من مراحل إنقاذ الملك",
+            titleEn = "Clear 4 King's Rescue stages"
         ),
         FrameShardSource(
             claimId = "shard_flame_monthly_${seasonInfo.monthKey}_top10",
@@ -231,6 +291,151 @@ object AvatarFrameCatalog {
             targetValue = 60,
             titleAr = "بلوغ المرحلة ٦٠ في المملكة البركانية",
             titleEn = "Reach Level 60 in Volcanic Kingdom"
+        ),
+
+        // LUNAR_CRESCENT (12 required -> 4 + 4 + 4)
+        FrameShardSource(
+            claimId = "shard_lunar_lvl_12",
+            frameId = AvatarFrameId.LUNAR_CRESCENT,
+            shards = 4,
+            kind = FrameShardSourceKind.LEVEL_MILESTONE,
+            targetValue = 12,
+            titleAr = "افتح المرحلة ١٢ تحت ضوء القمر",
+            titleEn = "Reach Level 12 under Moonlight"
+        ),
+        FrameShardSource(
+            claimId = "shard_lunar_quests_4",
+            frameId = AvatarFrameId.LUNAR_CRESCENT,
+            shards = 4,
+            kind = FrameShardSourceKind.QUESTS_CLAIMED,
+            targetValue = 4,
+            titleAr = "أكمل واستلم ٤ مهام ملكية",
+            titleEn = "Complete & claim 4 Royal Quests"
+        ),
+        FrameShardSource(
+            claimId = "shard_lunar_stars_60",
+            frameId = AvatarFrameId.LUNAR_CRESCENT,
+            shards = 4,
+            kind = FrameShardSourceKind.STARS_MILESTONE,
+            targetValue = 60,
+            titleAr = "اجمع ٦٠ نجمة قمرية",
+            titleEn = "Collect 60 Moonlit Stars"
+        ),
+
+        // WINGED_SAPPHIRE (14 required -> 4 + 5 + 5)
+        FrameShardSource(
+            claimId = "shard_winged_rescue_1",
+            frameId = AvatarFrameId.WINGED_SAPPHIRE,
+            shards = 4,
+            kind = FrameShardSourceKind.NIGHTMARE_CLEAR,
+            targetValue = 1,
+            titleAr = "أنقذ الملك في مرحلة إنقاذ واحدة",
+            titleEn = "Save the King in 1 Rescue stage"
+        ),
+        FrameShardSource(
+            claimId = "shard_winged_lvl_25",
+            frameId = AvatarFrameId.WINGED_SAPPHIRE,
+            shards = 5,
+            kind = FrameShardSourceKind.LEVEL_MILESTONE,
+            targetValue = 25,
+            titleAr = "بلوغ المرحلة ٢٥ في القلعة السماوية",
+            titleEn = "Reach Level 25 in Celestial Keep"
+        ),
+        FrameShardSource(
+            claimId = "shard_winged_stars_90",
+            frameId = AvatarFrameId.WINGED_SAPPHIRE,
+            shards = 5,
+            kind = FrameShardSourceKind.STARS_MILESTONE,
+            targetValue = 90,
+            titleAr = "اجمع ٩٠ نجمة سماوية",
+            titleEn = "Collect 90 Celestial Stars"
+        ),
+
+        // CYBER_PRISM (12 required -> 4 + 4 + 4)
+        FrameShardSource(
+            claimId = "shard_cyber_quests_6",
+            frameId = AvatarFrameId.CYBER_PRISM,
+            shards = 4,
+            kind = FrameShardSourceKind.QUESTS_CLAIMED,
+            targetValue = 6,
+            titleAr = "أكمل واستلم ٦ مهام ملكية",
+            titleEn = "Complete & claim 6 Royal Quests"
+        ),
+        FrameShardSource(
+            claimId = "shard_cyber_events_2",
+            frameId = AvatarFrameId.CYBER_PRISM,
+            shards = 4,
+            kind = FrameShardSourceKind.SEASON_EVENTS_CLAIMED,
+            targetValue = 2,
+            titleAr = "استلم جائزتين من الفعاليات الحية",
+            titleEn = "Claim 2 Live Event rewards"
+        ),
+        FrameShardSource(
+            claimId = "shard_cyber_lvl_45",
+            frameId = AvatarFrameId.CYBER_PRISM,
+            shards = 4,
+            kind = FrameShardSourceKind.LEVEL_MILESTONE,
+            targetValue = 45,
+            titleAr = "بلوغ المرحلة ٤٥ في الأبراج المتوهجة",
+            titleEn = "Reach Level 45 in Prism Towers"
+        ),
+
+        // COSMIC_VORTEX (16 required -> 6 + 5 + 5)
+        FrameShardSource(
+            claimId = "shard_cosmic_weekly_${seasonInfo.weekKey}_top10",
+            frameId = AvatarFrameId.COSMIC_VORTEX,
+            shards = 6,
+            kind = FrameShardSourceKind.WEEKLY_RANK_TIER,
+            targetValue = 10,
+            titleAr = "التصنيف الأسبوعي (${seasonInfo.weekKey}): ضمن أفضل ١٠ لاعبين",
+            titleEn = "Weekly Rank (${seasonInfo.weekKey}): Top 10 Players"
+        ),
+        FrameShardSource(
+            claimId = "shard_cosmic_stars_120",
+            frameId = AvatarFrameId.COSMIC_VORTEX,
+            shards = 5,
+            kind = FrameShardSourceKind.STARS_MILESTONE,
+            targetValue = 120,
+            titleAr = "اجمع ١٢٠ نجمة كونية",
+            titleEn = "Collect 120 Cosmic Stars"
+        ),
+        FrameShardSource(
+            claimId = "shard_cosmic_lvl_80",
+            frameId = AvatarFrameId.COSMIC_VORTEX,
+            shards = 5,
+            kind = FrameShardSourceKind.LEVEL_MILESTONE,
+            targetValue = 80,
+            titleAr = "بلوغ المرحلة ٨٠ في السديم الملكي",
+            titleEn = "Reach Level 80 in Royal Nebula"
+        ),
+
+        // GOLDEN_AMETHYST (18 required -> 6 + 6 + 6)
+        FrameShardSource(
+            claimId = "shard_amethyst_rescue_6",
+            frameId = AvatarFrameId.GOLDEN_AMETHYST,
+            shards = 6,
+            kind = FrameShardSourceKind.NIGHTMARE_CLEAR,
+            targetValue = 6,
+            titleAr = "أنجز ٦ من مراحل إنقاذ الملك",
+            titleEn = "Clear 6 King's Rescue stages"
+        ),
+        FrameShardSource(
+            claimId = "shard_amethyst_monthly_${seasonInfo.monthKey}_top5",
+            frameId = AvatarFrameId.GOLDEN_AMETHYST,
+            shards = 6,
+            kind = FrameShardSourceKind.MONTHLY_RANK_TIER,
+            targetValue = 5,
+            titleAr = "التصنيف الشهري (${seasonInfo.monthKey}): ضمن أفضل ٥ لاعبين",
+            titleEn = "Monthly Rank (${seasonInfo.monthKey}): Top 5 Players"
+        ),
+        FrameShardSource(
+            claimId = "shard_amethyst_lvl_100",
+            frameId = AvatarFrameId.GOLDEN_AMETHYST,
+            shards = 6,
+            kind = FrameShardSourceKind.LEVEL_MILESTONE,
+            targetValue = 100,
+            titleAr = "بلوغ المرحلة ١٠٠ (عرش المملكة)",
+            titleEn = "Reach Level 100 (Royal Throne)"
         )
     )
 

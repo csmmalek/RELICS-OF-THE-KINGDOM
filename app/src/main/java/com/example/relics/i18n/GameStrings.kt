@@ -318,6 +318,61 @@ interface GameStrings {
     val inGameUpdateMajorEvent: (String) -> String
     val copyAiPromptButton: String
     val copyAiPromptNotice: String
+    val playerIdLabel: String
+    val copyPlayerIdButton: String
+    val copiedPlayerIdNotice: String
+    val registrationNameLabel: String
+    val nameLockedHint: String
+    val nameChangeCardLabel: String
+    val nameChangeCardsCountLabel: (Int) -> String
+    val useNameChangeCardAction: String
+    val level10NameCardRewardNotice: String
+    val renameSuccessNotice: String
+    val bannedTitle: String
+    val bannedUntilLabel: String
+    val banReasonLabel: String
+    val banRemainingLabel: String
+    val banSignOutButton: String
+    val mailboxTitle: String
+    val mailboxButton: String
+    val mailboxEmpty: String
+    val mailboxClaimReward: String
+    val mailboxClaimed: String
+    val mailboxCopyCode: String
+    val redeemCodeTitle: String
+    val redeemCodeHint: String
+    val redeemCodeButton: String
+    val redeemCodeSuccess: (String) -> String
+    val redeemCodeInvalid: String
+    val supportReportTitle: String
+    val supportReportButton: String
+    val reportCategoryLabel: String
+    val reportCatSupport: String
+    val reportCatHacker: String
+    val reportCatBug: String
+    val reportTargetIdHint: String
+    val reportSubjectHint: String
+    val reportMessageHint: String
+    val submitReportButton: String
+    val reportSubmittedNotice: String
+    val myReportsTitle: String
+    val devServerOnline: String
+    val devWelcomeTitle: String
+    val devWelcomeSubtitle: String
+    val devPublishGithubButton: String
+    val devGithubPatLabel: String
+    val devGiftAllPlayersButton: String
+    val devBanPlayerTitle: String
+    val devUnbanPlayerButton: String
+    val devReportsInboxTitle: String
+    val devReplyHint: String
+    val devResolveReportButton: String
+    val devPublishMailButton: String
+    val devCreateCodeButton: String
+    val devTabGiftCodes: String
+    val devTabPublicMail: String
+    val devTabStagesGithub: String
+    val devTabAnalyticsBackup: String
 
     fun obstacleGoalLabel(kind: ObstacleGoalKind): String = when (kind) {
         ObstacleGoalKind.ICE -> obstacleIce
@@ -358,21 +413,21 @@ object StringsProvider {
     }
 
     private val ARABIC_LEVEL_NAMES = listOf(
-        "بوابة الساحة", "ماسة الحرس", "الكنوز الساقطة", "كابوس: القلعة المحترقة", "ممر الجليد الأيمن",
-        "زاوية الصناديق", "جزر البوابات", "جسر الأقفال المقلوب", "كابوس: ارتفاع المياه", "حصن الوحوش",
-        "قاعة المرايا", "برج الصقيع", "الجزيرة المزدوجة", "كابوس: هجوم التنين", "متاهة الكريستال",
-        "أختام الساحر", "نصل البوابات", "كابوس: انهيار البرج", "المخزن المعلق", "حارس القمة",
-        "عرش الشمس", "كابوس: الفخ السام", "جدار الصقيع", "أقفال العرش", "كابوس: الهروب من الحمم",
-        "خزائن الذهب", "قاعة الأسرار", "كابوس: السجن الجليدي", "التاج المفقود", "كابوس: سقوط الصخور"
+        "بوابة الساحة", "ماسة الحرس", "الكنوز الساقطة", "إنقاذ الملك: القلعة المحترقة", "ممر الجليد الأيمن",
+        "زاوية الصناديق", "جزر البوابات", "جسر الأقفال المقلوب", "إنقاذ الملك: ارتفاع المياه", "حصن الوحوش",
+        "قاعة المرايا", "برج الصقيع", "الجزيرة المزدوجة", "إنقاذ الملك: هجوم التنين", "متاهة الكريستال",
+        "أختام الساحر", "نصل البوابات", "إنقاذ الملك: انهيار البرج", "المخزن المعلق", "حارس القمة",
+        "عرش الشمس", "إنقاذ الملك: الفخ السام", "جدار الصقيع", "أقفال العرش", "إنقاذ الملك: الهروب من الحمم",
+        "خزائن الذهب", "قاعة الأسرار", "إنقاذ الملك: السجن الجليدي", "التاج المفقود", "إنقاذ الملك: سقوط الصخور"
     )
 
     private val ENGLISH_LEVEL_NAMES = listOf(
-        "Courtyard Gate", "Diamond Guard", "Sunken Chests", "Nightmare: Burning Castle", "Rightward Frost",
-        "L-Bastion Crates", "Portal Islands", "Upside-Down Locks", "Nightmare: Rising Water", "Hollow Citadel",
-        "Mirror Hall", "Frost Spire", "Twin Portals", "Nightmare: Dragon Attack", "Crystal Maze",
-        "Wizard Seals", "Portal Rampart", "Nightmare: Collapsing Tower", "Skyward Keep", "Spire Guardian",
-        "Sunspire Gate", "Nightmare: Poisonous Trap", "Wall of Frost", "Throne Locks", "Nightmare: Lava Escape",
-        "Golden Vaults", "Secret Sanctum", "Nightmare: Frozen Prison", "Lost Diadem", "Nightmare: Falling Stones"
+        "Courtyard Gate", "Diamond Guard", "Sunken Chests", "King's Rescue: Burning Castle", "Rightward Frost",
+        "L-Bastion Crates", "Portal Islands", "Upside-Down Locks", "King's Rescue: Rising Water", "Hollow Citadel",
+        "Mirror Hall", "Frost Spire", "Twin Portals", "King's Rescue: Dragon Attack", "Crystal Maze",
+        "Wizard Seals", "Portal Rampart", "King's Rescue: Collapsing Tower", "Skyward Keep", "Spire Guardian",
+        "Sunspire Gate", "King's Rescue: Poisonous Trap", "Wall of Frost", "Throne Locks", "King's Rescue: Lava Escape",
+        "Golden Vaults", "Secret Sanctum", "King's Rescue: Frozen Prison", "Lost Diadem", "King's Rescue: Falling Stones"
     )
 
     private val ARABIC_EXTRA_NOUNS = listOf(
@@ -415,9 +470,9 @@ object StringsProvider {
         override val play = "العب الآن"
         override val settings = "الإعدادات"
         override val levelMapTitle = "خريطة المملكة"
-        override val nightmareModeTitle = "كابوس الملك"
-        override val nightmareModeSubtitle = "أنقذ الملك قبل فوات الأوان"
-        override val nightmareDangerLabel = "خطر الكابوس"
+        override val nightmareModeTitle = "إنقاذ الملك"
+        override val nightmareModeSubtitle = "أنقذ الملك من الفخاخ قبل فوات الأوان"
+        override val nightmareDangerLabel = "خطر الساحة"
         override val nightmareTimerLabel = "الوقت"
         override val skipNightmare = "تخطي التحدي"
         override val kingSavedTitle = "تم إنقاذ الملك!"
@@ -603,8 +658,8 @@ object StringsProvider {
             "ach_lvl_100" to "فاتح المئوية الملكية",
             "ach_lvl_150" to "حامي خزانة الياقوت",
             "ach_lvl_200" to "إمبراطور المراحل ٢٠٠",
-            "ach_nightmare_4" to "منقذ الملك (٤ كوابيس)",
-            "ach_nightmare_12" to "قاهر جميع أنواع الكوابيس"
+            "ach_nightmare_4" to "منقذ الملك (٤ مهام إنقاذ)",
+            "ach_nightmare_12" to "قاهر جميع تحديات إنقاذ الملك"
         )
         override val nightmareTitle: (NightmareScenario) -> String = { s ->
             when (s) {
@@ -682,14 +737,14 @@ object StringsProvider {
         )
         override val avatarUnlockHints = mapOf(
             "avatar_prince" to "متاحة منذ البداية",
-            "avatar_queen" to "تُفتح بعد تجاوز ١ كابوس",
+            "avatar_queen" to "تُفتح بعد ١ مرحلة إنقاذ ملك",
             "avatar_knight" to "تُفتح بعد المرحلة ٥",
             "avatar_sorceress" to "تُفتح بعد المرحلة ١٢",
             "avatar_wizard" to "تُفتح بعد المرحلة ١٨",
-            "avatar_dragon" to "تُفتح بعد تجاوز ٣ كوابيس",
+            "avatar_dragon" to "تُفتح بعد ٣ مراحل إنقاذ ملك",
             "avatar_guardian" to "تُفتح عند جمع ٢٥ نجمة",
             "avatar_adventurer" to "تُفتح عند جمع ٤٥ نجمة",
-            "avatar_wolf" to "تُفتح بعد تجاوز ٥ كوابيس",
+            "avatar_wolf" to "تُفتح بعد ٥ مراحل إنقاذ ملك",
             "avatar_shadow" to "تُفتح عند الوصول للمرحلة ٣٠"
         )
         override val accountSuspendedNotice = "تم تعليق هذا الحساب مؤقتاً من لوحة المطور."
@@ -782,7 +837,7 @@ object StringsProvider {
         override val playerProfileTitle = "الملف الشخصي الملكي"
         override val profileOverviewTab = "الإحصائيات"
         override val profileAvatarsTab = "الصور (١٠)"
-        override val profileFramesTab = "الإطارات (٥)"
+        override val profileFramesTab = "الإطارات (١٠)"
         override val profileAchievementsTab = "الإنجازات"
         override val profileFriendsTab = "الأصدقاء"
         override val xpProgressLabel: (Int, Int, Int) -> String = { lv, cur, next -> "المستوى $lv • $cur / $next XP" }
@@ -851,6 +906,61 @@ object StringsProvider {
         override val inGameUpdateMajorEvent: (String) -> String = { name -> "واجهة حدث كبير جديدة: $name" }
         override val copyAiPromptButton = "نسخ قالب التحديث لأي AI"
         override val copyAiPromptNotice = "تم نسخ قالب التحديث! ألصقه لأي ذكاء اصطناعي واطلب منه الحدث أو المراحل، ثم استورد الملف الناتج."
+        override val playerIdLabel = "معرّف اللاعب (ID)"
+        override val copyPlayerIdButton = "نسخ ID"
+        override val copiedPlayerIdNotice = "تم نسخ معرّف اللاعب بنجاح!"
+        override val registrationNameLabel = "اسم اللاعب في المملكة"
+        override val nameLockedHint = "الاسم مقفل بعد التسجيل — لتغييره يلزمك بطاقة تغيير الاسم (تُمنح في المرحلة ١٠)"
+        override val nameChangeCardLabel = "بطاقة تغيير الاسم"
+        override val nameChangeCardsCountLabel: (Int) -> String = { c -> "بطاقات تغيير الاسم: $c" }
+        override val useNameChangeCardAction = "استخدام بطاقة لتغيير الاسم"
+        override val level10NameCardRewardNotice = "مبروك! لإتمام المرحلة ١٠ حصلت على بطاقة تغيير الاسم!"
+        override val renameSuccessNotice = "تم تغيير اسمك الملكي بنجاح!"
+        override val bannedTitle = "الحساب محظور مؤقتاً"
+        override val bannedUntilLabel = "ينتهي الحظر في"
+        override val banReasonLabel = "سبب الحظر"
+        override val banRemainingLabel = "الوقت المتبقي لفك الحظر"
+        override val banSignOutButton = "تسجيل الخروج"
+        override val mailboxTitle = "البريد العام للمملكة"
+        override val mailboxButton = "البريد العام"
+        override val mailboxEmpty = "لا توجد رسائل أو إعلانات حالياً"
+        override val mailboxClaimReward = "استلام الهدية"
+        override val mailboxClaimed = "تم الاستلام"
+        override val mailboxCopyCode = "نسخ الكود"
+        override val redeemCodeTitle = "استرداد كود هدية"
+        override val redeemCodeHint = "أدخل الكود الملكي (مثال: KING2026)"
+        override val redeemCodeButton = "تفعيل الكود"
+        override val redeemCodeSuccess: (String) -> String = { msg -> "تم استلام مكافأة الكود: $msg" }
+        override val redeemCodeInvalid = "الكود غير صالح أو منتهي الصلاحية أو مستخدم مسبقاً"
+        override val supportReportTitle = "الدعم الفني وبلاغات الهكر"
+        override val supportReportButton = "الدعم والبلاغات"
+        override val reportCategoryLabel = "نوع البلاغ"
+        override val reportCatSupport = "دعم فني"
+        override val reportCatHacker = "إبلاغ عن هكر / غش"
+        override val reportCatBug = "خطأ في اللعبة"
+        override val reportTargetIdHint = "ID اللاعب المخالف (اختياري)"
+        override val reportSubjectHint = "عنوان المشكلة أو البلاغ"
+        override val reportMessageHint = "اكتب التفاصيل كاملة هنا..."
+        override val submitReportButton = "إرسال للإدارة"
+        override val reportSubmittedNotice = "تم إرسال بلاغك بنجاح إلى لوحة المطور!"
+        override val myReportsTitle = "بلاغاتي السابقة"
+        override val devServerOnline = "الخادم متصل"
+        override val devWelcomeTitle = "مرحباً بك، المطوّر"
+        override val devWelcomeSubtitle = "تحكم كامل في لعبتك وبيانات اللاعبين"
+        override val devPublishGithubButton = "نشر مباشرة إلى GitHub"
+        override val devGithubPatLabel = "توكن GitHub (يُحفظ محلياً بجهازك فقط)"
+        override val devGiftAllPlayersButton = "إرسال هدية جماعية للجميع"
+        override val devBanPlayerTitle = "إدارة الحظر (باند)"
+        override val devUnbanPlayerButton = "فك الحظر"
+        override val devReportsInboxTitle = "صندوق الدعم وبلاغات الهكر"
+        override val devReplyHint = "اكتب رد الإدارة..."
+        override val devResolveReportButton = "اعتماد والرد"
+        override val devPublishMailButton = "نشر في البريد العام"
+        override val devCreateCodeButton = "إنشاء كود هدية"
+        override val devTabGiftCodes = "أكواد الهدايا"
+        override val devTabPublicMail = "البريد العام"
+        override val devTabStagesGithub = "المراحل و GitHub"
+        override val devTabAnalyticsBackup = "الإحصائيات والنسخ"
     }
 
     val English: GameStrings = object : GameStrings {
@@ -859,9 +969,9 @@ object StringsProvider {
         override val play = "Play"
         override val settings = "Settings"
         override val levelMapTitle = "Kingdom Map"
-        override val nightmareModeTitle = "King's Nightmare"
+        override val nightmareModeTitle = "King's Rescue"
         override val nightmareModeSubtitle = "Rescue the King before danger strikes"
-        override val nightmareDangerLabel = "Danger"
+        override val nightmareDangerLabel = "Arena Danger"
         override val nightmareTimerLabel = "Time"
         override val skipNightmare = "Skip Stage"
         override val kingSavedTitle = "The King Is Saved!"
@@ -1047,8 +1157,8 @@ object StringsProvider {
             "ach_lvl_100" to "Centennial Kingdom Hero",
             "ach_lvl_150" to "Ruby Treasury Warden",
             "ach_lvl_200" to "Emperor of Level 200",
-            "ach_nightmare_4" to "King's Savior (4 Nightmares)",
-            "ach_nightmare_12" to "Master of Every Nightmare"
+            "ach_nightmare_4" to "King's Savior (4 Rescues)",
+            "ach_nightmare_12" to "Master of Every Rescue"
         )
         override val nightmareTitle: (NightmareScenario) -> String = { s ->
             when (s) {
@@ -1126,14 +1236,14 @@ object StringsProvider {
         )
         override val avatarUnlockHints = mapOf(
             "avatar_prince" to "Unlocked from start",
-            "avatar_queen" to "Unlocks after 1 Nightmare",
+            "avatar_queen" to "Unlocks after 1 King's Rescue",
             "avatar_knight" to "Unlocks after Level 5",
             "avatar_sorceress" to "Unlocks after Level 12",
             "avatar_wizard" to "Unlocks after Level 18",
-            "avatar_dragon" to "Unlocks after 3 Nightmares",
+            "avatar_dragon" to "Unlocks after 3 King's Rescues",
             "avatar_guardian" to "Unlocks at 25 Stars",
             "avatar_adventurer" to "Unlocks at 45 Stars",
-            "avatar_wolf" to "Unlocks after 5 Nightmares",
+            "avatar_wolf" to "Unlocks after 5 King's Rescues",
             "avatar_shadow" to "Unlocks at Level 30"
         )
         override val accountSuspendedNotice = "This account is currently suspended by the Developer Console."
@@ -1226,7 +1336,7 @@ object StringsProvider {
         override val playerProfileTitle = "Royal Player Profile"
         override val profileOverviewTab = "Stats"
         override val profileAvatarsTab = "Avatars (10)"
-        override val profileFramesTab = "Frames (5)"
+        override val profileFramesTab = "Frames (10)"
         override val profileAchievementsTab = "Badges"
         override val profileFriendsTab = "Friends"
         override val xpProgressLabel: (Int, Int, Int) -> String = { lv, cur, next -> "Level $lv • $cur / $next XP" }
@@ -1295,6 +1405,61 @@ object StringsProvider {
         override val inGameUpdateMajorEvent: (String) -> String = { name -> "New Major Event UI: $name" }
         override val copyAiPromptButton = "Copy AI Update Schema"
         override val copyAiPromptNotice = "AI schema & prompt copied! Paste it to any AI to generate an update JSON, then import it here."
+        override val playerIdLabel = "Player ID"
+        override val copyPlayerIdButton = "Copy ID"
+        override val copiedPlayerIdNotice = "Player ID copied!"
+        override val registrationNameLabel = "In-Game Player Name"
+        override val nameLockedHint = "Name is locked after registration — requires a Name Change Card (earned at Level 10)"
+        override val nameChangeCardLabel = "Name Change Card"
+        override val nameChangeCardsCountLabel: (Int) -> String = { c -> "Name Change Cards: $c" }
+        override val useNameChangeCardAction = "Use Card to Rename"
+        override val level10NameCardRewardNotice = "Congrats! Clearing Level 10 unlocked a Name Change Card!"
+        override val renameSuccessNotice = "Royal display name updated!"
+        override val bannedTitle = "Account Temporarily Banned"
+        override val bannedUntilLabel = "Ban Expires"
+        override val banReasonLabel = "Reason"
+        override val banRemainingLabel = "Time Remaining"
+        override val banSignOutButton = "Sign Out"
+        override val mailboxTitle = "Royal Public Mail"
+        override val mailboxButton = "Public Mail"
+        override val mailboxEmpty = "No royal announcements or mail yet"
+        override val mailboxClaimReward = "Claim Gift"
+        override val mailboxClaimed = "Claimed"
+        override val mailboxCopyCode = "Copy Code"
+        override val redeemCodeTitle = "Redeem Gift Code"
+        override val redeemCodeHint = "Enter Gift Code (e.g. KING2026)"
+        override val redeemCodeButton = "Redeem Now"
+        override val redeemCodeSuccess: (String) -> String = { msg -> "Code redeemed: $msg" }
+        override val redeemCodeInvalid = "Code is invalid, expired, max uses reached, or already claimed"
+        override val supportReportTitle = "Support & Hacker Reports"
+        override val supportReportButton = "Support & Reports"
+        override val reportCategoryLabel = "Report Type"
+        override val reportCatSupport = "Support"
+        override val reportCatHacker = "Report Hacker / Cheater"
+        override val reportCatBug = "Game Bug"
+        override val reportTargetIdHint = "Suspected Player ID (optional)"
+        override val reportSubjectHint = "Subject"
+        override val reportMessageHint = "Describe the issue or evidence clearly..."
+        override val submitReportButton = "Submit to Admin"
+        override val reportSubmittedNotice = "Report sent to the Developer Inbox!"
+        override val myReportsTitle = "My Previous Reports"
+        override val devServerOnline = "Server Online"
+        override val devWelcomeTitle = "Welcome, Developer"
+        override val devWelcomeSubtitle = "Full live control over your kingdom"
+        override val devPublishGithubButton = "Publish Directly to GitHub"
+        override val devGithubPatLabel = "GitHub PAT (saved privately on device)"
+        override val devGiftAllPlayersButton = "Broadcast Gift to All Players"
+        override val devBanPlayerTitle = "Timed Account Ban"
+        override val devUnbanPlayerButton = "Lift Ban"
+        override val devReportsInboxTitle = "Support & Hacker Reports"
+        override val devReplyHint = "Admin reply message..."
+        override val devResolveReportButton = "Resolve & Reply"
+        override val devPublishMailButton = "Publish to Public Mail"
+        override val devCreateCodeButton = "Create Gift Code"
+        override val devTabGiftCodes = "Gift Codes"
+        override val devTabPublicMail = "Public Mail"
+        override val devTabStagesGithub = "Stages & GitHub"
+        override val devTabAnalyticsBackup = "Stats & Backup"
     }
 
     fun stringsFor(language: GameLanguage): GameStrings =

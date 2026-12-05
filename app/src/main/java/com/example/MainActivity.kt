@@ -17,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.relics.model.AccountStatus
 import com.example.relics.model.BoardPhase
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.ScreenRoute
 import com.example.relics.ui.dialogs.AuthPromptDialog
 import com.example.relics.ui.dialogs.AvatarPickerDialog
+import com.example.relics.ui.dialogs.BannedLockoutGate
 import com.example.relics.ui.dialogs.ConfirmActionDialog
 import com.example.relics.ui.dialogs.DeveloperConsoleDialog
 import com.example.relics.ui.dialogs.InGameUpdateDialog
@@ -30,10 +32,13 @@ import com.example.relics.ui.dialogs.LevelVictoryDialog
 import com.example.relics.ui.dialogs.LiveEventsOtaDialog
 import com.example.relics.ui.dialogs.MilestoneVaultDialog
 import com.example.relics.ui.dialogs.PauseMenuDialog
+import com.example.relics.ui.dialogs.PublicMailboxDialog
 import com.example.relics.ui.dialogs.QuestsAndAchievementsDialog
+import com.example.relics.ui.dialogs.RedeemGiftCodeDialog
 import com.example.relics.ui.dialogs.RelicHallDialog
 import com.example.relics.ui.dialogs.SettingsDialog
 import com.example.relics.ui.dialogs.ShopDialog
+import com.example.relics.ui.dialogs.SupportReportDialog
 import com.example.relics.ui.dialogs.DailyRewardsDialog
 import com.example.relics.ui.screens.DeveloperConsoleScreen
 import com.example.relics.ui.screens.FeaturedEventScreen
@@ -90,7 +95,20 @@ private fun RelicsAppShell(vm: GameViewModel) {
     val showAuthPrompt by vm.showAuthPromptDialog.collectAsStateWithLifecycle()
     val showAvatarPicker by vm.showAvatarPickerDialog.collectAsStateWithLifecycle()
     val showDevConsole by vm.showDevConsoleDialog.collectAsStateWithLifecycle()
+    val showMailbox by vm.showMailboxDialog.collectAsStateWithLifecycle()
+    val showRedeemCode by vm.showRedeemCodeDialog.collectAsStateWithLifecycle()
+    val showSupportReport by vm.showSupportReportDialog.collectAsStateWithLifecycle()
     val isDeveloper by vm.isDeveloper.collectAsStateWithLifecycle()
+    val accountStatus by vm.accountStatus.collectAsStateWithLifecycle()
+    val activeBanUntilMs by vm.activeBanUntilMs.collectAsStateWithLifecycle()
+    val profile by vm.profile.collectAsStateWithLifecycle()
+
+    val nowMs = System.currentTimeMillis()
+    val isAccountBanned = !isDeveloper && (
+        accountStatus == AccountStatus.SUSPENDED ||
+            activeBanUntilMs > nowMs ||
+            profile.bannedUntilEpochMs > nowMs
+        )
 
     val layoutDir = if (settings.language == GameLanguage.AR) LayoutDirection.Rtl else LayoutDirection.Ltr
 
@@ -186,6 +204,21 @@ private fun RelicsAppShell(vm: GameViewModel) {
                     if (showDevConsole && isDeveloper) {
                         BackHandler { vm.closeDevConsole() }
                         DeveloperConsoleDialog(vm = vm)
+                    }
+                    if (showMailbox) {
+                        BackHandler { vm.closeMailbox() }
+                        PublicMailboxDialog(vm = vm)
+                    }
+                    if (showRedeemCode) {
+                        BackHandler { vm.closeRedeemCodeDialog() }
+                        RedeemGiftCodeDialog(vm = vm)
+                    }
+                    if (showSupportReport) {
+                        BackHandler { vm.closeSupportReportDialog() }
+                        SupportReportDialog(vm = vm)
+                    }
+                    if (isAccountBanned) {
+                        BannedLockoutGate(vm = vm)
                     }
                 }
             }
