@@ -336,7 +336,8 @@ object Match3Engine {
         mask: List<List<Boolean>>,
         a: GridCoord,
         b: GridCoord,
-        obstacles: List<List<ObstacleType>>? = null
+        obstacles: List<List<ObstacleType>>? = null,
+        sealCharges: Int = 1
     ): SpecialComboResult? {
         val rowsCount = board.size
         val colsCount = board.firstOrNull()?.size ?: 0
@@ -426,6 +427,23 @@ object Match3Engine {
                             SpecialType.SIEGE_BOMB -> bombs.add(coord)
                             else -> Unit
                         }
+                    }
+                }
+            }
+            if (sealCharges >= 2) {
+                // الشحنة الثانية: أكثر نوع آخر انتشاراً على اللوحة يُمسح أيضاً.
+                val counts = mutableMapOf<PieceType, Int>()
+                for (r in 0 until rowsCount) for (c in 0 until colsCount) {
+                    val p = board[r][c]
+                    if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.type != partner.type) {
+                        counts[p.type] = (counts[p.type] ?: 0) + 1
+                    }
+                }
+                val second = counts.entries.sortedWith(compareByDescending<Map.Entry<PieceType, Int>> { it.value }.thenBy { it.key.ordinal }).firstOrNull()?.key
+                if (second != null) {
+                    for (r in 0 until rowsCount) for (c in 0 until colsCount) {
+                        val p = board[r][c]
+                        if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.type == second) cleared.add(coordKey(r, c))
                     }
                 }
             }
@@ -539,7 +557,8 @@ object Match3Engine {
         initialKeys: Set<String>,
         board: List<List<BoardPiece?>>,
         mask: List<List<Boolean>>,
-        obstacles: List<List<ObstacleType>>? = null
+        obstacles: List<List<ObstacleType>>? = null,
+        sealCharges: Int = 1
     ): ExpandedClear {
         val rowsCount = board.size
         val colsCount = board.firstOrNull()?.size ?: 0
@@ -592,11 +611,16 @@ object Match3Engine {
                             }
                         }
                     }
-                    val targetType = counts.maxByOrNull { it.value }?.key ?: PieceType.ALL.random()
+                    // الشحنة الثانية (سلسلة انتصارات): تُفعَّل الكرة الملونة مرتين فتمسح أكثر نوعين انتشاراً.
+                    val targetTypes = counts.entries
+                        .sortedWith(compareByDescending<Map.Entry<PieceType, Int>> { it.value }.thenBy { it.key.ordinal })
+                        .take(sealCharges.coerceIn(1, 2))
+                        .map { it.key }
+                        .ifEmpty { listOf(PieceType.ALL.first()) }
                     for (r in 0 until rowsCount) {
                         for (c in 0 until colsCount) {
                             val candidate = board[r][c]
-                            if (isInsideMask(mask, r, c) && candidate != null && !candidate.isChest && candidate.type == targetType) {
+                            if (isInsideMask(mask, r, c) && candidate != null && !candidate.isChest && candidate.type in targetTypes) {
                                 added.add(GridCoord(r, c))
                             }
                         }

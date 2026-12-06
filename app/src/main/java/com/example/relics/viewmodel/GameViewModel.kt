@@ -3855,7 +3855,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(160L)
 
             val cur = _activeLevel.value ?: return@launch
-            val specialCombo = Match3Engine.resolveSpecialSwap(swapped, cur.level.cellMask, a, b, cur.obstacles)
+            val specialCombo = Match3Engine.resolveSpecialSwap(swapped, cur.level.cellMask, a, b, cur.obstacles, sealChargesNow())
             if (specialCombo != null) {
                 moveCounterInLevel++
                 val nextFever = if (cur.feverActive) cur.comboFever else (cur.comboFever - 0.08f).coerceAtLeast(0f)
@@ -4019,7 +4019,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cur.board.getOrNull(c.row)?.getOrNull(c.col)?.isChest != true
                 }.toSet()
 
-            val expanded = Match3Engine.expandSpecialChains(combinedSeeds, cur.board, mask, cur.obstacles)
+            val expanded = Match3Engine.expandSpecialChains(combinedSeeds, cur.board, mask, cur.obstacles, sealChargesNow())
             val allClearedKeys = expanded.allClearedKeys
                 .filter { k ->
                     val c = parseCoordKey(k)
@@ -4379,6 +4379,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     powerUps = nextPowerUps,
                     totalLevelsWon = p.totalLevelsWon + 1,
                     levelWins = p.levelWins + 1,
+                    winStreak = p.winStreak + 1,
                     nameChangeCards = p.nameChangeCards + if (isFirstLevel10Clear) 1 else 0
                 )
                 updated.copy(unlockedAvatars = AvatarCatalog.computeUnlockedAvatars(updated))
@@ -4432,10 +4433,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         haptics.trigger(HapticKind.VICTORY)
     }
 
+    /** ٥ انتصارات متتالية فأكثر = الكرة الملونة تعمل مرتين. */
+    private fun sealChargesNow(): Int = if (_profile.value.winStreak >= 5) 2 else 1
+
     private fun triggerLevelDefeat(state: ActiveLevelState, reason: String) {
         stopGameplayTimers()
         if (!_isEditorPlaytest.value) {
-            _profile.update { it.copy(levelFails = it.levelFails + 1) }
+            _profile.update { it.copy(levelFails = it.levelFails + 1, winStreak = 0) }
         }
         _activeLevel.value = state.copy(
             phase = BoardPhase.DEFEAT,
