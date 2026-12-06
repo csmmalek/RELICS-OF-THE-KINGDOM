@@ -215,6 +215,7 @@ fun PieceArtwork(
                     isHinted -> RoyalColors.Emerald
                     piece.special == SpecialType.KINGS_SEAL -> Color(0xFFE0A3FF)
                     piece.special == SpecialType.SIEGE_BOMB -> RoyalColors.Amber
+                    piece.special == SpecialType.PROPELLER -> RoyalColors.GoldBright
                     piece.special == SpecialType.LIGHTNING_H || piece.special == SpecialType.LIGHTNING_V -> RoyalColors.Cyan
                     else -> accent
                 }
@@ -247,6 +248,7 @@ fun PieceArtwork(
                     val ringColor = when (piece.special) {
                         SpecialType.KINGS_SEAL -> Color(0xFFFFD86B)
                         SpecialType.SIEGE_BOMB -> RoyalColors.Amber
+                        SpecialType.PROPELLER -> RoyalColors.GoldBright
                         SpecialType.LIGHTNING_H, SpecialType.LIGHTNING_V -> RoyalColors.Cyan
                         SpecialType.NONE -> Color.Transparent
                     }
@@ -385,6 +387,38 @@ fun PieceArtwork(
                                 if (isHoriz) translationX = thrust * density else translationY = thrust * density
                             }
                     )
+                }
+            }
+            SpecialType.PROPELLER -> {
+                // كرة ذهبية بأجنحة/شفرات تدور: تطير إلى الهدف عند التفعيل.
+                val bladeColor = pieceAccentColor(piece.type)
+                Box(modifier = layerModifier, contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(pieceDrawableRes(piece.type)),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(0.62f)
+                    )
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val r = size.minDimension * 0.46f
+                        rotate(degrees = if (reduceMotion) 0f else rotatePhase * 720f, pivot = Offset(cx, cy)) {
+                            for (i in 0 until 2) {
+                                rotate(degrees = i * 180f, pivot = Offset(cx, cy)) {
+                                    val blade = Path().apply {
+                                        moveTo(cx, cy)
+                                        quadraticBezierTo(cx + r * 0.55f, cy - r * 0.42f, cx + r, cy - r * 0.05f)
+                                        quadraticBezierTo(cx + r * 0.55f, cy + r * 0.12f, cx, cy)
+                                        close()
+                                    }
+                                    drawPath(blade, Color(0xFFFFE08A).copy(alpha = 0.92f))
+                                    drawPath(blade, bladeColor.copy(alpha = 0.85f), style = Stroke(width = size.minDimension * 0.03f))
+                                }
+                            }
+                        }
+                        drawCircle(Color(0xFFFFD86B), radius = size.minDimension * 0.07f, center = Offset(cx, cy))
+                    }
                 }
             }
             SpecialType.NONE -> {

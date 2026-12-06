@@ -121,6 +121,7 @@ interface GameStrings {
     val powerBomb: String
     val powerLightning: String
     val powerSeal: String
+    val powerPropeller: String
     val relicNames: Map<String, String>
     val relicBuffText: (RelicBuffType, Int) -> String
     val questTitles: Map<String, String>
@@ -653,6 +654,7 @@ object StringsProvider {
         override val powerBomb = "قنبلة التاج"
         override val powerLightning = "صاروخ البرق"
         override val powerSeal = "الجرم القزحي"
+        override val powerPropeller = "الكرة الطائرة"
         override val relicNames = mapOf(
             "relic_crown_regent" to "تاج الوصي الأول",
             "relic_frost_chalice" to "كأس الجليد الأزلي",
@@ -1193,6 +1195,7 @@ object StringsProvider {
         override val powerBomb = "Crowned Bomb"
         override val powerLightning = "Lightning Rocket"
         override val powerSeal = "Rainbow Orb"
+        override val powerPropeller = "Flying Orb"
         override val relicNames = mapOf(
             "relic_crown_regent" to "First Regent's Crown",
             "relic_frost_chalice" to "Chalice of Permafrost",

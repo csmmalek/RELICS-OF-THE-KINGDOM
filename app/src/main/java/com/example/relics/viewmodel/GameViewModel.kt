@@ -3797,7 +3797,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(160L)
 
             val cur = _activeLevel.value ?: return@launch
-            val specialCombo = Match3Engine.resolveSpecialSwap(swapped, cur.level.cellMask, a, b)
+            val specialCombo = Match3Engine.resolveSpecialSwap(swapped, cur.level.cellMask, a, b, cur.obstacles)
             if (specialCombo != null) {
                 moveCounterInLevel++
                 val nextFever = if (cur.feverActive) cur.comboFever else (cur.comboFever - 0.08f).coerceAtLeast(0f)
@@ -3961,7 +3961,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cur.board.getOrNull(c.row)?.getOrNull(c.col)?.isChest != true
                 }.toSet()
 
-            val expanded = Match3Engine.expandSpecialChains(combinedSeeds, cur.board, mask)
+            val expanded = Match3Engine.expandSpecialChains(combinedSeeds, cur.board, mask, cur.obstacles)
             val allClearedKeys = expanded.allClearedKeys
                 .filter { k ->
                     val c = parseCoordKey(k)
@@ -4052,6 +4052,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             expanded.lightningCols.forEach { c ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_COL, cur.level.rows / 2, c, PieceType.GOLDEN_CROWN, now))
             }
+            expanded.propellerFlights.forEach { (from, to) ->
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.COMBO_STARS, from.row, from.col, PieceType.GOLDEN_CROWN, now))
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, to.row, to.col, PieceType.GOLDEN_CROWN, now))
+            }
             expanded.sealCoords.forEach { c ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.SEAL_SURGE, c.row, c.col, PieceType.MAGIC_POTION, now))
             }
@@ -4068,6 +4072,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (expanded.bombCenters.isNotEmpty()) soundEngine.playSfx(SoundEffect.BOMB)
             if (expanded.lightningRows.isNotEmpty() || expanded.lightningCols.isNotEmpty()) soundEngine.playSfx(SoundEffect.LIGHTNING)
             if (expanded.sealCoords.isNotEmpty()) soundEngine.playSfx(SoundEffect.SEAL)
+            if (expanded.propellerFlights.isNotEmpty()) soundEngine.playSfx(SoundEffect.LIGHTNING)
             if (dmgResult.brokenEntries.any { it.obstacle == ObstacleType.ICE }) soundEngine.playSfx(SoundEffect.ICE_BREAK)
             if (dmgResult.brokenEntries.any { it.obstacle == ObstacleType.CRATE_1 || it.obstacle == ObstacleType.CRATE_2 }) {
                 soundEngine.playSfx(SoundEffect.CRATE_BREAK)
@@ -4094,6 +4099,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         SpecialType.SIEGE_BOMB -> s.powerBomb
                         SpecialType.LIGHTNING_H, SpecialType.LIGHTNING_V -> s.powerLightning
                         SpecialType.KINGS_SEAL -> s.powerSeal
+                        SpecialType.PROPELLER -> s.powerPropeller
                         SpecialType.NONE -> ""
                     }
                     if (label.isNotEmpty()) s.specialCreatedCallout(label) else null
