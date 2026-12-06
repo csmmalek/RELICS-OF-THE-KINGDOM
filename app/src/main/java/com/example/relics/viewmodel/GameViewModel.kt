@@ -3606,6 +3606,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+        levelStartTotals = Triple(_profile.value.totalPiecesMatched, _profile.value.totalSpecialsForged, _profile.value.totalObstaclesBroken)
         moveCounterInLevel = 0
         _levelPreviewTarget.value = null
         _showPauseDialog.value = false
@@ -4260,6 +4261,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         progress >= g.targetCount
     }
 
+    /** مجاميع العداد عند بدء المرحلة، لإرسال ما تحقق في هذه المرحلة فقط إلى الخادم. */
+    private var levelStartTotals = Triple(0, 0, 0)
+
     private fun completeLevelVictory(state: ActiveLevelState) {
         stopGameplayTimers()
         val level = state.level
@@ -4330,9 +4334,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         levelNumber = level.number,
                         stars = stars,
                         score = finalScore,
-                        piecesMatched = snapAfter.totalPiecesMatched,
-                        specialsForged = snapAfter.totalSpecialsForged,
-                        obstaclesBroken = snapAfter.totalObstaclesBroken,
+                        piecesMatched = (snapAfter.totalPiecesMatched - levelStartTotals.first).coerceAtLeast(0),
+                        specialsForged = (snapAfter.totalSpecialsForged - levelStartTotals.second).coerceAtLeast(0),
+                        obstaclesBroken = (snapAfter.totalObstaclesBroken - levelStartTotals.third).coerceAtLeast(0),
                         coinBonusPercent = state.coinBonusPercent,
                         nightmareScenario = level.nightmareScenario?.name,
                         idempotencyKey = victoryKey

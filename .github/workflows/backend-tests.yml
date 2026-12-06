@@ -1,0 +1,29 @@
+name: Backend Tests (Functions + Firestore Rules)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install root deps
+        run: npm install
+      - name: Install functions deps
+        run: npm --prefix functions install
+      - name: Functions build + unit tests
+        run: npm --prefix functions test
+      - name: Firestore rules tests (emulator)
+        run: npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-relics "npm run test:rules"

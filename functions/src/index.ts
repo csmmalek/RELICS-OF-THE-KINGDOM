@@ -592,13 +592,20 @@ async function handleUpdateDisplayName(uid: string, token: DecodedIdToken, paylo
   });
 }
 
+const VICTORY_MAX_PIECES = 600;
+const VICTORY_MAX_SPECIALS = 80;
+const VICTORY_MAX_OBSTACLES = 200;
+const VICTORY_MIN_INTERVAL_MS = 8_000;
+const VICTORY_MAX_PER_HOUR = 80;
+
 async function handleRecordLevelVictory(uid: string, payload: Record<string, unknown>) {
   const levelNumber = assertPositiveInt(payload.levelNumber, "levelNumber", 2000);
   const stars = assertPositiveInt(payload.stars, "stars", 3);
   const score = clampNonNegativeInt(payload.score ?? 0, 5_000_000);
-  const piecesMatched = clampNonNegativeInt(payload.piecesMatched ?? 0, 50_000);
-  const specialsForged = clampNonNegativeInt(payload.specialsForged ?? 0, 5_000);
-  const obstaclesBroken = clampNonNegativeInt(payload.obstaclesBroken ?? 0, 10_000);
+  // قيم مستوى واحد فقط (وليست مجاميع العمر): سقوف معقولة لمستوى واحد.
+  const piecesMatched = clampNonNegativeInt(payload.piecesMatched ?? 0, VICTORY_MAX_PIECES);
+  const specialsForged = clampNonNegativeInt(payload.specialsForged ?? 0, VICTORY_MAX_SPECIALS);
+  const obstaclesBroken = clampNonNegativeInt(payload.obstaclesBroken ?? 0, VICTORY_MAX_OBSTACLES);
   const relicBonusPct = clampNonNegativeInt(payload.coinBonusPercent ?? 0, 60);
   const nightmareScenario = typeof payload.nightmareScenario === "string" ? payload.nightmareScenario : null;
   const idempotencyKey = typeof payload.idempotencyKey === "string" ? payload.idempotencyKey.trim() : "";
@@ -619,6 +626,23 @@ async function handleRecordLevelVictory(uid: string, payload: Record<string, unk
     if (!userSnap.exists) throw new Error("USER_NOT_FOUND");
     const u = userSnap.data()!;
     if (u.accountStatus === "SUSPENDED") throw new Error("ACCOUNT_SUSPENDED");
+
+    // لا يمكن الفوز إلا بمرحلة مفتوحة فعلاً (يمنع القفز إلى المرحلة ٢٠٠٠).
+    const unlockedNow = clampNonNegativeInt(u.highestUnlockedLevel ?? 1, 2000) || 1;
+    if (levelNumber > unlockedNow) throw new Error("LEVEL_NOT_UNLOCKED");
+
+    // حد سرعة: لا فوزان خلال ثوانٍ، وسقف ساعي (يمنع حلقات الاستدعاء الآلية).
+    const nowMs = Date.now();
+    const lastWinMs = clampNonNegativeInt(u.lastVictoryAtMs ?? 0, Number.MAX_SAFE_INTEGER);
+    if (nowMs - lastWinMs < VICTORY_MIN_INTERVAL_MS) throw new Error("VICTORY_TOO_FAST");
+    const win = (u.victoryWindow as Record<string, unknown>) || {};
+    let winStart = clampNonNegativeInt(win.startMs ?? 0, Number.MAX_SAFE_INTEGER);
+    let winCount = clampNonNegativeInt(win.count ?? 0, 100_000);
+    if (nowMs - winStart >= 3_600_000) {
+      winStart = nowMs;
+      winCount = 0;
+    }
+    if (winCount >= VICTORY_MAX_PER_HOUR) throw new Error("VICTORY_RATE_LIMIT");
 
     const globalMult = cfgSnap.exists
       ? Math.max(1, Math.min(5, clampNonNegativeInt(cfgSnap.data()?.globalCoinMultiplier ?? 1, 5)))
@@ -698,6 +722,8 @@ async function handleRecordLevelVictory(uid: string, payload: Record<string, unk
       totalObstaclesBroken: clampNonNegativeInt(u.totalObstaclesBroken ?? 0) + obstaclesBroken,
       totalLevelsWon: clampNonNegativeInt(u.totalLevelsWon ?? 0) + 1,
       "passState.xp": nextPassXp,
+      lastVictoryAtMs: nowMs,
+      victoryWindow: { startMs: winStart, count: winCount + 1 },
       updatedAt: FieldValue.serverTimestamp(),
     });
 
