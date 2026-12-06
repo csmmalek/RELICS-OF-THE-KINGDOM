@@ -310,12 +310,9 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        validPastTimestamp(incoming().updatedAt) && (
                          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-                           'playerCode', 'legacyPlayerCode', 'displayName', 'nameLocked', 'nameChangeCards',
-                           'bannedUntilEpochMs', 'banReason', 'equippedAvatarId', 'highestUnlockedLevel',
-                           'coins', 'raBalance', 'rsBalance', 'economySchemaVersion', 'totalStars', 'bestScore',
-                           'nightmaresCleared', 'accountStatus', 'powerUps', 'unlockedAvatars', 'claimedEventIds',
-                           'xp', 'equippedFrameId', 'unlockedFrames', 'frameShards', 'claimedFrameRewardIds',
-                           'relicShards', 'passState', 'albumState', 'clanId', 'clanName', 'updatedAt'
+                           // الأرصدة والتقدم والعناصر والحظر تُعدَّل عبر relicsRpc/adminAction فقط (دفتر + تدقيق)؛
+                           // حتى المسؤول لا يكتبها مباشرة من العميل.
+                           'playerCode', 'legacyPlayerCode', 'nameLocked', 'clanId', 'clanName', 'updatedAt'
                          ])) ||
                          (isOwner(userId) &&
                           notTimedBanned(existing()) &&
