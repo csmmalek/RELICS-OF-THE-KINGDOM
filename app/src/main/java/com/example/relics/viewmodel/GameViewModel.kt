@@ -910,7 +910,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val merged = mergeLocalAndCloudProfiles(
                 local = baseLocal,
                 cloud = cloud,
-                forceRemoteEconomy = !activeScopeHadLocalSave
+                // حساب سحابي له تقدّم فعلي = مرجع نهائي (لا يُرفع بحفظ محلي معدَّل). الدمج بالأعلى
+                // يبقى فقط لربط حفظ ضيف محلي بحساب جديد فارغ.
+                forceRemoteEconomy = !activeScopeHadLocalSave || cloud.totalLevelsWon > 0 ||
+                    cloud.highestUnlockedLevel > 1 || cloud.raBalance > 0 || cloud.xp > 0
             )
             _profile.value = merged
             activeScopeHadLocalSave = true
@@ -957,6 +960,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         cloud.relicLevels.forEach { (k, v) ->
             mergedRelics[k] = max(mergedRelics[k] ?: 0, v.coerceIn(1, 3))
         }
+        if (forceRemoteEconomy) {
+            mergedRelics.clear()
+            cloud.relicLevels.forEach { (k, v) -> mergedRelics[k] = v.coerceIn(1, 3) }
+        }
 
         val mergedPowerUps = PowerUpType.ALL.associateWith { pu ->
             val localVal = local.powerUps[pu] ?: 0
@@ -968,7 +975,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .distinct()
         val mergedFrameShards = (AvatarFrameId.ALL.map { it.name } + local.frameShards.keys + cloud.frameShards.keys)
             .distinct()
-            .associateWith { k -> max(local.frameShards[k] ?: 0, cloud.frameShards[k] ?: 0) }
+            .associateWith { k -> if (forceRemoteEconomy) (cloud.frameShards[k] ?: 0) else max(local.frameShards[k] ?: 0, cloud.frameShards[k] ?: 0) }
             .filterValues { it > 0 }
 
         val mergedAlbumCards = (local.albumCardCounts.keys + cloud.albumCardCounts.keys)
@@ -1004,13 +1011,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             legacyCoinsMigrated = max(local.legacyCoinsMigrated, cloud.legacyCoinsMigrated),
             legacyPlayerCode = cloud.legacyPlayerCode.ifBlank { local.legacyPlayerCode },
             relicShards = if (forceRemoteEconomy) cloud.relicShards.coerceAtLeast(0) else max(local.relicShards, cloud.relicShards),
-            passXp = max(local.passXp, cloud.passXp),
-            passPremiumOwned = local.passPremiumOwned || cloud.passPremiumOwned,
-            passClaimedFreeTiers = (local.passClaimedFreeTiers + cloud.passClaimedFreeTiers).distinct().sorted(),
-            passClaimedPremiumTiers = (local.passClaimedPremiumTiers + cloud.passClaimedPremiumTiers).distinct().sorted(),
+            passXp = if (forceRemoteEconomy) cloud.passXp else max(local.passXp, cloud.passXp),
+            passPremiumOwned = if (forceRemoteEconomy) cloud.passPremiumOwned else (local.passPremiumOwned || cloud.passPremiumOwned),
+            passClaimedFreeTiers = if (forceRemoteEconomy) cloud.passClaimedFreeTiers.distinct().sorted() else (local.passClaimedFreeTiers + cloud.passClaimedFreeTiers).distinct().sorted(),
+            passClaimedPremiumTiers = if (forceRemoteEconomy) cloud.passClaimedPremiumTiers.distinct().sorted() else (local.passClaimedPremiumTiers + cloud.passClaimedPremiumTiers).distinct().sorted(),
             albumCardCounts = mergedAlbumCards,
-            albumClaimedSetIds = (local.albumClaimedSetIds + cloud.albumClaimedSetIds).distinct(),
-            albumGrandRewardClaimed = local.albumGrandRewardClaimed || cloud.albumGrandRewardClaimed,
+            albumClaimedSetIds = if (forceRemoteEconomy) cloud.albumClaimedSetIds.distinct() else (local.albumClaimedSetIds + cloud.albumClaimedSetIds).distinct(),
+            albumGrandRewardClaimed = if (forceRemoteEconomy) cloud.albumGrandRewardClaimed else (local.albumGrandRewardClaimed || cloud.albumGrandRewardClaimed),
             dailyTradesCount = if (forceRemoteEconomy) cloud.dailyTradesCount else max(local.dailyTradesCount, cloud.dailyTradesCount),
             dailyTradesEpochDay = max(local.dailyTradesEpochDay, cloud.dailyTradesEpochDay),
             powerUps = mergedPowerUps,
@@ -1020,27 +1027,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             totalSpecialsForged = max(local.totalSpecialsForged, cloud.totalSpecialsForged),
             totalObstaclesBroken = max(local.totalObstaclesBroken, cloud.totalObstaclesBroken),
             totalLevelsWon = max(local.totalLevelsWon, cloud.totalLevelsWon),
-            claimedQuestIds = (local.claimedQuestIds + cloud.claimedQuestIds).distinct(),
-            claimedAchievementIds = (local.claimedAchievementIds + cloud.claimedAchievementIds).distinct(),
+            claimedQuestIds = if (forceRemoteEconomy) cloud.claimedQuestIds.distinct() else (local.claimedQuestIds + cloud.claimedQuestIds).distinct(),
+            claimedAchievementIds = if (forceRemoteEconomy) cloud.claimedAchievementIds.distinct() else (local.claimedAchievementIds + cloud.claimedAchievementIds).distinct(),
             relicLevels = mergedRelics,
             equippedRelicIds = cloud.equippedRelicIds.ifEmpty { local.equippedRelicIds }.take(2),
             displayName = cloud.displayName.ifBlank { local.displayName },
             equippedAvatarId = AvatarCatalog.normalizeAvatarId(cloud.equippedAvatarId.ifBlank { local.equippedAvatarId }),
-            claimedEventIds = (local.claimedEventIds + cloud.claimedEventIds).distinct(),
-            claimedMilestoneLevels = (local.claimedMilestoneLevels + cloud.claimedMilestoneLevels).distinct().sorted(),
-            xp = max(local.xp, cloud.xp),
+            claimedEventIds = if (forceRemoteEconomy) cloud.claimedEventIds.distinct() else (local.claimedEventIds + cloud.claimedEventIds).distinct(),
+            claimedMilestoneLevels = if (forceRemoteEconomy) cloud.claimedMilestoneLevels.distinct().sorted() else (local.claimedMilestoneLevels + cloud.claimedMilestoneLevels).distinct().sorted(),
+            xp = if (forceRemoteEconomy) cloud.xp else max(local.xp, cloud.xp),
             equippedFrameId = cloud.equippedFrameId?.takeIf { it.isNotBlank() } ?: local.equippedFrameId,
-            unlockedFrames = (local.unlockedFrames + cloud.unlockedFrames).distinct(),
+            unlockedFrames = if (forceRemoteEconomy) cloud.unlockedFrames.distinct() else (local.unlockedFrames + cloud.unlockedFrames).distinct(),
             frameShards = mergedFrameShards,
-            claimedFrameRewardIds = (local.claimedFrameRewardIds + cloud.claimedFrameRewardIds).distinct(),
+            claimedFrameRewardIds = if (forceRemoteEconomy) cloud.claimedFrameRewardIds.distinct() else (local.claimedFrameRewardIds + cloud.claimedFrameRewardIds).distinct(),
             profilePublicVisible = cloud.publicVisible,
             blockedUids = (local.blockedUids + cloud.blockedUids).distinct(),
             playerCode = mergedCode,
-            nameLocked = local.nameLocked || cloud.nameLocked,
+            nameLocked = if (forceRemoteEconomy) cloud.nameLocked else (local.nameLocked || cloud.nameLocked),
             nameChangeCards = if (forceRemoteEconomy) cloud.nameChangeCards.coerceAtLeast(0) else max(local.nameChangeCards, cloud.nameChangeCards),
             readPublicMailIds = (local.readPublicMailIds + cloud.readPublicMailIds).distinct(),
             claimedPublicMailIds = (local.claimedPublicMailIds + cloud.claimedPublicMailIds).distinct(),
-            redeemedGiftCodes = (local.redeemedGiftCodes + cloud.redeemedGiftCodes).distinct(),
+            redeemedGiftCodes = if (forceRemoteEconomy) cloud.redeemedGiftCodes.distinct() else (local.redeemedGiftCodes + cloud.redeemedGiftCodes).distinct(),
             bannedUntilEpochMs = cloud.bannedUntilEpochMs,
             banReason = cloud.banReason
         )
