@@ -858,7 +858,13 @@ fun StudioGiftCodesTab(
     var codeStr by remember { mutableStateOf("") }
     var rewardCoins by remember { mutableStateOf("500") }
     var rewardCards by remember { mutableStateOf("0") }
-    var selectedPu by remember { mutableStateOf<PowerUpType?>(PowerUpType.SIEGE_BOMB) }
+    var selectedPus by remember { mutableStateOf(setOf(PowerUpType.SIEGE_BOMB)) }
+    var rewardRs by remember { mutableStateOf("0") }
+    var rewardShards by remember { mutableStateOf("0") }
+    var rewardXp by remember { mutableStateOf("0") }
+    var rewardPassXp by remember { mutableStateOf("0") }
+    var selectedFrame by remember { mutableStateOf("") }
+    var selectedPack by remember { mutableStateOf("") }
     var puQty by remember { mutableStateOf("1") }
     var maxUses by remember { mutableStateOf("100") }
     var validDays by remember { mutableStateOf("7") }
@@ -934,8 +940,8 @@ fun StudioGiftCodesTab(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             FilterChip(
-                selected = selectedPu == null,
-                onClick = { selectedPu = null },
+                selected = selectedPus.isEmpty(),
+                onClick = { selectedPus = emptySet() },
                 label = { Text(if (isAr) "بدون أداة" else "No Booster") },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = RoyalColors.Gold,
@@ -946,8 +952,8 @@ fun StudioGiftCodesTab(
             )
             PowerUpType.entries.forEach { pu ->
                 FilterChip(
-                    selected = selectedPu == pu,
-                    onClick = { selectedPu = pu },
+                    selected = pu in selectedPus,
+                    onClick = { selectedPus = if (pu in selectedPus) selectedPus - pu else selectedPus + pu },
                     label = { Text(pu.name.replace('_', ' ')) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = RoyalColors.Cyan,
@@ -958,7 +964,7 @@ fun StudioGiftCodesTab(
                 )
             }
         }
-        if (selectedPu != null) {
+        if (selectedPus.isNotEmpty()) {
             OutlinedTextField(
                 value = puQty,
                 onValueChange = { puQty = it.filter(Char::isDigit).take(2) },
@@ -968,6 +974,66 @@ fun StudioGiftCodesTab(
                 colors = royalTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = rewardRs,
+                onValueChange = { rewardRs = it.filter(Char::isDigit).take(5) },
+                label = { Text("RS") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                colors = royalTextFieldColors(),
+                modifier = Modifier.weight(1f).testTag("dev_code_rs")
+            )
+            OutlinedTextField(
+                value = rewardShards,
+                onValueChange = { rewardShards = it.filter(Char::isDigit).take(4) },
+                label = { Text(if (isAr) "شظايا الآثار" else "Relic Shards") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                colors = royalTextFieldColors(),
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = rewardXp,
+                onValueChange = { rewardXp = it.filter(Char::isDigit).take(6) },
+                label = { Text("XP") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                colors = royalTextFieldColors(),
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = rewardPassXp,
+                onValueChange = { rewardPassXp = it.filter(Char::isDigit).take(4) },
+                label = { Text(if (isAr) "XP الباص" else "Pass XP") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                colors = royalTextFieldColors(),
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(if (isAr) "إطار (اختياري)" else "Frame (optional)", color = RoyalColors.CreamMuted, style = MaterialTheme.typography.labelMedium)
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = selectedFrame.isEmpty(), onClick = { selectedFrame = "" }, label = { Text(if (isAr) "بدون" else "None") },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RoyalColors.Gold, selectedLabelColor = RoyalColors.NavyDeep, containerColor = PurpleDeepCard, labelColor = RoyalColors.CreamMuted))
+            com.example.relics.model.AvatarFrameId.ALL.forEach { f ->
+                FilterChip(selected = selectedFrame == f.name, onClick = { selectedFrame = f.name }, label = { Text(f.name.replace('_', ' ')) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RoyalColors.Emerald, selectedLabelColor = RoyalColors.NavyDeep, containerColor = PurpleDeepCard, labelColor = RoyalColors.CreamMuted))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(if (isAr) "حزمة بطاقات (اختياري)" else "Card pack (optional)", color = RoyalColors.CreamMuted, style = MaterialTheme.typography.labelMedium)
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("", "BRONZE", "SILVER", "ROYAL", "LEGENDS").forEach { pk ->
+                FilterChip(selected = selectedPack == pk, onClick = { selectedPack = pk }, label = { Text(if (pk.isEmpty()) (if (isAr) "بدون" else "None") else pk) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = RoyalColors.Cyan, selectedLabelColor = RoyalColors.NavyDeep, containerColor = PurpleDeepCard, labelColor = RoyalColors.CreamMuted))
+            }
         }
         OutlinedTextField(value = noteAr, onValueChange = { noteAr = it }, label = { Text("ملاحظة (AR)") }, singleLine = true, colors = royalTextFieldColors(), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = noteEn, onValueChange = { noteEn = it }, label = { Text("Note (EN)") }, singleLine = true, colors = royalTextFieldColors(), modifier = Modifier.fillMaxWidth())
@@ -990,9 +1056,8 @@ fun StudioGiftCodesTab(
                 if (cleanCode.length >= 3) {
                     val days = validDays.toLongOrNull() ?: 0L
                     val expiresAt = if (days > 0L) System.currentTimeMillis() + days * 86400_000L else 0L
-                    val puMap = if (selectedPu != null && (puQty.toIntOrNull() ?: 0) > 0) {
-                        mapOf(selectedPu!!.name to (puQty.toIntOrNull() ?: 1))
-                    } else emptyMap()
+                    val qty = (puQty.toIntOrNull() ?: 0).coerceIn(0, 50)
+                    val puMap = if (selectedPus.isNotEmpty() && qty > 0) selectedPus.associate { it.name to qty } else emptyMap()
                     vm.adminUpsertGiftCode(
                         GiftCodeSpec(
                             id = cleanCode,
@@ -1000,6 +1065,12 @@ fun StudioGiftCodesTab(
                             rewardCoins = rewardCoins.toIntOrNull() ?: 0,
                             rewardPowerUps = puMap,
                             rewardNameChangeCards = rewardCards.toIntOrNull() ?: 0,
+                            rewardRs = rewardRs.toIntOrNull() ?: 0,
+                            rewardRelicShards = rewardShards.toIntOrNull() ?: 0,
+                            rewardXp = rewardXp.toIntOrNull() ?: 0,
+                            rewardPassXp = rewardPassXp.toIntOrNull() ?: 0,
+                            rewardFrameId = selectedFrame,
+                            rewardPackType = selectedPack,
                             maxUses = (maxUses.toIntOrNull() ?: 100).coerceAtLeast(1),
                             active = activeFlag,
                             expiresAtMs = expiresAt,

@@ -177,6 +177,12 @@ service cloud.firestore {
              data.rewardCoins is int && data.rewardCoins >= 0 && data.rewardCoins <= 500000 &&
              data.rewardPowerUps is map &&
              data.rewardNameChangeCards is int && data.rewardNameChangeCards >= 0 && data.rewardNameChangeCards <= 20 &&
+             (!('rewardRs' in data) || (data.rewardRs is int && data.rewardRs >= 0 && data.rewardRs <= 50000)) &&
+             (!('rewardRelicShards' in data) || (data.rewardRelicShards is int && data.rewardRelicShards >= 0 && data.rewardRelicShards <= 1000)) &&
+             (!('rewardXp' in data) || (data.rewardXp is int && data.rewardXp >= 0 && data.rewardXp <= 100000)) &&
+             (!('rewardPassXp' in data) || (data.rewardPassXp is int && data.rewardPassXp >= 0 && data.rewardPassXp <= 5000)) &&
+             (!('rewardFrameId' in data) || (data.rewardFrameId is string && data.rewardFrameId.size() <= 50)) &&
+             (!('rewardPackType' in data) || data.rewardPackType in ['', 'BRONZE', 'SILVER', 'ROYAL', 'LEGENDS']) &&
              data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 1000000 &&
              data.usedCount is int && data.usedCount >= 0 && data.usedCount <= data.maxUses &&
              data.active is bool &&

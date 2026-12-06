@@ -2086,6 +2086,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val cards = jsonInt(res, "nameCardDelta") ?: 0
                 val summary = buildString {
                     if (ra > 0) append("+$ra RA ")
+                    val rsGain = jsonInt(res, "rsDelta") ?: 0
+                    if (rsGain > 0) append("+$rsGain RS ")
                     if (cards > 0) append("+$cards ${strings.value.nameChangeCardLabel} ")
                 }.trim().ifEmpty { clean }
                 soundEngine.playSfx(SoundEffect.VICTORY)

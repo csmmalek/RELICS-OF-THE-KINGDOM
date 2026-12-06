@@ -951,6 +951,24 @@ async function handleClaimReward(uid: string, payload: Record<string, unknown>) 
       for (const [k, qty] of Object.entries(codePowers)) {
         if (qty > 0) powerUps[k] = (powerUps[k] ?? 0) + qty;
       }
+      // مكافآت إضافية يحددها المطور: RS، شظايا الآثار، XP، إطار، حزمة بطاقات، XP للباص.
+      shardsGain += clampNonNegativeInt(c.rewardRelicShards ?? 0, 1000);
+      xpDelta += clampNonNegativeInt(c.rewardXp ?? 0, 100_000);
+      const codePassXp = clampNonNegativeInt(c.rewardPassXp ?? 0, 5000);
+      if (codePassXp > 0) {
+        const ps = (u.passState as Record<string, unknown>) || {};
+        updates["passState.xp"] = Math.min(50_000, clampNonNegativeInt(ps.xp ?? 0, 50_000) + codePassXp);
+      }
+      const codeFrame = typeof c.rewardFrameId === "string" ? c.rewardFrameId.trim() : "";
+      if (codeFrame) {
+        if (!FRAME_REQUIRED_SHARDS[codeFrame]) throw new Error("FRAME_NOT_FOUND");
+        const uf = asStringArray(u.unlockedFrames);
+        if (!uf.includes(codeFrame)) updates.unlockedFrames = [...uf, codeFrame];
+      }
+      const codePack = typeof c.rewardPackType === "string" ? c.rewardPackType : "";
+      if (codePack === "BRONZE" || codePack === "SILVER" || codePack === "ROYAL" || codePack === "LEGENDS") {
+        grantPack(codePack as PackType);
+      }
       tx.update(codeRef, { usedCount: usedCount + 1, updatedAt: FieldValue.serverTimestamp() });
       updates.redeemedGiftCodes = [...redeemed, code].slice(-200);
     } else if (rewardType === "MAIL_GIFT") {
