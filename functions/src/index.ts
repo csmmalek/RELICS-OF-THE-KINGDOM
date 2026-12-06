@@ -539,16 +539,23 @@ async function handleBootstrapPlayerProfile(uid: string, token: DecodedIdToken, 
   });
 }
 
+const NAME_CHANGE_COST_RA_DEFAULT = 3000;
+
 async function handleUpdateDisplayName(uid: string, token: DecodedIdToken, payload: Record<string, unknown>) {
-  const newName = typeof payload.displayName === "string" ? payload.displayName.trim().slice(0, 40) : "";
+  // أحرف التحكم والمسافات المتكررة تُنظَّف قبل التحقق.
+  const newName = typeof payload.displayName === "string"
+    ? payload.displayName.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40)
+    : "";
   if (newName.length < 2) {
     throw new Error("INVALID_DISPLAY_NAME");
   }
+  const payWith = payload.payWith === "RA" ? "RA" : "CARD";
   const admin = isVerifiedAdmin(token);
 
   return db.runTransaction(async (tx) => {
     const userRef = db.collection("users").doc(uid);
-    const snap = await tx.get(userRef);
+    const cfgRef = db.collection("config").doc("gameSettings");
+    const [snap, cfgSnap] = await Promise.all([tx.get(userRef), tx.get(cfgRef)]);
     if (!snap.exists) throw new Error("USER_NOT_FOUND");
     const data = snap.data()!;
     if (data.accountStatus === "SUSPENDED") throw new Error("ACCOUNT_SUSPENDED");
@@ -556,39 +563,62 @@ async function handleUpdateDisplayName(uid: string, token: DecodedIdToken, paylo
     const curName = typeof data.displayName === "string" ? data.displayName : "";
     const nameLocked = data.nameLocked === true;
     let cards = clampNonNegativeInt(data.nameChangeCards ?? 0, 999);
+    const costRaRaw = cfgSnap.exists ? cfgSnap.data()?.nameChangeCostRa : undefined;
+    const costRa = typeof costRaRaw === "number" && costRaRaw >= 1 && costRaRaw <= 1_000_000
+      ? Math.trunc(costRaRaw) : NAME_CHANGE_COST_RA_DEFAULT;
+    const ra0 = clampNonNegativeInt(data.raBalance ?? data.coins ?? 0);
+    const rs0 = clampNonNegativeInt(data.rsBalance ?? 0);
+    let ra1 = ra0;
 
-    if (newName !== curName) {
-      if (nameLocked && !admin) {
+    if (newName === curName) {
+      return { displayName: newName, nameChangeCards: cards, nameLocked, raBalance: ra0, costRa, changed: false };
+    }
+
+    let ledgerType: "FREE" | "CARD" | "RA" | "ADMIN" = "FREE";
+    if (nameLocked && !admin) {
+      if (payWith === "RA") {
+        if (ra0 < costRa) throw new Error("INSUFFICIENT_RA");
+        ra1 = ra0 - costRa;
+        ledgerType = "RA";
+      } else {
         if (cards <= 0) throw new Error("NAME_LOCKED_NO_CARD");
         cards -= 1;
+        ledgerType = "CARD";
       }
-      tx.update(userRef, {
-        displayName: newName,
-        nameLocked: true,
-        nameChangeCards: cards,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      tx.update(db.collection("players").doc(uid), {
-        displayName: newName,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      if (isSevenDigitNumericCode(data.playerCode)) {
-        tx.set(
-          db.collection("playerCodes").doc(data.playerCode),
-          { displayName: newName, updatedAt: FieldValue.serverTimestamp() },
-          { merge: true }
-        );
-      }
+    } else if (nameLocked) {
+      ledgerType = "ADMIN";
+    }
+
+    const upd: Record<string, unknown> = {
+      displayName: newName,
+      nameLocked: true,
+      nameChangeCards: cards,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (ra1 !== ra0) {
+      upd.raBalance = ra1;
+      upd.coins = ra1;
+    }
+    tx.update(userRef, upd);
+    tx.set(db.collection("players").doc(uid), { displayName: newName, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (isSevenDigitNumericCode(data.playerCode)) {
+      tx.set(
+        db.collection("playerCodes").doc(data.playerCode),
+        { displayName: newName, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+    }
+    if (ledgerType === "CARD" || ledgerType === "RA") {
       writeLedgerTx(tx, uid, makeTxId("rename", uid), {
         type: "NAME_CHANGE",
-        currency: "ITEM",
-        amount: -1,
-        balanceAfterRa: clampNonNegativeInt(data.raBalance ?? data.coins ?? 0),
-        balanceAfterRs: clampNonNegativeInt(data.rsBalance ?? 0),
-        reason: `Renamed profile to ${newName}`,
+        currency: ledgerType === "RA" ? "RA" : "ITEM",
+        amount: ledgerType === "RA" ? -costRa : -1,
+        balanceAfterRa: ra1,
+        balanceAfterRs: rs0,
+        reason: `Renamed profile to ${newName} (${ledgerType})`,
       });
     }
-    return { displayName: newName, nameChangeCards: cards, nameLocked: true };
+    return { displayName: newName, nameChangeCards: cards, nameLocked: true, raBalance: ra1, costRa, changed: true };
   });
 }
 

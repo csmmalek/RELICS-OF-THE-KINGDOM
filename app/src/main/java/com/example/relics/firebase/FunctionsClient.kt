@@ -133,11 +133,12 @@ class FunctionsClient(private val context: Context) {
             )
         }
 
-    suspend fun updatePlayerDisplayName(displayName: String): Result<JsonObject> =
+    suspend fun updatePlayerDisplayName(displayName: String, payWithRa: Boolean = false): Result<JsonObject> =
         callAction(
             action = "updatePlayerDisplayName",
             payload = buildJsonObject {
                 put("displayName", JsonPrimitive(displayName.trim().take(40)))
+                put("payWith", JsonPrimitive(if (payWithRa) "RA" else "CARD"))
             }
         )
 

@@ -35,7 +35,8 @@ enum class SpecialType {
     LIGHTNING_H,
     LIGHTNING_V,
     SIEGE_BOMB,
-    KINGS_SEAL
+    KINGS_SEAL,
+    PROPELLER
 }
 
 @Serializable
