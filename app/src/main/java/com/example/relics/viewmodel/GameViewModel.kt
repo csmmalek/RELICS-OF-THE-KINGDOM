@@ -3107,22 +3107,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun adminRpc(label: String, detail: String, call: suspend () -> Result<kotlinx.serialization.json.JsonObject>) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            call().onSuccess {
+                recordAudit("CLOUD", label, detail)
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    private fun powerUpGiftMap(qty: Int): Map<String, Int> =
+        if (qty > 0) PowerUpType.ALL.associate { it.name to qty } else emptyMap()
+
     fun adminUpdatePlayerAccount(
         target: CloudUserProfile,
         newCoins: Int,
         newHighestLevel: Int,
         newStatus: AccountStatus,
         powerUpGift: Int = 0
-    ) {
-        if (!isDeveloper.value) return
-        viewModelScope.launch {
-            runCatching {
-                repository.adminUpdatePlayerAccount(target, newCoins, newHighestLevel, newStatus, powerUpGift)
-                recordAudit("CLOUD", "UPDATE_PLAYER", "${target.displayName} -> ${newStatus.name}, Lv.$newHighestLevel")
-                soundEngine.playSfx(SoundEffect.REWARD)
-                setOnlineBanner(strings.value.devSavedSuccess)
-            }.onFailure { setOnlineBanner(it.message ?: "Error") }
-        }
+    ) = adminRpc("UPDATE_PLAYER", "${target.displayName} -> ${newStatus.name}, Lv.$newHighestLevel") {
+        repository.functionsClient.adminUpdatePlayerEconomy(
+            targetUid = target.userId,
+            raDelta = newCoins.coerceIn(0, 10_000_000) - target.coins,
+            rsDelta = 0,
+            shardsDelta = 0,
+            accountStatus = newStatus.name,
+            highestUnlockedLevel = newHighestLevel,
+            powerUpDeltas = powerUpGiftMap(powerUpGift),
+            reason = "Dev panel account edit"
+        )
     }
 
     fun adminUpdateFullPlayerProfile(
@@ -3136,39 +3151,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         newStatus: AccountStatus,
         newNameChangeCards: Int,
         powerUpGift: Int = 0
-    ) {
-        if (!isDeveloper.value) return
-        viewModelScope.launch {
-            runCatching {
-                repository.adminUpdateFullPlayerProfile(
-                    targetUser = target,
-                    newPlayerCode = newPlayerCode,
-                    newDisplayName = newDisplayName,
-                    newAvatarId = newAvatarId,
-                    newFrameId = newFrameId,
-                    newCoins = newCoins,
-                    newHighestLevel = newHighestLevel,
-                    newStatus = newStatus,
-                    newNameChangeCards = newNameChangeCards,
-                    powerUpGift = powerUpGift
-                )
-                recordAudit("CLOUD", "FULL_EDIT_PLAYER", "$newPlayerCode • $newDisplayName • Lv.$newHighestLevel")
-                soundEngine.playSfx(SoundEffect.REWARD)
-                setOnlineBanner(strings.value.devSavedSuccess)
-            }.onFailure { setOnlineBanner(it.message ?: "Error") }
-        }
+    ) = adminRpc("FULL_EDIT_PLAYER", "${target.userId} • $newDisplayName • Lv.$newHighestLevel") {
+        // الأفاتار والإطارات ورمز اللاعب ملكية يحددها الخادم؛ لوحة المطور تعدّل الرصيد والاسم والحالة والمستوى والبطاقات والتعزيزات.
+        repository.functionsClient.adminUpdatePlayerEconomy(
+            targetUid = target.userId,
+            raDelta = newCoins.coerceIn(0, 10_000_000) - target.coins,
+            rsDelta = 0,
+            shardsDelta = 0,
+            accountStatus = newStatus.name,
+            highestUnlockedLevel = newHighestLevel,
+            nameCardsDelta = newNameChangeCards.coerceIn(0, 999) - target.nameChangeCards,
+            powerUpDeltas = powerUpGiftMap(powerUpGift),
+            displayName = newDisplayName.trim().take(40),
+            reason = "Dev panel full edit"
+        )
     }
 
     fun adminApplyTimedBan(targetUid: String, durationMs: Long?, reason: String) {
-        if (!isDeveloper.value) return
-        viewModelScope.launch {
-            runCatching {
-                repository.adminApplyTimedBan(targetUid, durationMs, reason)
-                val tag = if (durationMs == null || durationMs <= 0L) "UNBAN" else "BAN_${durationMs / 60000L}m"
-                recordAudit("CLOUD", tag, "$targetUid: ${reason.take(60)}")
-                soundEngine.playSfx(SoundEffect.REWARD)
-                setOnlineBanner(strings.value.devSavedSuccess)
-            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        val until = if (durationMs == null || durationMs <= 0L) 0L else System.currentTimeMillis() + durationMs
+        val tag = if (until == 0L) "UNBAN" else "BAN_${(durationMs ?: 0L) / 60000L}m"
+        adminRpc(tag, "$targetUid: ${reason.take(60)}") {
+            repository.functionsClient.adminUpdatePlayerEconomy(
+                targetUid = targetUid,
+                raDelta = 0,
+                rsDelta = 0,
+                shardsDelta = 0,
+                accountStatus = if (until > 0L) "SUSPENDED" else "ACTIVE",
+                bannedUntilEpochMs = until,
+                banReason = if (until > 0L) reason.trim().take(200) else "",
+                reason = reason.trim().take(200)
+            )
         }
     }
 
@@ -3183,20 +3195,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         mailBodyEn: String
     ) {
         if (!isDeveloper.value) return
+        val broadcastId = "bc_" + java.util.UUID.randomUUID().toString().replace("-", "").take(24)
         viewModelScope.launch {
-            runCatching {
-                val count = repository.adminBroadcastGiftToAllUsers(
-                    coinsBonus = coinsBonus,
-                    powerUpBonus = powerUpBonus,
-                    powerUpQty = powerUpQty,
-                    nameCardBonus = nameCardBonus,
-                    mailTitleAr = mailTitleAr,
-                    mailTitleEn = mailTitleEn,
-                    mailBodyAr = mailBodyAr,
-                    mailBodyEn = mailBodyEn,
-                    senderEmail = _currentUser.value?.email.orEmpty()
-                )
-                recordAudit("CLOUD", "BROADCAST_GIFT", "Gifted $coinsBonus coins & $nameCardBonus cards to $count accounts")
+            repository.functionsClient.adminBroadcastGift(
+                broadcastId = broadcastId,
+                raBonus = coinsBonus,
+                nameCardBonus = nameCardBonus,
+                powerUpName = powerUpBonus?.name,
+                powerUpQty = powerUpQty
+            ).onSuccess { res ->
+                val count = res["recipients"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } ?: "?"
+                runCatching {
+                    repository.adminPublishPublicMail(
+                        PublicMailItem(
+                            id = "mail_$broadcastId",
+                            titleAr = mailTitleAr, titleEn = mailTitleEn,
+                            bodyAr = mailBodyAr, bodyEn = mailBodyEn,
+                            senderEmail = _currentUser.value?.email.orEmpty()
+                        )
+                    )
+                }
+                recordAudit("CLOUD", "BROADCAST_GIFT", "RA $coinsBonus & cards $nameCardBonus -> $count accounts ($broadcastId)")
                 soundEngine.playSfx(SoundEffect.VICTORY)
                 setOnlineBanner(strings.value.devSavedSuccess)
             }.onFailure { setOnlineBanner(it.message ?: "Error") }
@@ -3666,6 +3685,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+        levelStartTotals = Triple(_profile.value.totalPiecesMatched, _profile.value.totalSpecialsForged, _profile.value.totalObstaclesBroken)
         moveCounterInLevel = 0
         _levelPreviewTarget.value = null
         _showPauseDialog.value = false
@@ -4326,6 +4346,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         progress >= g.targetCount
     }
 
+    /** مجاميع العداد عند بدء المرحلة، لإرسال ما تحقق في هذه المرحلة فقط إلى الخادم. */
+    private var levelStartTotals = Triple(0, 0, 0)
+
     private fun completeLevelVictory(state: ActiveLevelState) {
         stopGameplayTimers()
         val level = state.level
@@ -4397,9 +4420,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         levelNumber = level.number,
                         stars = stars,
                         score = finalScore,
-                        piecesMatched = snapAfter.totalPiecesMatched,
-                        specialsForged = snapAfter.totalSpecialsForged,
-                        obstaclesBroken = snapAfter.totalObstaclesBroken,
+                        piecesMatched = (snapAfter.totalPiecesMatched - levelStartTotals.first).coerceAtLeast(0),
+                        specialsForged = (snapAfter.totalSpecialsForged - levelStartTotals.second).coerceAtLeast(0),
+                        obstaclesBroken = (snapAfter.totalObstaclesBroken - levelStartTotals.third).coerceAtLeast(0),
                         coinBonusPercent = state.coinBonusPercent,
                         nightmareScenario = level.nightmareScenario?.name,
                         idempotencyKey = victoryKey
