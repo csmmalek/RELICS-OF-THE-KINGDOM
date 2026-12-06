@@ -329,6 +329,9 @@ interface GameStrings {
     val useNameChangeCardAction: String
     val level10NameCardRewardNotice: String
     val renameSuccessNotice: String
+    val nameChangeNotEnoughRa: String
+    val nameChangeInvalid: String
+    fun renameWithRaAction(cost: Int): String
     val bannedTitle: String
     val bannedUntilLabel: String
     val banReasonLabel: String
@@ -959,6 +962,9 @@ object StringsProvider {
         override val useNameChangeCardAction = "استخدام بطاقة لتغيير الاسم"
         override val level10NameCardRewardNotice = "مبروك! لإتمام المرحلة ١٠ حصلت على بطاقة تغيير الاسم!"
         override val renameSuccessNotice = "تم تغيير اسمك الملكي بنجاح!"
+        override val nameChangeNotEnoughRa = "رصيد RA غير كافٍ لتغيير الاسم"
+        override val nameChangeInvalid = "الاسم غير صالح (حرفان على الأقل)"
+        override fun renameWithRaAction(cost: Int) = "تغيير الاسم بـ $cost RA"
         override val bannedTitle = "الحساب محظور مؤقتاً"
         override val bannedUntilLabel = "ينتهي الحظر في"
         override val banReasonLabel = "سبب الحظر"
@@ -1500,6 +1506,9 @@ object StringsProvider {
         override val useNameChangeCardAction = "Use Card to Rename"
         override val level10NameCardRewardNotice = "Congrats! Clearing Level 10 unlocked a Name Change Card!"
         override val renameSuccessNotice = "Royal display name updated!"
+        override val nameChangeNotEnoughRa = "Not enough RA to change your name"
+        override val nameChangeInvalid = "Invalid name (at least 2 characters)"
+        override fun renameWithRaAction(cost: Int) = "Change name for $cost RA"
         override val bannedTitle = "Account Temporarily Banned"
         override val bannedUntilLabel = "Ban Expires"
         override val banReasonLabel = "Reason"

@@ -382,7 +382,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     color = if (profile.nameChangeCards > 0) RoyalColors.GoldBright else RoyalColors.CreamMuted
                                 )
-                                if (!profile.nameLocked || isDev || profile.nameChangeCards > 0) {
+                                if (!profile.nameLocked || isDev || profile.nameChangeCards > 0 || profile.raBalance >= vm.nameChangeCostRa) {
                                     RoyalButton(
                                         text = if (profile.nameLocked && !isDev) strings.useNameChangeCardAction else (if (isAr) "تعديل الاسم" else "Edit Name"),
                                         onClick = { showCardRename = !showCardRename },
@@ -412,16 +412,37 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                     RoyalButton(
                                         text = strings.saveIdentity,
                                         onClick = {
-                                            if (vm.renameWithNameChangeCard(cardDraftName)) {
-                                                showCardRename = false
-                                                toastMessage = strings.renameSuccessNotice
+                                            vm.renameWithNameChangeCard(cardDraftName) { ok ->
+                                                if (ok) {
+                                                    showCardRename = false
+                                                    toastMessage = strings.renameSuccessNotice
+                                                }
                                             }
                                         },
-                                        enabled = cardDraftName.trim().length >= 2 && cardDraftName.trim() != profile.displayName,
+                                        enabled = cardDraftName.trim().length >= 2 && cardDraftName.trim() != profile.displayName &&
+                                            (!profile.nameLocked || isDev || profile.nameChangeCards > 0),
                                         modifier = Modifier.fillMaxWidth(),
                                         tone = RoyalButtonTone.EMERALD,
                                         testTag = "profile_use_name_card_button"
                                     )
+                                    if (profile.nameLocked && !isDev) {
+                                        RoyalButton(
+                                            text = strings.renameWithRaAction(vm.nameChangeCostRa),
+                                            onClick = {
+                                                vm.renameWithNameChangeCard(cardDraftName, payWithRa = true) { ok ->
+                                                    if (ok) {
+                                                        showCardRename = false
+                                                        toastMessage = strings.renameSuccessNotice
+                                                    }
+                                                }
+                                            },
+                                            enabled = cardDraftName.trim().length >= 2 && cardDraftName.trim() != profile.displayName &&
+                                                profile.raBalance >= vm.nameChangeCostRa,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            tone = RoyalButtonTone.GOLD,
+                                            testTag = "profile_use_name_ra_button"
+                                        )
+                                    }
                                 }
                             }
                         }

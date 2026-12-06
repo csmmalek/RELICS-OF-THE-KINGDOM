@@ -1890,25 +1890,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val safeFrame = frameId?.takeIf { it.name in prof.unlockedFrames }?.name
 
         val wantsRename = cleanName.isNotEmpty() && cleanName != prof.displayName
-        val (effectiveName, nextLocked, nextCards) = when {
-            !wantsRename -> Triple(prof.displayName, prof.nameLocked, prof.nameChangeCards)
-            !prof.nameLocked || isDeveloper.value -> Triple(cleanName, true, prof.nameChangeCards)
-            prof.nameChangeCards > 0 -> Triple(cleanName, true, prof.nameChangeCards - 1)
-            else -> {
-                setOnlineBanner(strings.value.nameLockedHint)
-                Triple(prof.displayName, prof.nameLocked, prof.nameChangeCards)
-            }
-        }
-
+        // الأفاتار والإطار يُطبَّقان فوراً؛ الاسم لا يتغير إلا عبر مسار البطاقة/العملة (بتأكيد الخادم عند وجود حساب).
         _profile.update {
-            it.copy(
-                displayName = effectiveName,
-                nameLocked = nextLocked,
-                nameChangeCards = nextCards,
-                equippedAvatarId = safeAvatar,
-                equippedFrameId = safeFrame,
-                unlockedAvatars = unlocked
-            )
+            it.copy(equippedAvatarId = safeAvatar, equippedFrameId = safeFrame, unlockedAvatars = unlocked)
         }
         soundEngine.playSfx(SoundEffect.REWARD)
         _showAvatarPickerDialog.value = false
@@ -1916,51 +1900,89 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch {
                 runCatching {
                     repository.updateIdentity(
-                        displayName = effectiveName,
+                        displayName = prof.displayName.ifBlank { "Royal Hero" },
                         avatarId = safeAvatar,
-                        frameId = safeFrame,
-                        nameLocked = nextLocked,
-                        nameChangeCards = nextCards
+                        frameId = safeFrame
                     )
                 }
+            }
+        }
+        if (wantsRename) {
+            if (!prof.nameLocked || isDeveloper.value || prof.nameChangeCards > 0) {
+                renameWithNameChangeCard(cleanName)
+            } else {
+                setOnlineBanner(strings.value.nameLockedHint)
             }
         }
     }
 
-    fun renameWithNameChangeCard(newDisplayName: String): Boolean {
-        val cleanName = newDisplayName.trim().take(40)
-        if (cleanName.length < 2) return false
+    /** تكلفة تغيير الاسم بـ RA (القيمة الافتراضية؛ الخادم يقرأ nameChangeCostRa من الإعدادات ويعيد القيمة الفعلية). */
+    val nameChangeCostRa: Int get() = 3000
+
+    /**
+     * تغيير الاسم: مجاني أول مرة، ثم بطاقة تغيير الاسم أو [payWithRa] بعملة RA.
+     * مع وجود حساب سحابي يقرّر الخادم ولا يتغير شيء محلياً قبل نجاحه؛ [onDone] يُستدعى بالنتيجة.
+     */
+    fun renameWithNameChangeCard(
+        newDisplayName: String,
+        payWithRa: Boolean = false,
+        onDone: (Boolean) -> Unit = {}
+    ): Boolean {
+        val cleanName = newDisplayName.trim().replace(Regex("\\s+"), " ").take(40)
+        if (cleanName.length < 2) { onDone(false); return false }
         val prof = _profile.value
-        if (cleanName == prof.displayName) return false
-        if (prof.nameLocked && !isDeveloper.value && prof.nameChangeCards <= 0) {
+        if (cleanName == prof.displayName) { onDone(false); return false }
+        val needsPayment = prof.nameLocked && !isDeveloper.value
+        val lacksPayment = needsPayment &&
+            (if (payWithRa) prof.raBalance < nameChangeCostRa else prof.nameChangeCards <= 0)
+        if (lacksPayment) {
             soundEngine.playSfx(SoundEffect.INVALID_SWAP)
             haptics.trigger(HapticKind.ERROR)
-            setOnlineBanner(strings.value.nameLockedHint)
+            setOnlineBanner(if (payWithRa) strings.value.nameChangeNotEnoughRa else strings.value.nameLockedHint)
+            onDone(false)
             return false
         }
-        val nextCards = if (prof.nameLocked && !isDeveloper.value) max(0, prof.nameChangeCards - 1) else prof.nameChangeCards
-        _profile.update {
-            it.copy(
-                displayName = cleanName,
-                nameLocked = true,
-                nameChangeCards = nextCards
-            )
-        }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
-        setOnlineBanner(strings.value.renameSuccessNotice)
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                runCatching {
-                    repository.updateIdentity(
-                        displayName = cleanName,
-                        avatarId = prof.equippedAvatarId,
-                        frameId = prof.equippedFrameId,
-                        nameLocked = true,
-                        nameChangeCards = nextCards
-                    )
-                }
+        fun applyLocal(cards: Int, ra: Int) {
+            _profile.update {
+                it.copy(displayName = cleanName, nameLocked = true, nameChangeCards = cards, raBalance = ra, coins = ra)
             }
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.VICTORY)
+            setOnlineBanner(strings.value.renameSuccessNotice)
+        }
+        if (_currentUser.value == null) {
+            // وضع الضيف: اقتصاد محلي فقط.
+            val cards = if (needsPayment && !payWithRa) prof.nameChangeCards - 1 else prof.nameChangeCards
+            val ra = if (needsPayment && payWithRa) prof.raBalance - nameChangeCostRa else prof.raBalance
+            applyLocal(cards.coerceAtLeast(0), ra.coerceAtLeast(0))
+            onDone(true)
+            return true
+        }
+        viewModelScope.launch {
+            repository.functionsClient.updatePlayerDisplayName(cleanName, payWithRa)
+                .onSuccess { res ->
+                    val cards = (res["nameChangeCards"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: prof.nameChangeCards
+                    val ra = (res["raBalance"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: prof.raBalance
+                    val name = (res["displayName"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: cleanName
+                    _profile.update { it.copy(displayName = name, nameLocked = true, nameChangeCards = cards, raBalance = ra, coins = ra) }
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.renameSuccessNotice)
+                    onDone(true)
+                }
+                .onFailure { e ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    haptics.trigger(HapticKind.ERROR)
+                    setOnlineBanner(
+                        when (e.message) {
+                            "INSUFFICIENT_RA" -> strings.value.nameChangeNotEnoughRa
+                            "NAME_LOCKED_NO_CARD" -> strings.value.nameLockedHint
+                            "INVALID_DISPLAY_NAME" -> strings.value.nameChangeInvalid
+                            else -> e.message ?: "Error"
+                        }
+                    )
+                    onDone(false)
+                }
         }
         return true
     }
