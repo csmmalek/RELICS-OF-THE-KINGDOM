@@ -2,7 +2,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getAuth, DecodedIdToken } from "firebase-admin/auth";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, FieldPath } from "firebase-admin/firestore";
 import {
   ALBUM_SET_IDS,
   BatchLevelInput,
@@ -592,13 +592,20 @@ async function handleUpdateDisplayName(uid: string, token: DecodedIdToken, paylo
   });
 }
 
+const VICTORY_MAX_PIECES = 600;
+const VICTORY_MAX_SPECIALS = 80;
+const VICTORY_MAX_OBSTACLES = 200;
+const VICTORY_MIN_INTERVAL_MS = 8_000;
+const VICTORY_MAX_PER_HOUR = 80;
+
 async function handleRecordLevelVictory(uid: string, payload: Record<string, unknown>) {
   const levelNumber = assertPositiveInt(payload.levelNumber, "levelNumber", 2000);
   const stars = assertPositiveInt(payload.stars, "stars", 3);
   const score = clampNonNegativeInt(payload.score ?? 0, 5_000_000);
-  const piecesMatched = clampNonNegativeInt(payload.piecesMatched ?? 0, 50_000);
-  const specialsForged = clampNonNegativeInt(payload.specialsForged ?? 0, 5_000);
-  const obstaclesBroken = clampNonNegativeInt(payload.obstaclesBroken ?? 0, 10_000);
+  // قيم مستوى واحد فقط (وليست مجاميع العمر): سقوف معقولة لمستوى واحد.
+  const piecesMatched = clampNonNegativeInt(payload.piecesMatched ?? 0, VICTORY_MAX_PIECES);
+  const specialsForged = clampNonNegativeInt(payload.specialsForged ?? 0, VICTORY_MAX_SPECIALS);
+  const obstaclesBroken = clampNonNegativeInt(payload.obstaclesBroken ?? 0, VICTORY_MAX_OBSTACLES);
   const relicBonusPct = clampNonNegativeInt(payload.coinBonusPercent ?? 0, 60);
   const nightmareScenario = typeof payload.nightmareScenario === "string" ? payload.nightmareScenario : null;
   const idempotencyKey = typeof payload.idempotencyKey === "string" ? payload.idempotencyKey.trim() : "";
@@ -619,6 +626,23 @@ async function handleRecordLevelVictory(uid: string, payload: Record<string, unk
     if (!userSnap.exists) throw new Error("USER_NOT_FOUND");
     const u = userSnap.data()!;
     if (u.accountStatus === "SUSPENDED") throw new Error("ACCOUNT_SUSPENDED");
+
+    // لا يمكن الفوز إلا بمرحلة مفتوحة فعلاً (يمنع القفز إلى المرحلة ٢٠٠٠).
+    const unlockedNow = clampNonNegativeInt(u.highestUnlockedLevel ?? 1, 2000) || 1;
+    if (levelNumber > unlockedNow) throw new Error("LEVEL_NOT_UNLOCKED");
+
+    // حد سرعة: لا فوزان خلال ثوانٍ، وسقف ساعي (يمنع حلقات الاستدعاء الآلية).
+    const nowMs = Date.now();
+    const lastWinMs = clampNonNegativeInt(u.lastVictoryAtMs ?? 0, Number.MAX_SAFE_INTEGER);
+    if (nowMs - lastWinMs < VICTORY_MIN_INTERVAL_MS) throw new Error("VICTORY_TOO_FAST");
+    const win = (u.victoryWindow as Record<string, unknown>) || {};
+    let winStart = clampNonNegativeInt(win.startMs ?? 0, Number.MAX_SAFE_INTEGER);
+    let winCount = clampNonNegativeInt(win.count ?? 0, 100_000);
+    if (nowMs - winStart >= 3_600_000) {
+      winStart = nowMs;
+      winCount = 0;
+    }
+    if (winCount >= VICTORY_MAX_PER_HOUR) throw new Error("VICTORY_RATE_LIMIT");
 
     const globalMult = cfgSnap.exists
       ? Math.max(1, Math.min(5, clampNonNegativeInt(cfgSnap.data()?.globalCoinMultiplier ?? 1, 5)))
@@ -698,6 +722,8 @@ async function handleRecordLevelVictory(uid: string, payload: Record<string, unk
       totalObstaclesBroken: clampNonNegativeInt(u.totalObstaclesBroken ?? 0) + obstaclesBroken,
       totalLevelsWon: clampNonNegativeInt(u.totalLevelsWon ?? 0) + 1,
       "passState.xp": nextPassXp,
+      lastVictoryAtMs: nowMs,
+      victoryWindow: { startMs: winStart, count: winCount + 1 },
       updatedAt: FieldValue.serverTimestamp(),
     });
 
@@ -1444,6 +1470,20 @@ async function handleAdminAction(uid: string, token: DecodedIdToken, payload: Re
     const raDelta = typeof payload.raDelta === "number" ? Math.trunc(payload.raDelta) : 0;
     const rsDelta = typeof payload.rsDelta === "number" ? Math.trunc(payload.rsDelta) : 0;
     const shardsDelta = typeof payload.shardsDelta === "number" ? Math.trunc(payload.shardsDelta) : 0;
+    const nameCardsDelta = typeof payload.nameCardsDelta === "number" ? Math.trunc(payload.nameCardsDelta) : 0;
+    const adminReason = typeof payload.reason === "string" ? payload.reason.trim().slice(0, 200) : "";
+    const ADMIN_MAX_DELTA = 10_000_000;
+    for (const d of [raDelta, rsDelta, shardsDelta]) {
+      if (Math.abs(d) > ADMIN_MAX_DELTA) throw new Error("DELTA_OUT_OF_RANGE");
+    }
+    if (Math.abs(nameCardsDelta) > 999) throw new Error("DELTA_OUT_OF_RANGE");
+    const puDeltasRaw = (payload.powerUpDeltas && typeof payload.powerUpDeltas === "object")
+      ? (payload.powerUpDeltas as Record<string, unknown>) : {};
+    const puDeltas: Record<string, number> = {};
+    for (const [k, v] of Object.entries(puDeltasRaw)) {
+      if (!/^[A-Z_]{2,32}$/.test(k) || typeof v !== "number") throw new Error("BAD_POWERUP_DELTA");
+      puDeltas[k] = Math.max(-999, Math.min(999, Math.trunc(v)));
+    }
 
     return db.runTransaction(async (tx) => {
       const userRef = db.collection("users").doc(targetUid);
@@ -1476,8 +1516,31 @@ async function handleAdminAction(uid: string, token: DecodedIdToken, payload: Re
       if (typeof payload.banReason === "string") {
         updates.banReason = payload.banReason.slice(0, 200);
       }
+      if (typeof payload.displayName === "string") {
+        const nm = payload.displayName.trim();
+        if (nm.length < 1 || nm.length > 40) throw new Error("BAD_DISPLAY_NAME");
+        updates.displayName = nm;
+      }
+      if (nameCardsDelta !== 0) {
+        updates.nameChangeCards = Math.max(0, Math.min(999, clampNonNegativeInt(u.nameChangeCards ?? 0, 999) + nameCardsDelta));
+      }
+      if (Object.keys(puDeltas).length > 0) {
+        const curPu = (u.powerUps as Record<string, unknown>) || {};
+        const nextPu: Record<string, number> = {};
+        for (const [k, v] of Object.entries(curPu)) nextPu[k] = clampNonNegativeInt(v ?? 0, 999999);
+        for (const [k, d] of Object.entries(puDeltas)) nextPu[k] = Math.max(0, Math.min(999999, (nextPu[k] ?? 0) + d));
+        updates.powerUps = nextPu;
+      }
 
       tx.update(userRef, updates);
+      // مرآة الحقول العامة في players حتى لا يختلف الحظر/المستوى/الاسم بين الوثيقتين.
+      const pubUpdates: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
+      for (const k of ["accountStatus", "highestUnlockedLevel", "displayName"]) {
+        if (k in updates) pubUpdates[k] = updates[k];
+      }
+      if (Object.keys(pubUpdates).length > 1) {
+        tx.set(db.collection("players").doc(targetUid), pubUpdates, { merge: true });
+      }
       if (raDelta !== 0) {
         writeLedgerTx(tx, targetUid, makeTxId("adm_ra", targetUid), {
           type: "ADMIN_ADJUSTMENT",
@@ -1507,10 +1570,75 @@ async function handleAdminAction(uid: string, token: DecodedIdToken, payload: Re
         raDelta,
         rsDelta,
         shardsDelta,
+        nameCardsDelta,
+        powerUpDeltas: puDeltas,
+        reason: adminReason,
+        result: "OK",
         createdAt: FieldValue.serverTimestamp(),
       });
       return { targetUid, raBalance: nextRa, rsBalance: nextRs, relicShards: nextShards };
     });
+  }
+
+  if (subAction === "BROADCAST_GIFT") {
+    const broadcastId = typeof payload.broadcastId === "string" ? payload.broadcastId.trim() : "";
+    if (!/^[a-zA-Z0-9_\-]{8,64}$/.test(broadcastId)) throw new Error("BAD_BROADCAST_ID");
+    const raBonus = Math.max(0, Math.min(100_000, typeof payload.raBonus === "number" ? Math.trunc(payload.raBonus) : 0));
+    const cardBonus = Math.max(0, Math.min(10, typeof payload.nameCardBonus === "number" ? Math.trunc(payload.nameCardBonus) : 0));
+    const puName = typeof payload.powerUpName === "string" && /^[A-Z_]{2,32}$/.test(payload.powerUpName) ? payload.powerUpName : "";
+    const puQty = puName ? Math.max(0, Math.min(50, typeof payload.powerUpQty === "number" ? Math.trunc(payload.powerUpQty) : 0)) : 0;
+    if (raBonus === 0 && cardBonus === 0 && puQty === 0) throw new Error("EMPTY_GIFT");
+
+    const markerRef = db.collection("adminBroadcasts").doc(broadcastId);
+    try {
+      await markerRef.create({ actorUid: uid, actorEmail, raBonus, cardBonus, puName, puQty, startedAt: FieldValue.serverTimestamp() });
+    } catch {
+      throw new Error("BROADCAST_ALREADY_SENT");
+    }
+
+    let count = 0;
+    let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    for (;;) {
+      let q = db.collection("users").orderBy(FieldPath.documentId()).limit(300);
+      if (last) q = q.startAfter(last.id);
+      const page = await q.get();
+      if (page.empty) break;
+      const wb = db.batch();
+      for (const d of page.docs) {
+        const x = d.data();
+        if (x.accountStatus === "SUSPENDED") continue;
+        const ra0 = clampNonNegativeInt(x.raBalance ?? x.coins ?? 0);
+        const ra1 = Math.min(MAX_SAFE_BALANCE, ra0 + raBonus);
+        const upd: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
+        if (raBonus > 0) {
+          upd.raBalance = ra1;
+          upd.coins = ra1;
+        }
+        if (cardBonus > 0) upd.nameChangeCards = Math.min(999, clampNonNegativeInt(x.nameChangeCards ?? 0, 999) + cardBonus);
+        if (puQty > 0) upd[`powerUps.${puName}`] = FieldValue.increment(puQty);
+        wb.update(d.ref, upd);
+        if (raBonus > 0) {
+          writeLedgerTx(wb as unknown as FirebaseFirestore.Transaction, d.id, `bc_${broadcastId}`, {
+            type: "ADMIN_BROADCAST",
+            currency: "RA",
+            amount: ra1 - ra0,
+            balanceAfterRa: ra1,
+            balanceAfterRs: clampNonNegativeInt(x.rsBalance ?? 0),
+            reason: `Broadcast ${broadcastId} by ${actorEmail}`,
+          });
+        }
+        count++;
+      }
+      await wb.commit();
+      last = page.docs[page.docs.length - 1];
+      if (page.size < 300) break;
+    }
+    await markerRef.update({ recipients: count, finishedAt: FieldValue.serverTimestamp() });
+    await db.collection("adminAuditLogs").add({
+      actorUid: uid, actorEmail, subAction, broadcastId, raBonus, cardBonus, puName, puQty,
+      recipients: count, result: "OK", createdAt: FieldValue.serverTimestamp(),
+    });
+    return { recipients: count };
   }
 
   if (subAction === "SEED_SEASON_01_ALL") {
