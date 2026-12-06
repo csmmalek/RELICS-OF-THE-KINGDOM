@@ -103,7 +103,12 @@ class PropellerMechanicsTest {
         val res = Match3Engine.resolveSpecialSwap(b, mask, GridCoord(2, 2), GridCoord(2, 3))!!
         val target = res.propellerFlights.single().second
         assertTrue(res.triggeredBombs.contains(target))
-        assertTrue(res.clearedKeys.size >= 9)
+        // كل خلية داخل اللوحة ضمن نصف قطر 1 حول الهدف (قد يكون على الحافة) يجب أن تُمسح.
+        for (dr in -1..1) for (dc in -1..1) {
+            val r = target.row + dr
+            val c = target.col + dc
+            if (r in 0..5 && c in 0..5) assertTrue(res.clearedKeys.contains(coordKey(r, c)))
+        }
     }
 
     @Test
