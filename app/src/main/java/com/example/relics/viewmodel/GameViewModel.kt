@@ -2006,36 +2006,57 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun jsonInt(o: kotlinx.serialization.json.JsonObject, key: String): Int? =
+        (o[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+
+    /** يطبّق نتيجة الخادم (الأرصدة والتعزيزات والبطاقات) على الملف المحلي؛ الخادم هو المرجع. */
+    private fun applyClaimResult(res: kotlinx.serialization.json.JsonObject) {
+        _profile.update { p ->
+            val ra = jsonInt(res, "raBalance") ?: p.raBalance
+            val pu = (res["powerUps"] as? kotlinx.serialization.json.JsonObject)?.let { o ->
+                PowerUpType.ALL.associateWith { t -> jsonInt(o, t.name) ?: (p.powerUps[t] ?: 0) }
+            } ?: p.powerUps
+            p.copy(
+                coins = ra,
+                raBalance = ra,
+                rsBalance = jsonInt(res, "rsBalance") ?: p.rsBalance,
+                relicShards = jsonInt(res, "relicShards") ?: p.relicShards,
+                xp = jsonInt(res, "xp") ?: p.xp,
+                nameChangeCards = jsonInt(res, "nameChangeCards") ?: p.nameChangeCards,
+                powerUps = pu
+            )
+        }
+    }
+
     fun claimPublicMailGift(mail: PublicMailItem) {
         val prof = _profile.value
         if (!mail.hasAttachableGift || mail.id in prof.claimedPublicMailIds) return
-        val nextPower = prof.powerUps.toMutableMap()
-        PowerUpType.safeParse(mail.rewardPowerUp)?.let { pu ->
-            if (mail.rewardPowerUpCount > 0) {
-                nextPower[pu] = (nextPower[pu] ?: 0) + mail.rewardPowerUpCount
-            }
-        }
-        val gain = mail.rewardCoins.coerceAtLeast(0)
-        val nextRa = prof.effectiveRa + gain
-        _profile.update { p ->
+        fun markClaimed() = _profile.update { p ->
             p.copy(
-                coins = nextRa,
-                raBalance = nextRa,
-                earnedCoins = p.earnedCoins + gain,
-                powerUps = nextPower,
-                nameChangeCards = p.nameChangeCards + mail.rewardNameChangeCards.coerceAtLeast(0),
                 readPublicMailIds = (p.readPublicMailIds + mail.id).distinct().takeLast(200),
                 claimedPublicMailIds = (p.claimedPublicMailIds + mail.id).distinct().takeLast(200)
             )
         }
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                repository.functionsClient.claimReward("MAIL_GIFT", mail.id, newIdempKey("mail_${mail.id}"))
-            }
+        if (_currentUser.value == null) {
+            // ضيف: لا مكافآت من بريد سحابي دون حساب.
+            setOnlineBanner(strings.value.offlineNoticeHonest)
+            return
         }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
-        setOnlineBanner(strings.value.rewardsEarned)
+        viewModelScope.launch {
+            repository.functionsClient.claimReward("MAIL_GIFT", mail.id, newIdempKey("mail_${mail.id}"))
+                .onSuccess { res ->
+                    applyClaimResult(res)
+                    markClaimed()
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.rewardsEarned)
+                }
+                .onFailure { e ->
+                    if (e.message == "MAIL_ALREADY_CLAIMED") markClaimed()
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(e.message ?: "Error")
+                }
+        }
     }
 
     fun redeemGiftCode(rawCode: String, onResult: (Boolean, String) -> Unit) {
@@ -2054,34 +2075,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            runCatching {
-                repository.redeemGiftCodeAtomic(clean)
-            }.onSuccess { spec ->
-                _profile.update { p ->
-                    val nextPower = p.powerUps.toMutableMap()
-                    spec.rewardPowerUps.forEach { (k, qty) ->
-                        PowerUpType.safeParse(k)?.let { pu ->
-                            if (qty > 0) nextPower[pu] = (nextPower[pu] ?: 0) + qty
-                        }
-                    }
-                    p.copy(
-                        coins = p.coins + spec.rewardCoins.coerceAtLeast(0),
-                        earnedCoins = p.earnedCoins + spec.rewardCoins.coerceAtLeast(0),
-                        powerUps = nextPower,
-                        nameChangeCards = p.nameChangeCards + spec.rewardNameChangeCards.coerceAtLeast(0),
-                        redeemedGiftCodes = (p.redeemedGiftCodes + spec.code).distinct().takeLast(200)
-                    )
-                }
+            repository.functionsClient.claimReward(
+                rewardType = "GIFT_CODE",
+                targetId = clean,
+                idempotencyKey = "gift_${clean}_${newIdempKey("g").takeLast(10)}"
+            ).onSuccess { res ->
+                _profile.update { p -> p.copy(redeemedGiftCodes = (p.redeemedGiftCodes + clean).distinct().takeLast(200)) }
+                applyClaimResult(res)
+                val ra = jsonInt(res, "raDelta") ?: 0
+                val cards = jsonInt(res, "nameCardDelta") ?: 0
                 val summary = buildString {
-                    if (spec.rewardCoins > 0) append("+${spec.rewardCoins} ${strings.value.coinsLabel} ")
-                    if (spec.rewardNameChangeCards > 0) append("+${spec.rewardNameChangeCards} ${strings.value.nameChangeCardLabel} ")
-                    val pTotal = spec.rewardPowerUps.values.sum()
-                    if (pTotal > 0) append("+$pTotal Boosters")
-                }.trim().ifEmpty { spec.code }
+                    if (ra > 0) append("+$ra RA ")
+                    if (cards > 0) append("+$cards ${strings.value.nameChangeCardLabel} ")
+                }.trim().ifEmpty { clean }
                 soundEngine.playSfx(SoundEffect.VICTORY)
                 haptics.trigger(HapticKind.VICTORY)
                 onResult(true, strings.value.redeemCodeSuccess(summary))
-            }.onFailure {
+            }.onFailure { e ->
+                if (e.message == "CODE_ALREADY_REDEEMED") {
+                    _profile.update { p -> p.copy(redeemedGiftCodes = (p.redeemedGiftCodes + clean).distinct().takeLast(200)) }
+                }
                 soundEngine.playSfx(SoundEffect.INVALID_SWAP)
                 haptics.trigger(HapticKind.ERROR)
                 onResult(false, strings.value.redeemCodeInvalid)
@@ -2169,22 +2182,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             haptics.trigger(HapticKind.ERROR)
             return false
         }
-        _profile.value = updated
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                repository.functionsClient.claimReward(
-                    rewardType = "FRAME_SHARD",
-                    targetId = source.claimId,
-                    idempotencyKey = newIdempKey("shard_${source.claimId}"),
-                    extraFields = mapOf(
-                        "frameId" to JsonPrimitive(source.frameId.name),
-                        "shards" to JsonPrimitive(source.shards)
-                    )
-                )
+        if (_currentUser.value == null) {
+            _profile.value = updated
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.VICTORY)
+            return true
+        }
+        // الخادم يتحقق من المصدر والشرط بنفسه (لا يثق بعدد الشظايا ولا بالترتيب من العميل).
+        viewModelScope.launch {
+            repository.functionsClient.claimReward(
+                rewardType = "FRAME_SHARD",
+                targetId = source.claimId,
+                idempotencyKey = newIdempKey("shard_${source.claimId}")
+            ).onSuccess { res ->
+                _profile.value = updated
+                applyClaimResult(res)
+                soundEngine.playSfx(SoundEffect.REWARD)
+                haptics.trigger(HapticKind.VICTORY)
+            }.onFailure { e ->
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                haptics.trigger(HapticKind.ERROR)
+                setOnlineBanner(e.message ?: "Error")
             }
         }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
         return true
     }
 
@@ -2194,18 +2214,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             soundEngine.playSfx(SoundEffect.INVALID_SWAP)
             return false
         }
-        _profile.value = updated
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                repository.functionsClient.claimReward(
-                    rewardType = "FRAME_UNLOCK",
-                    targetId = frameId.name,
-                    idempotencyKey = newIdempKey("frame_${frameId.name}")
-                )
+        if (_currentUser.value == null) {
+            _profile.value = updated
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.VICTORY)
+            return true
+        }
+        viewModelScope.launch {
+            repository.functionsClient.claimReward(
+                rewardType = "FRAME_UNLOCK",
+                targetId = frameId.name,
+                idempotencyKey = newIdempKey("frame_${frameId.name}")
+            ).onSuccess { res ->
+                _profile.value = updated
+                applyClaimResult(res)
+                soundEngine.playSfx(SoundEffect.REWARD)
+                haptics.trigger(HapticKind.VICTORY)
+            }.onFailure { e ->
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                setOnlineBanner(e.message ?: "Error")
             }
         }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
         return true
     }
 
