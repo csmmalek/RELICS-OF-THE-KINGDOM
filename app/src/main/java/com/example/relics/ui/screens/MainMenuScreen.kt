@@ -165,7 +165,8 @@ fun MainMenuScreen(vm: GameViewModel) {
                             StatBadgeChip(
                                 icon = Icons.Filled.AutoAwesome,
                                 value = "${profile.rsBalance} RS",
-                                tint = RoyalColors.Amethyst
+                                tint = RoyalColors.Amethyst,
+                                kitIconRes = R.drawable.obj_hud_rs
                             )
                             StatBadgeChip(
                                 icon = Icons.Filled.Star,

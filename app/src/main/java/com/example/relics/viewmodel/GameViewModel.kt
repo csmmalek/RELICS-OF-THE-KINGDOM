@@ -910,7 +910,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val merged = mergeLocalAndCloudProfiles(
                 local = baseLocal,
                 cloud = cloud,
-                forceRemoteEconomy = !activeScopeHadLocalSave
+                // حساب سحابي له تقدّم فعلي = مرجع نهائي (لا يُرفع بحفظ محلي معدَّل). الدمج بالأعلى
+                // يبقى فقط لربط حفظ ضيف محلي بحساب جديد فارغ.
+                forceRemoteEconomy = !activeScopeHadLocalSave || cloud.totalLevelsWon > 0 ||
+                    cloud.highestUnlockedLevel > 1 || cloud.raBalance > 0 || cloud.xp > 0
             )
             _profile.value = merged
             activeScopeHadLocalSave = true
@@ -957,6 +960,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         cloud.relicLevels.forEach { (k, v) ->
             mergedRelics[k] = max(mergedRelics[k] ?: 0, v.coerceIn(1, 3))
         }
+        if (forceRemoteEconomy) {
+            mergedRelics.clear()
+            cloud.relicLevels.forEach { (k, v) -> mergedRelics[k] = v.coerceIn(1, 3) }
+        }
 
         val mergedPowerUps = PowerUpType.ALL.associateWith { pu ->
             val localVal = local.powerUps[pu] ?: 0
@@ -968,7 +975,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .distinct()
         val mergedFrameShards = (AvatarFrameId.ALL.map { it.name } + local.frameShards.keys + cloud.frameShards.keys)
             .distinct()
-            .associateWith { k -> max(local.frameShards[k] ?: 0, cloud.frameShards[k] ?: 0) }
+            .associateWith { k -> if (forceRemoteEconomy) (cloud.frameShards[k] ?: 0) else max(local.frameShards[k] ?: 0, cloud.frameShards[k] ?: 0) }
             .filterValues { it > 0 }
 
         val mergedAlbumCards = (local.albumCardCounts.keys + cloud.albumCardCounts.keys)
@@ -1004,13 +1011,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             legacyCoinsMigrated = max(local.legacyCoinsMigrated, cloud.legacyCoinsMigrated),
             legacyPlayerCode = cloud.legacyPlayerCode.ifBlank { local.legacyPlayerCode },
             relicShards = if (forceRemoteEconomy) cloud.relicShards.coerceAtLeast(0) else max(local.relicShards, cloud.relicShards),
-            passXp = max(local.passXp, cloud.passXp),
-            passPremiumOwned = local.passPremiumOwned || cloud.passPremiumOwned,
-            passClaimedFreeTiers = (local.passClaimedFreeTiers + cloud.passClaimedFreeTiers).distinct().sorted(),
-            passClaimedPremiumTiers = (local.passClaimedPremiumTiers + cloud.passClaimedPremiumTiers).distinct().sorted(),
+            passXp = if (forceRemoteEconomy) cloud.passXp else max(local.passXp, cloud.passXp),
+            passPremiumOwned = if (forceRemoteEconomy) cloud.passPremiumOwned else (local.passPremiumOwned || cloud.passPremiumOwned),
+            passClaimedFreeTiers = if (forceRemoteEconomy) cloud.passClaimedFreeTiers.distinct().sorted() else (local.passClaimedFreeTiers + cloud.passClaimedFreeTiers).distinct().sorted(),
+            passClaimedPremiumTiers = if (forceRemoteEconomy) cloud.passClaimedPremiumTiers.distinct().sorted() else (local.passClaimedPremiumTiers + cloud.passClaimedPremiumTiers).distinct().sorted(),
             albumCardCounts = mergedAlbumCards,
-            albumClaimedSetIds = (local.albumClaimedSetIds + cloud.albumClaimedSetIds).distinct(),
-            albumGrandRewardClaimed = local.albumGrandRewardClaimed || cloud.albumGrandRewardClaimed,
+            albumClaimedSetIds = if (forceRemoteEconomy) cloud.albumClaimedSetIds.distinct() else (local.albumClaimedSetIds + cloud.albumClaimedSetIds).distinct(),
+            albumGrandRewardClaimed = if (forceRemoteEconomy) cloud.albumGrandRewardClaimed else (local.albumGrandRewardClaimed || cloud.albumGrandRewardClaimed),
             dailyTradesCount = if (forceRemoteEconomy) cloud.dailyTradesCount else max(local.dailyTradesCount, cloud.dailyTradesCount),
             dailyTradesEpochDay = max(local.dailyTradesEpochDay, cloud.dailyTradesEpochDay),
             powerUps = mergedPowerUps,
@@ -1020,27 +1027,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             totalSpecialsForged = max(local.totalSpecialsForged, cloud.totalSpecialsForged),
             totalObstaclesBroken = max(local.totalObstaclesBroken, cloud.totalObstaclesBroken),
             totalLevelsWon = max(local.totalLevelsWon, cloud.totalLevelsWon),
-            claimedQuestIds = (local.claimedQuestIds + cloud.claimedQuestIds).distinct(),
-            claimedAchievementIds = (local.claimedAchievementIds + cloud.claimedAchievementIds).distinct(),
+            claimedQuestIds = if (forceRemoteEconomy) cloud.claimedQuestIds.distinct() else (local.claimedQuestIds + cloud.claimedQuestIds).distinct(),
+            claimedAchievementIds = if (forceRemoteEconomy) cloud.claimedAchievementIds.distinct() else (local.claimedAchievementIds + cloud.claimedAchievementIds).distinct(),
             relicLevels = mergedRelics,
             equippedRelicIds = cloud.equippedRelicIds.ifEmpty { local.equippedRelicIds }.take(2),
             displayName = cloud.displayName.ifBlank { local.displayName },
             equippedAvatarId = AvatarCatalog.normalizeAvatarId(cloud.equippedAvatarId.ifBlank { local.equippedAvatarId }),
-            claimedEventIds = (local.claimedEventIds + cloud.claimedEventIds).distinct(),
-            claimedMilestoneLevels = (local.claimedMilestoneLevels + cloud.claimedMilestoneLevels).distinct().sorted(),
-            xp = max(local.xp, cloud.xp),
+            claimedEventIds = if (forceRemoteEconomy) cloud.claimedEventIds.distinct() else (local.claimedEventIds + cloud.claimedEventIds).distinct(),
+            claimedMilestoneLevels = if (forceRemoteEconomy) cloud.claimedMilestoneLevels.distinct().sorted() else (local.claimedMilestoneLevels + cloud.claimedMilestoneLevels).distinct().sorted(),
+            xp = if (forceRemoteEconomy) cloud.xp else max(local.xp, cloud.xp),
             equippedFrameId = cloud.equippedFrameId?.takeIf { it.isNotBlank() } ?: local.equippedFrameId,
-            unlockedFrames = (local.unlockedFrames + cloud.unlockedFrames).distinct(),
+            unlockedFrames = if (forceRemoteEconomy) cloud.unlockedFrames.distinct() else (local.unlockedFrames + cloud.unlockedFrames).distinct(),
             frameShards = mergedFrameShards,
-            claimedFrameRewardIds = (local.claimedFrameRewardIds + cloud.claimedFrameRewardIds).distinct(),
+            claimedFrameRewardIds = if (forceRemoteEconomy) cloud.claimedFrameRewardIds.distinct() else (local.claimedFrameRewardIds + cloud.claimedFrameRewardIds).distinct(),
             profilePublicVisible = cloud.publicVisible,
             blockedUids = (local.blockedUids + cloud.blockedUids).distinct(),
             playerCode = mergedCode,
-            nameLocked = local.nameLocked || cloud.nameLocked,
+            nameLocked = if (forceRemoteEconomy) cloud.nameLocked else (local.nameLocked || cloud.nameLocked),
             nameChangeCards = if (forceRemoteEconomy) cloud.nameChangeCards.coerceAtLeast(0) else max(local.nameChangeCards, cloud.nameChangeCards),
             readPublicMailIds = (local.readPublicMailIds + cloud.readPublicMailIds).distinct(),
             claimedPublicMailIds = (local.claimedPublicMailIds + cloud.claimedPublicMailIds).distinct(),
-            redeemedGiftCodes = (local.redeemedGiftCodes + cloud.redeemedGiftCodes).distinct(),
+            redeemedGiftCodes = if (forceRemoteEconomy) cloud.redeemedGiftCodes.distinct() else (local.redeemedGiftCodes + cloud.redeemedGiftCodes).distinct(),
             bannedUntilEpochMs = cloud.bannedUntilEpochMs,
             banReason = cloud.banReason
         )
@@ -1890,25 +1897,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val safeFrame = frameId?.takeIf { it.name in prof.unlockedFrames }?.name
 
         val wantsRename = cleanName.isNotEmpty() && cleanName != prof.displayName
-        val (effectiveName, nextLocked, nextCards) = when {
-            !wantsRename -> Triple(prof.displayName, prof.nameLocked, prof.nameChangeCards)
-            !prof.nameLocked || isDeveloper.value -> Triple(cleanName, true, prof.nameChangeCards)
-            prof.nameChangeCards > 0 -> Triple(cleanName, true, prof.nameChangeCards - 1)
-            else -> {
-                setOnlineBanner(strings.value.nameLockedHint)
-                Triple(prof.displayName, prof.nameLocked, prof.nameChangeCards)
-            }
-        }
-
+        // الأفاتار والإطار يُطبَّقان فوراً؛ الاسم لا يتغير إلا عبر مسار البطاقة/العملة (بتأكيد الخادم عند وجود حساب).
         _profile.update {
-            it.copy(
-                displayName = effectiveName,
-                nameLocked = nextLocked,
-                nameChangeCards = nextCards,
-                equippedAvatarId = safeAvatar,
-                equippedFrameId = safeFrame,
-                unlockedAvatars = unlocked
-            )
+            it.copy(equippedAvatarId = safeAvatar, equippedFrameId = safeFrame, unlockedAvatars = unlocked)
         }
         soundEngine.playSfx(SoundEffect.REWARD)
         _showAvatarPickerDialog.value = false
@@ -1916,51 +1907,89 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch {
                 runCatching {
                     repository.updateIdentity(
-                        displayName = effectiveName,
+                        displayName = prof.displayName.ifBlank { "Royal Hero" },
                         avatarId = safeAvatar,
-                        frameId = safeFrame,
-                        nameLocked = nextLocked,
-                        nameChangeCards = nextCards
+                        frameId = safeFrame
                     )
                 }
+            }
+        }
+        if (wantsRename) {
+            if (!prof.nameLocked || isDeveloper.value || prof.nameChangeCards > 0) {
+                renameWithNameChangeCard(cleanName)
+            } else {
+                setOnlineBanner(strings.value.nameLockedHint)
             }
         }
     }
 
-    fun renameWithNameChangeCard(newDisplayName: String): Boolean {
-        val cleanName = newDisplayName.trim().take(40)
-        if (cleanName.length < 2) return false
+    /** تكلفة تغيير الاسم بـ RA (القيمة الافتراضية؛ الخادم يقرأ nameChangeCostRa من الإعدادات ويعيد القيمة الفعلية). */
+    val nameChangeCostRa: Int get() = 3000
+
+    /**
+     * تغيير الاسم: مجاني أول مرة، ثم بطاقة تغيير الاسم أو [payWithRa] بعملة RA.
+     * مع وجود حساب سحابي يقرّر الخادم ولا يتغير شيء محلياً قبل نجاحه؛ [onDone] يُستدعى بالنتيجة.
+     */
+    fun renameWithNameChangeCard(
+        newDisplayName: String,
+        payWithRa: Boolean = false,
+        onDone: (Boolean) -> Unit = {}
+    ): Boolean {
+        val cleanName = newDisplayName.trim().replace(Regex("\\s+"), " ").take(40)
+        if (cleanName.length < 2) { onDone(false); return false }
         val prof = _profile.value
-        if (cleanName == prof.displayName) return false
-        if (prof.nameLocked && !isDeveloper.value && prof.nameChangeCards <= 0) {
+        if (cleanName == prof.displayName) { onDone(false); return false }
+        val needsPayment = prof.nameLocked && !isDeveloper.value
+        val lacksPayment = needsPayment &&
+            (if (payWithRa) prof.raBalance < nameChangeCostRa else prof.nameChangeCards <= 0)
+        if (lacksPayment) {
             soundEngine.playSfx(SoundEffect.INVALID_SWAP)
             haptics.trigger(HapticKind.ERROR)
-            setOnlineBanner(strings.value.nameLockedHint)
+            setOnlineBanner(if (payWithRa) strings.value.nameChangeNotEnoughRa else strings.value.nameLockedHint)
+            onDone(false)
             return false
         }
-        val nextCards = if (prof.nameLocked && !isDeveloper.value) max(0, prof.nameChangeCards - 1) else prof.nameChangeCards
-        _profile.update {
-            it.copy(
-                displayName = cleanName,
-                nameLocked = true,
-                nameChangeCards = nextCards
-            )
-        }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
-        setOnlineBanner(strings.value.renameSuccessNotice)
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                runCatching {
-                    repository.updateIdentity(
-                        displayName = cleanName,
-                        avatarId = prof.equippedAvatarId,
-                        frameId = prof.equippedFrameId,
-                        nameLocked = true,
-                        nameChangeCards = nextCards
-                    )
-                }
+        fun applyLocal(cards: Int, ra: Int) {
+            _profile.update {
+                it.copy(displayName = cleanName, nameLocked = true, nameChangeCards = cards, raBalance = ra, coins = ra)
             }
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.VICTORY)
+            setOnlineBanner(strings.value.renameSuccessNotice)
+        }
+        if (_currentUser.value == null) {
+            // وضع الضيف: اقتصاد محلي فقط.
+            val cards = if (needsPayment && !payWithRa) prof.nameChangeCards - 1 else prof.nameChangeCards
+            val ra = if (needsPayment && payWithRa) prof.raBalance - nameChangeCostRa else prof.raBalance
+            applyLocal(cards.coerceAtLeast(0), ra.coerceAtLeast(0))
+            onDone(true)
+            return true
+        }
+        viewModelScope.launch {
+            repository.functionsClient.updatePlayerDisplayName(cleanName, payWithRa)
+                .onSuccess { res ->
+                    val cards = (res["nameChangeCards"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: prof.nameChangeCards
+                    val ra = (res["raBalance"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: prof.raBalance
+                    val name = (res["displayName"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: cleanName
+                    _profile.update { it.copy(displayName = name, nameLocked = true, nameChangeCards = cards, raBalance = ra, coins = ra) }
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.renameSuccessNotice)
+                    onDone(true)
+                }
+                .onFailure { e ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    haptics.trigger(HapticKind.ERROR)
+                    setOnlineBanner(
+                        when (e.message) {
+                            "INSUFFICIENT_RA" -> strings.value.nameChangeNotEnoughRa
+                            "NAME_LOCKED_NO_CARD" -> strings.value.nameLockedHint
+                            "INVALID_DISPLAY_NAME" -> strings.value.nameChangeInvalid
+                            else -> e.message ?: "Error"
+                        }
+                    )
+                    onDone(false)
+                }
         }
         return true
     }
@@ -1977,36 +2006,57 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun jsonInt(o: kotlinx.serialization.json.JsonObject, key: String): Int? =
+        (o[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+
+    /** يطبّق نتيجة الخادم (الأرصدة والتعزيزات والبطاقات) على الملف المحلي؛ الخادم هو المرجع. */
+    private fun applyClaimResult(res: kotlinx.serialization.json.JsonObject) {
+        _profile.update { p ->
+            val ra = jsonInt(res, "raBalance") ?: p.raBalance
+            val pu = (res["powerUps"] as? kotlinx.serialization.json.JsonObject)?.let { o ->
+                PowerUpType.ALL.associateWith { t -> jsonInt(o, t.name) ?: (p.powerUps[t] ?: 0) }
+            } ?: p.powerUps
+            p.copy(
+                coins = ra,
+                raBalance = ra,
+                rsBalance = jsonInt(res, "rsBalance") ?: p.rsBalance,
+                relicShards = jsonInt(res, "relicShards") ?: p.relicShards,
+                xp = jsonInt(res, "xp") ?: p.xp,
+                nameChangeCards = jsonInt(res, "nameChangeCards") ?: p.nameChangeCards,
+                powerUps = pu
+            )
+        }
+    }
+
     fun claimPublicMailGift(mail: PublicMailItem) {
         val prof = _profile.value
         if (!mail.hasAttachableGift || mail.id in prof.claimedPublicMailIds) return
-        val nextPower = prof.powerUps.toMutableMap()
-        PowerUpType.safeParse(mail.rewardPowerUp)?.let { pu ->
-            if (mail.rewardPowerUpCount > 0) {
-                nextPower[pu] = (nextPower[pu] ?: 0) + mail.rewardPowerUpCount
-            }
-        }
-        val gain = mail.rewardCoins.coerceAtLeast(0)
-        val nextRa = prof.effectiveRa + gain
-        _profile.update { p ->
+        fun markClaimed() = _profile.update { p ->
             p.copy(
-                coins = nextRa,
-                raBalance = nextRa,
-                earnedCoins = p.earnedCoins + gain,
-                powerUps = nextPower,
-                nameChangeCards = p.nameChangeCards + mail.rewardNameChangeCards.coerceAtLeast(0),
                 readPublicMailIds = (p.readPublicMailIds + mail.id).distinct().takeLast(200),
                 claimedPublicMailIds = (p.claimedPublicMailIds + mail.id).distinct().takeLast(200)
             )
         }
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                repository.functionsClient.claimReward("MAIL_GIFT", mail.id, newIdempKey("mail_${mail.id}"))
-            }
+        if (_currentUser.value == null) {
+            // ضيف: لا مكافآت من بريد سحابي دون حساب.
+            setOnlineBanner(strings.value.offlineNoticeHonest)
+            return
         }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
-        setOnlineBanner(strings.value.rewardsEarned)
+        viewModelScope.launch {
+            repository.functionsClient.claimReward("MAIL_GIFT", mail.id, newIdempKey("mail_${mail.id}"))
+                .onSuccess { res ->
+                    applyClaimResult(res)
+                    markClaimed()
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.rewardsEarned)
+                }
+                .onFailure { e ->
+                    if (e.message == "MAIL_ALREADY_CLAIMED") markClaimed()
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(e.message ?: "Error")
+                }
+        }
     }
 
     fun redeemGiftCode(rawCode: String, onResult: (Boolean, String) -> Unit) {
@@ -2025,34 +2075,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            runCatching {
-                repository.redeemGiftCodeAtomic(clean)
-            }.onSuccess { spec ->
-                _profile.update { p ->
-                    val nextPower = p.powerUps.toMutableMap()
-                    spec.rewardPowerUps.forEach { (k, qty) ->
-                        PowerUpType.safeParse(k)?.let { pu ->
-                            if (qty > 0) nextPower[pu] = (nextPower[pu] ?: 0) + qty
-                        }
-                    }
-                    p.copy(
-                        coins = p.coins + spec.rewardCoins.coerceAtLeast(0),
-                        earnedCoins = p.earnedCoins + spec.rewardCoins.coerceAtLeast(0),
-                        powerUps = nextPower,
-                        nameChangeCards = p.nameChangeCards + spec.rewardNameChangeCards.coerceAtLeast(0),
-                        redeemedGiftCodes = (p.redeemedGiftCodes + spec.code).distinct().takeLast(200)
-                    )
-                }
+            repository.functionsClient.claimReward(
+                rewardType = "GIFT_CODE",
+                targetId = clean,
+                idempotencyKey = "gift_${clean}_${newIdempKey("g").takeLast(10)}"
+            ).onSuccess { res ->
+                _profile.update { p -> p.copy(redeemedGiftCodes = (p.redeemedGiftCodes + clean).distinct().takeLast(200)) }
+                applyClaimResult(res)
+                val ra = jsonInt(res, "raDelta") ?: 0
+                val cards = jsonInt(res, "nameCardDelta") ?: 0
                 val summary = buildString {
-                    if (spec.rewardCoins > 0) append("+${spec.rewardCoins} ${strings.value.coinsLabel} ")
-                    if (spec.rewardNameChangeCards > 0) append("+${spec.rewardNameChangeCards} ${strings.value.nameChangeCardLabel} ")
-                    val pTotal = spec.rewardPowerUps.values.sum()
-                    if (pTotal > 0) append("+$pTotal Boosters")
-                }.trim().ifEmpty { spec.code }
+                    if (ra > 0) append("+$ra RA ")
+                    val rsGain = jsonInt(res, "rsDelta") ?: 0
+                    if (rsGain > 0) append("+$rsGain RS ")
+                    if (cards > 0) append("+$cards ${strings.value.nameChangeCardLabel} ")
+                }.trim().ifEmpty { clean }
                 soundEngine.playSfx(SoundEffect.VICTORY)
                 haptics.trigger(HapticKind.VICTORY)
                 onResult(true, strings.value.redeemCodeSuccess(summary))
-            }.onFailure {
+            }.onFailure { e ->
+                if (e.message == "CODE_ALREADY_REDEEMED") {
+                    _profile.update { p -> p.copy(redeemedGiftCodes = (p.redeemedGiftCodes + clean).distinct().takeLast(200)) }
+                }
                 soundEngine.playSfx(SoundEffect.INVALID_SWAP)
                 haptics.trigger(HapticKind.ERROR)
                 onResult(false, strings.value.redeemCodeInvalid)
@@ -2140,22 +2184,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             haptics.trigger(HapticKind.ERROR)
             return false
         }
-        _profile.value = updated
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                repository.functionsClient.claimReward(
-                    rewardType = "FRAME_SHARD",
-                    targetId = source.claimId,
-                    idempotencyKey = newIdempKey("shard_${source.claimId}"),
-                    extraFields = mapOf(
-                        "frameId" to JsonPrimitive(source.frameId.name),
-                        "shards" to JsonPrimitive(source.shards)
-                    )
-                )
+        if (_currentUser.value == null) {
+            _profile.value = updated
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.VICTORY)
+            return true
+        }
+        // الخادم يتحقق من المصدر والشرط بنفسه (لا يثق بعدد الشظايا ولا بالترتيب من العميل).
+        viewModelScope.launch {
+            repository.functionsClient.claimReward(
+                rewardType = "FRAME_SHARD",
+                targetId = source.claimId,
+                idempotencyKey = newIdempKey("shard_${source.claimId}")
+            ).onSuccess { res ->
+                _profile.value = updated
+                applyClaimResult(res)
+                soundEngine.playSfx(SoundEffect.REWARD)
+                haptics.trigger(HapticKind.VICTORY)
+            }.onFailure { e ->
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                haptics.trigger(HapticKind.ERROR)
+                setOnlineBanner(e.message ?: "Error")
             }
         }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
         return true
     }
 
@@ -2165,18 +2216,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             soundEngine.playSfx(SoundEffect.INVALID_SWAP)
             return false
         }
-        _profile.value = updated
-        if (_currentUser.value != null) {
-            viewModelScope.launch {
-                repository.functionsClient.claimReward(
-                    rewardType = "FRAME_UNLOCK",
-                    targetId = frameId.name,
-                    idempotencyKey = newIdempKey("frame_${frameId.name}")
-                )
+        if (_currentUser.value == null) {
+            _profile.value = updated
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.VICTORY)
+            return true
+        }
+        viewModelScope.launch {
+            repository.functionsClient.claimReward(
+                rewardType = "FRAME_UNLOCK",
+                targetId = frameId.name,
+                idempotencyKey = newIdempKey("frame_${frameId.name}")
+            ).onSuccess { res ->
+                _profile.value = updated
+                applyClaimResult(res)
+                soundEngine.playSfx(SoundEffect.REWARD)
+                haptics.trigger(HapticKind.VICTORY)
+            }.onFailure { e ->
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                setOnlineBanner(e.message ?: "Error")
             }
         }
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.VICTORY)
         return true
     }
 
@@ -3817,7 +3877,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(160L)
 
             val cur = _activeLevel.value ?: return@launch
-            val specialCombo = Match3Engine.resolveSpecialSwap(swapped, cur.level.cellMask, a, b)
+            val specialCombo = Match3Engine.resolveSpecialSwap(swapped, cur.level.cellMask, a, b, cur.obstacles, sealChargesNow())
             if (specialCombo != null) {
                 moveCounterInLevel++
                 val nextFever = if (cur.feverActive) cur.comboFever else (cur.comboFever - 0.08f).coerceAtLeast(0f)
@@ -3981,7 +4041,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cur.board.getOrNull(c.row)?.getOrNull(c.col)?.isChest != true
                 }.toSet()
 
-            val expanded = Match3Engine.expandSpecialChains(combinedSeeds, cur.board, mask)
+            val expanded = Match3Engine.expandSpecialChains(combinedSeeds, cur.board, mask, cur.obstacles, sealChargesNow())
             val allClearedKeys = expanded.allClearedKeys
                 .filter { k ->
                     val c = parseCoordKey(k)
@@ -4072,6 +4132,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             expanded.lightningCols.forEach { c ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_COL, cur.level.rows / 2, c, PieceType.GOLDEN_CROWN, now))
             }
+            expanded.propellerFlights.forEach { (from, to) ->
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.COMBO_STARS, from.row, from.col, PieceType.GOLDEN_CROWN, now))
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, to.row, to.col, PieceType.GOLDEN_CROWN, now))
+            }
             expanded.sealCoords.forEach { c ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.SEAL_SURGE, c.row, c.col, PieceType.MAGIC_POTION, now))
             }
@@ -4088,6 +4152,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (expanded.bombCenters.isNotEmpty()) soundEngine.playSfx(SoundEffect.BOMB)
             if (expanded.lightningRows.isNotEmpty() || expanded.lightningCols.isNotEmpty()) soundEngine.playSfx(SoundEffect.LIGHTNING)
             if (expanded.sealCoords.isNotEmpty()) soundEngine.playSfx(SoundEffect.SEAL)
+            if (expanded.propellerFlights.isNotEmpty()) soundEngine.playSfx(SoundEffect.LIGHTNING)
             if (dmgResult.brokenEntries.any { it.obstacle == ObstacleType.ICE }) soundEngine.playSfx(SoundEffect.ICE_BREAK)
             if (dmgResult.brokenEntries.any { it.obstacle == ObstacleType.CRATE_1 || it.obstacle == ObstacleType.CRATE_2 }) {
                 soundEngine.playSfx(SoundEffect.CRATE_BREAK)
@@ -4114,6 +4179,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         SpecialType.SIEGE_BOMB -> s.powerBomb
                         SpecialType.LIGHTNING_H, SpecialType.LIGHTNING_V -> s.powerLightning
                         SpecialType.KINGS_SEAL -> s.powerSeal
+                        SpecialType.PROPELLER -> s.powerPropeller
                         SpecialType.NONE -> ""
                     }
                     if (label.isNotEmpty()) s.specialCreatedCallout(label) else null
@@ -4338,6 +4404,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     powerUps = nextPowerUps,
                     totalLevelsWon = p.totalLevelsWon + 1,
                     levelWins = p.levelWins + 1,
+                    winStreak = p.winStreak + 1,
                     nameChangeCards = p.nameChangeCards + if (isFirstLevel10Clear) 1 else 0
                 )
                 updated.copy(unlockedAvatars = AvatarCatalog.computeUnlockedAvatars(updated))
@@ -4391,10 +4458,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         haptics.trigger(HapticKind.VICTORY)
     }
 
+    /** ٥ انتصارات متتالية فأكثر = الكرة الملونة تعمل مرتين. */
+    private fun sealChargesNow(): Int = if (_profile.value.winStreak >= 5) 2 else 1
+
     private fun triggerLevelDefeat(state: ActiveLevelState, reason: String) {
         stopGameplayTimers()
         if (!_isEditorPlaytest.value) {
-            _profile.update { it.copy(levelFails = it.levelFails + 1) }
+            _profile.update { it.copy(levelFails = it.levelFails + 1, winStreak = 0) }
         }
         _activeLevel.value = state.copy(
             phase = BoardPhase.DEFEAT,

@@ -102,6 +102,78 @@ const FRAME_REQUIRED_SHARDS: Record<string, number> = {
   GOLDEN_AMETHYST: 18,
 };
 
+interface ShardSourceSpec {
+  claimId: string;
+  frameId: string;
+  shards: number;
+  kind: string;
+  target: number;
+}
+
+/** مصادر شظايا الإطارات المعتمدة على الخادم (مطابقة لـ AvatarFrameCatalog.getShardSources في التطبيق). */
+const SHARD_SOURCES: ShardSourceSpec[] = [
+  { claimId: "shard_gold_lvl_5", frameId: "GOLD_CROWN", shards: 3, kind: "LEVEL_MILESTONE", target: 5 },
+  { claimId: "shard_gold_stars_15", frameId: "GOLD_CROWN", shards: 3, kind: "STARS_MILESTONE", target: 15 },
+  { claimId: "shard_gold_stars_45", frameId: "GOLD_CROWN", shards: 4, kind: "STARS_MILESTONE", target: 45 },
+  { claimId: "shard_nature_quests_2", frameId: "NATURE_BLOSSOM", shards: 3, kind: "QUESTS_CLAIMED", target: 2 },
+  { claimId: "shard_nature_quests_5", frameId: "NATURE_BLOSSOM", shards: 3, kind: "QUESTS_CLAIMED", target: 5 },
+  { claimId: "shard_nature_lvl_20", frameId: "NATURE_BLOSSOM", shards: 4, kind: "LEVEL_MILESTONE", target: 20 },
+  { claimId: "shard_ice_weekly_{WEEK}_top20", frameId: "ICE_CRYSTAL", shards: 6, kind: "WEEKLY_RANK_TIER", target: 20 },
+  { claimId: "shard_ice_stars_30", frameId: "ICE_CRYSTAL", shards: 3, kind: "STARS_MILESTONE", target: 30 },
+  { claimId: "shard_ice_lvl_35", frameId: "ICE_CRYSTAL", shards: 3, kind: "LEVEL_MILESTONE", target: 35 },
+  { claimId: "shard_arcane_event_1", frameId: "ARCANE_VIOLET", shards: 4, kind: "SEASON_EVENTS_CLAIMED", target: 1 },
+  { claimId: "shard_arcane_nightmare_2", frameId: "ARCANE_VIOLET", shards: 4, kind: "NIGHTMARE_CLEAR", target: 2 },
+  { claimId: "shard_arcane_stars_75", frameId: "ARCANE_VIOLET", shards: 4, kind: "STARS_MILESTONE", target: 75 },
+  { claimId: "shard_flame_nightmare_4", frameId: "FLAME_DRAGON", shards: 5, kind: "NIGHTMARE_CLEAR", target: 4 },
+  { claimId: "shard_flame_monthly_{MONTH}_top10", frameId: "FLAME_DRAGON", shards: 5, kind: "MONTHLY_RANK_TIER", target: 10 },
+  { claimId: "shard_flame_lvl_60", frameId: "FLAME_DRAGON", shards: 5, kind: "LEVEL_MILESTONE", target: 60 },
+  { claimId: "shard_lunar_lvl_12", frameId: "LUNAR_CRESCENT", shards: 4, kind: "LEVEL_MILESTONE", target: 12 },
+  { claimId: "shard_lunar_quests_4", frameId: "LUNAR_CRESCENT", shards: 4, kind: "QUESTS_CLAIMED", target: 4 },
+  { claimId: "shard_lunar_stars_60", frameId: "LUNAR_CRESCENT", shards: 4, kind: "STARS_MILESTONE", target: 60 },
+  { claimId: "shard_winged_rescue_1", frameId: "WINGED_SAPPHIRE", shards: 4, kind: "NIGHTMARE_CLEAR", target: 1 },
+  { claimId: "shard_winged_lvl_25", frameId: "WINGED_SAPPHIRE", shards: 5, kind: "LEVEL_MILESTONE", target: 25 },
+  { claimId: "shard_winged_stars_90", frameId: "WINGED_SAPPHIRE", shards: 5, kind: "STARS_MILESTONE", target: 90 },
+  { claimId: "shard_cyber_quests_6", frameId: "CYBER_PRISM", shards: 4, kind: "QUESTS_CLAIMED", target: 6 },
+  { claimId: "shard_cyber_events_2", frameId: "CYBER_PRISM", shards: 4, kind: "SEASON_EVENTS_CLAIMED", target: 2 },
+  { claimId: "shard_cyber_lvl_45", frameId: "CYBER_PRISM", shards: 4, kind: "LEVEL_MILESTONE", target: 45 },
+  { claimId: "shard_cosmic_weekly_{WEEK}_top10", frameId: "COSMIC_VORTEX", shards: 6, kind: "WEEKLY_RANK_TIER", target: 10 },
+  { claimId: "shard_cosmic_stars_120", frameId: "COSMIC_VORTEX", shards: 5, kind: "STARS_MILESTONE", target: 120 },
+  { claimId: "shard_cosmic_lvl_80", frameId: "COSMIC_VORTEX", shards: 5, kind: "LEVEL_MILESTONE", target: 80 },
+  { claimId: "shard_amethyst_rescue_6", frameId: "GOLDEN_AMETHYST", shards: 6, kind: "NIGHTMARE_CLEAR", target: 6 },
+  { claimId: "shard_amethyst_monthly_{MONTH}_top5", frameId: "GOLDEN_AMETHYST", shards: 6, kind: "MONTHLY_RANK_TIER", target: 5 },
+  { claimId: "shard_amethyst_lvl_100", frameId: "GOLDEN_AMETHYST", shards: 6, kind: "LEVEL_MILESTONE", target: 100 },
+];
+
+function isoWeekKey(d: Date): string {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((t.getTime() - yearStart) / 86_400_000 + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+function monthKeyOf(d: Date): string {
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** ترتيب اللاعب كما تعرضه قائمة المتصدرين: نجوم ثم أفضل نتيجة ثم أعلى مرحلة، بين اللاعبين الظاهرين فقط. */
+async function serverLeaderboardRank(uid: string): Promise<number | null> {
+  const snap = await db.collection("players").orderBy("totalStars", "desc").limit(200).get();
+  const list = snap.docs
+    .filter((d) => d.data().publicVisible === true)
+    .map((d) => ({
+      id: d.id,
+      stars: clampNonNegativeInt(d.data().totalStars ?? 0),
+      best: clampNonNegativeInt(d.data().bestScore ?? 0, Number.MAX_SAFE_INTEGER),
+      lvl: clampNonNegativeInt(d.data().highestUnlockedLevel ?? 1, 2000),
+    }))
+    .sort((a, b) => b.stars - a.stars || b.best - a.best || b.lvl - a.lvl)
+    .slice(0, 100);
+  const idx = list.findIndex((x) => x.id === uid);
+  return idx >= 0 ? idx + 1 : null;
+}
+
 interface QuestServerSpec {
   id: string;
   metric: "PIECES" | "SPECIALS" | "OBSTACLES" | "WINS";
@@ -539,16 +611,23 @@ async function handleBootstrapPlayerProfile(uid: string, token: DecodedIdToken, 
   });
 }
 
+const NAME_CHANGE_COST_RA_DEFAULT = 3000;
+
 async function handleUpdateDisplayName(uid: string, token: DecodedIdToken, payload: Record<string, unknown>) {
-  const newName = typeof payload.displayName === "string" ? payload.displayName.trim().slice(0, 40) : "";
+  // أحرف التحكم والمسافات المتكررة تُنظَّف قبل التحقق.
+  const newName = typeof payload.displayName === "string"
+    ? payload.displayName.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40)
+    : "";
   if (newName.length < 2) {
     throw new Error("INVALID_DISPLAY_NAME");
   }
+  const payWith = payload.payWith === "RA" ? "RA" : "CARD";
   const admin = isVerifiedAdmin(token);
 
   return db.runTransaction(async (tx) => {
     const userRef = db.collection("users").doc(uid);
-    const snap = await tx.get(userRef);
+    const cfgRef = db.collection("config").doc("gameSettings");
+    const [snap, cfgSnap] = await Promise.all([tx.get(userRef), tx.get(cfgRef)]);
     if (!snap.exists) throw new Error("USER_NOT_FOUND");
     const data = snap.data()!;
     if (data.accountStatus === "SUSPENDED") throw new Error("ACCOUNT_SUSPENDED");
@@ -556,39 +635,62 @@ async function handleUpdateDisplayName(uid: string, token: DecodedIdToken, paylo
     const curName = typeof data.displayName === "string" ? data.displayName : "";
     const nameLocked = data.nameLocked === true;
     let cards = clampNonNegativeInt(data.nameChangeCards ?? 0, 999);
+    const costRaRaw = cfgSnap.exists ? cfgSnap.data()?.nameChangeCostRa : undefined;
+    const costRa = typeof costRaRaw === "number" && costRaRaw >= 1 && costRaRaw <= 1_000_000
+      ? Math.trunc(costRaRaw) : NAME_CHANGE_COST_RA_DEFAULT;
+    const ra0 = clampNonNegativeInt(data.raBalance ?? data.coins ?? 0);
+    const rs0 = clampNonNegativeInt(data.rsBalance ?? 0);
+    let ra1 = ra0;
 
-    if (newName !== curName) {
-      if (nameLocked && !admin) {
+    if (newName === curName) {
+      return { displayName: newName, nameChangeCards: cards, nameLocked, raBalance: ra0, costRa, changed: false };
+    }
+
+    let ledgerType: "FREE" | "CARD" | "RA" | "ADMIN" = "FREE";
+    if (nameLocked && !admin) {
+      if (payWith === "RA") {
+        if (ra0 < costRa) throw new Error("INSUFFICIENT_RA");
+        ra1 = ra0 - costRa;
+        ledgerType = "RA";
+      } else {
         if (cards <= 0) throw new Error("NAME_LOCKED_NO_CARD");
         cards -= 1;
+        ledgerType = "CARD";
       }
-      tx.update(userRef, {
-        displayName: newName,
-        nameLocked: true,
-        nameChangeCards: cards,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      tx.update(db.collection("players").doc(uid), {
-        displayName: newName,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-      if (isSevenDigitNumericCode(data.playerCode)) {
-        tx.set(
-          db.collection("playerCodes").doc(data.playerCode),
-          { displayName: newName, updatedAt: FieldValue.serverTimestamp() },
-          { merge: true }
-        );
-      }
+    } else if (nameLocked) {
+      ledgerType = "ADMIN";
+    }
+
+    const upd: Record<string, unknown> = {
+      displayName: newName,
+      nameLocked: true,
+      nameChangeCards: cards,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (ra1 !== ra0) {
+      upd.raBalance = ra1;
+      upd.coins = ra1;
+    }
+    tx.update(userRef, upd);
+    tx.set(db.collection("players").doc(uid), { displayName: newName, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    if (isSevenDigitNumericCode(data.playerCode)) {
+      tx.set(
+        db.collection("playerCodes").doc(data.playerCode),
+        { displayName: newName, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+    }
+    if (ledgerType === "CARD" || ledgerType === "RA") {
       writeLedgerTx(tx, uid, makeTxId("rename", uid), {
         type: "NAME_CHANGE",
-        currency: "ITEM",
-        amount: -1,
-        balanceAfterRa: clampNonNegativeInt(data.raBalance ?? data.coins ?? 0),
-        balanceAfterRs: clampNonNegativeInt(data.rsBalance ?? 0),
-        reason: `Renamed profile to ${newName}`,
+        currency: ledgerType === "RA" ? "RA" : "ITEM",
+        amount: ledgerType === "RA" ? -costRa : -1,
+        balanceAfterRa: ra1,
+        balanceAfterRs: rs0,
+        reason: `Renamed profile to ${newName} (${ledgerType})`,
       });
     }
-    return { displayName: newName, nameChangeCards: cards, nameLocked: true };
+    return { displayName: newName, nameChangeCards: cards, nameLocked: true, raBalance: ra1, costRa, changed: true };
   });
 }
 
@@ -875,6 +977,24 @@ async function handleClaimReward(uid: string, payload: Record<string, unknown>) 
       for (const [k, qty] of Object.entries(codePowers)) {
         if (qty > 0) powerUps[k] = (powerUps[k] ?? 0) + qty;
       }
+      // مكافآت إضافية يحددها المطور: RS، شظايا الآثار، XP، إطار، حزمة بطاقات، XP للباص.
+      shardsGain += clampNonNegativeInt(c.rewardRelicShards ?? 0, 1000);
+      xpDelta += clampNonNegativeInt(c.rewardXp ?? 0, 100_000);
+      const codePassXp = clampNonNegativeInt(c.rewardPassXp ?? 0, 5000);
+      if (codePassXp > 0) {
+        const ps = (u.passState as Record<string, unknown>) || {};
+        updates["passState.xp"] = Math.min(50_000, clampNonNegativeInt(ps.xp ?? 0, 50_000) + codePassXp);
+      }
+      const codeFrame = typeof c.rewardFrameId === "string" ? c.rewardFrameId.trim() : "";
+      if (codeFrame) {
+        if (!FRAME_REQUIRED_SHARDS[codeFrame]) throw new Error("FRAME_NOT_FOUND");
+        const uf = asStringArray(u.unlockedFrames);
+        if (!uf.includes(codeFrame)) updates.unlockedFrames = [...uf, codeFrame];
+      }
+      const codePack = typeof c.rewardPackType === "string" ? c.rewardPackType : "";
+      if (codePack === "BRONZE" || codePack === "SILVER" || codePack === "ROYAL" || codePack === "LEGENDS") {
+        grantPack(codePack as PackType);
+      }
       tx.update(codeRef, { usedCount: usedCount + 1, updatedAt: FieldValue.serverTimestamp() });
       updates.redeemedGiftCodes = [...redeemed, code].slice(-200);
     } else if (rewardType === "MAIL_GIFT") {
@@ -994,22 +1114,43 @@ async function handleClaimReward(uid: string, payload: Record<string, unknown>) 
       xpDelta = 120;
       updates.unlockedFrames = [...unlockedFrames, targetId];
     } else if (rewardType === "FRAME_SHARD") {
-      const frameId = typeof payload.frameId === "string" ? payload.frameId.trim() : "";
-      const shards = assertPositiveInt(payload.shards ?? 1, "shards", 20);
-      const reqShards = FRAME_REQUIRED_SHARDS[frameId];
-      if (!reqShards || !targetId) throw new Error("FRAME_NOT_FOUND");
+      // المصدر يُحدَّد من جدول الخادم فقط: معرّف المطالبة وعدد الشظايا والإطار والشرط كلها من الخادم، لا من العميل.
+      const now = new Date();
+      const resolvedId = targetId;
+      const src = SHARD_SOURCES.find(
+        (x) => x.claimId.replace("{WEEK}", isoWeekKey(now)).replace("{MONTH}", monthKeyOf(now)) === resolvedId
+      );
+      if (!src) throw new Error("SHARD_SOURCE_NOT_FOUND");
       const claimedFrameIds = asStringArray(u.claimedFrameRewardIds);
-      if (claimedFrameIds.includes(targetId)) throw new Error("ALREADY_CLAIMED");
-      const frameShards = asStringMap(u.frameShards);
-      const nextFrameShards = Math.min(reqShards * 2, (frameShards[frameId] ?? 0) + shards);
-      frameShards[frameId] = nextFrameShards;
-      updates.frameShards = frameShards;
-      updates.claimedFrameRewardIds = [...claimedFrameIds, targetId].slice(-200);
-      const unlockedFrames = asStringArray(u.unlockedFrames);
-      if (nextFrameShards >= reqShards && !unlockedFrames.includes(frameId)) {
-        updates.unlockedFrames = [...unlockedFrames, frameId];
+      if (claimedFrameIds.includes(resolvedId)) throw new Error("ALREADY_CLAIMED");
+      const reqShards = FRAME_REQUIRED_SHARDS[src.frameId];
+      if (!reqShards) throw new Error("FRAME_NOT_FOUND");
+      let progress = 0;
+      switch (src.kind) {
+        case "STARS_MILESTONE": progress = clampNonNegativeInt(u.totalStars ?? 0); break;
+        case "LEVEL_MILESTONE": progress = clampNonNegativeInt(u.highestUnlockedLevel ?? 1, 2000); break;
+        case "NIGHTMARE_CLEAR": progress = clampNonNegativeInt(u.nightmaresCleared ?? 0); break;
+        case "QUESTS_CLAIMED": progress = asStringArray(u.claimedQuestIds).length; break;
+        case "SEASON_EVENTS_CLAIMED": progress = asStringArray(u.claimedEventIds).length; break;
+        case "WEEKLY_RANK_TIER":
+        case "MONTHLY_RANK_TIER": {
+          const rank = await serverLeaderboardRank(uid);
+          progress = rank !== null && rank <= src.target ? src.target : 0;
+          break;
+        }
+        default: throw new Error("SHARD_SOURCE_NOT_FOUND");
       }
-      xpDelta = shards * 25;
+      if (progress < src.target) throw new Error("SHARD_SOURCE_NOT_ELIGIBLE");
+      const frameShards = asStringMap(u.frameShards);
+      const nextFrameShards = Math.min(reqShards * 2, (frameShards[src.frameId] ?? 0) + src.shards);
+      frameShards[src.frameId] = nextFrameShards;
+      updates.frameShards = frameShards;
+      updates.claimedFrameRewardIds = [...claimedFrameIds, resolvedId].slice(-200);
+      const unlockedFrames = asStringArray(u.unlockedFrames);
+      if (nextFrameShards >= reqShards && !unlockedFrames.includes(src.frameId)) {
+        updates.unlockedFrames = [...unlockedFrames, src.frameId];
+      }
+      xpDelta = src.shards * 25;
     } else {
       throw new Error("UNSUPPORTED_REWARD_TYPE");
     }
@@ -1048,6 +1189,10 @@ async function handleClaimReward(uid: string, payload: Record<string, unknown>) 
       pulledCards,
       raDelta,
       rsDelta,
+      xp: updates.xp,
+      powerUps,
+      nameChangeCards: updates.nameChangeCards ?? clampNonNegativeInt(u.nameChangeCards ?? 0, 999),
+      nameCardDelta,
     };
     tx.set(idempRef, { uid, action: `CLAIM_${rewardType}`, result, createdAt: FieldValue.serverTimestamp() });
     return result;

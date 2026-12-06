@@ -250,17 +250,28 @@ fun RelicsPassScreen(vm: GameViewModel) {
 
 @Composable
 private fun PassCurrencyPill(text: String, accent: androidx.compose.ui.graphics.Color) {
+    val iconRes = if (text.endsWith("RS")) com.example.R.drawable.obj_hud_rs else com.example.R.drawable.obj_hud_coin
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = RoyalColors.NavyCard,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = accent,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = accent
+            )
+        }
     }
 }
 

@@ -181,7 +181,7 @@ fun ShopDialog(vm: GameViewModel) {
                                     offer.currency == CurrencyType.RS -> RoyalButtonTone.AMETHYST
                                     else -> RoyalButtonTone.EMERALD
                                 },
-                                kitIconRes = if (offer.currency == CurrencyType.RA && !alreadyOwned) R.drawable.obj_hud_coin else null,
+                                kitIconRes = if (alreadyOwned) null else if (offer.currency == CurrencyType.RA) R.drawable.obj_hud_coin else R.drawable.obj_hud_rs,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 testTag = "shop_buy_${offer.id}"
                             )

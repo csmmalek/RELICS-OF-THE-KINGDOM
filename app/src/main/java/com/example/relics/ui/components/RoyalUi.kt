@@ -150,27 +150,27 @@ fun RoyalButton(
             contentColor = RoyalColors.NavyDeep
         }
         RoyalButtonTone.EMERALD -> {
-            topGlow = Color(0xFFA8FFD2)
-            midFill = Color(0xFF28DB6F)
-            deepFill = Color(0xFF0A7A3A)
-            lipColor = Color(0xFF064821)
-            rimColor = Color(0xFF9DF7C9)
+            topGlow = Color(0xFFBFF58A)
+            midFill = Color(0xFF45C93A)
+            deepFill = Color(0xFF1F8F26)
+            lipColor = Color(0xFF0F5A1A)
+            rimColor = Color(0xFFD7FFB0)
             contentColor = Color.White
         }
         RoyalButtonTone.CRIMSON -> {
-            topGlow = Color(0xFFFFBAC2)
-            midFill = Color(0xFFF03048)
-            deepFill = Color(0xFF8B0D20)
-            lipColor = Color(0xFF520512)
-            rimColor = Color(0xFFFF9CA9)
+            topGlow = Color(0xFFFFB0A8)
+            midFill = Color(0xFFF03A38)
+            deepFill = Color(0xFFB01414)
+            lipColor = Color(0xFF5E0707)
+            rimColor = Color(0xFFFFC2BA)
             contentColor = Color.White
         }
         RoyalButtonTone.CYAN -> {
-            topGlow = Color(0xFFB3EEFF)
-            midFill = Color(0xFF1E9EF5)
-            deepFill = Color(0xFF0B4894)
-            lipColor = Color(0xFF06295A)
-            rimColor = Color(0xFF9CE7FF)
+            topGlow = Color(0xFF9FD4FF)
+            midFill = Color(0xFF2F86F0)
+            deepFill = Color(0xFF1752C0)
+            lipColor = Color(0xFF0A2C78)
+            rimColor = Color(0xFFBFE2FF)
             contentColor = Color.White
         }
         RoyalButtonTone.AMETHYST -> {
@@ -191,7 +191,7 @@ fun RoyalButton(
         }
     }
 
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -199,18 +199,19 @@ fun RoyalButton(
                 scaleY = scale
                 translationY = pressDrop * 2.5.dp.toPx()
             }
-            .defaultMinSize(minWidth = 48.dp, minHeight = 50.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
             .drawBehind {
-                val radius = 18.dp.toPx()
-                val lipDepth = (4.dp.toPx() * (1f - pressDrop * 0.7f)).coerceAtLeast(1f)
+                val radius = 20.dp.toPx()
+                val lipDepth = (5.dp.toPx() * (1f - pressDrop * 0.7f)).coerceAtLeast(1f)
                 val bodyHeight = (size.height - lipDepth).coerceAtLeast(8f)
 
                 if (enabled && tone != RoyalButtonTone.NAVY) {
+                    // إطار خارجي داكن سميك (أسلوب أزرار Royal Match) يفصل الزر عن أي خلفية.
                     drawRoundRect(
-                        color = midFill.copy(alpha = 0.25f),
-                        topLeft = Offset(-2.dp.toPx(), -1.dp.toPx()),
-                        size = Size(size.width + 4.dp.toPx(), size.height + 4.dp.toPx()),
-                        cornerRadius = CornerRadius(radius + 2.dp.toPx(), radius + 2.dp.toPx())
+                        color = lipColor,
+                        topLeft = Offset(-1.5.dp.toPx(), -1.5.dp.toPx()),
+                        size = Size(size.width + 3.dp.toPx(), size.height + 3.dp.toPx()),
+                        cornerRadius = CornerRadius(radius + 1.5.dp.toPx(), radius + 1.5.dp.toPx())
                     )
                 }
 
@@ -312,7 +313,10 @@ fun RoyalButton(
                 text = text,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (enabled) contentColor else RoyalColors.Slate
+                    color = if (enabled) contentColor else RoyalColors.Slate,
+                    shadow = if (enabled && contentColor == Color.White) {
+                        androidx.compose.ui.graphics.Shadow(color = lipColor, offset = Offset(0f, 3f), blurRadius = 3f)
+                    } else null
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

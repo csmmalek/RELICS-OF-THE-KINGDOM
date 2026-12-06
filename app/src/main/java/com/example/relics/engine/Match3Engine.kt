@@ -147,8 +147,33 @@ object Match3Engine {
             }
         }
 
+        // مربعات 2×2 من نفس النوع (لا تتبع أي صف/عمود ≥3) تولّد «كرة طائرة».
+        val runKeys = hashSetOf<String>()
+        horizontalRuns.forEach { run -> run.forEach { runKeys.add(coordKey(it.row, it.col)) } }
+        verticalRuns.forEach { run -> run.forEach { runKeys.add(coordKey(it.row, it.col)) } }
+        val squareClusters = mutableListOf<MatchCluster>()
+        val squareUsed = hashSetOf<String>()
+        for (r in 0 until rows - 1) {
+            for (c in 0 until cols - 1) {
+                val quad = listOf(GridCoord(r, c), GridCoord(r, c + 1), GridCoord(r + 1, c), GridCoord(r + 1, c + 1))
+                if (quad.any { (mask != null && !isInsideMask(mask, it.row, it.col)) }) continue
+                val pcs = quad.map { board[it.row][it.col] }
+                if (pcs.any { !isMatchable(it) || it!!.special != SpecialType.NONE }) continue
+                val t = pcs[0]!!.type
+                if (pcs.any { it!!.type != t }) continue
+                val keys = quad.map { coordKey(it.row, it.col) }
+                if (keys.any { it in runKeys || it in squareUsed }) continue
+                squareUsed.addAll(keys)
+                val spawn = quad.firstOrNull { coordKey(it.row, it.col) in preferredSpawnKeys } ?: quad[2]
+                squareClusters.add(MatchCluster(quad, keys.toSet(), t, SpecialType.PROPELLER, spawn))
+            }
+        }
+
         if (horizontalRuns.isEmpty() && verticalRuns.isEmpty()) {
-            return MatchAnalysis(emptyList(), emptySet())
+            if (squareClusters.isEmpty()) return MatchAnalysis(emptyList(), emptySet())
+            val keys = linkedSetOf<String>()
+            squareClusters.forEach { keys.addAll(it.cellKeys) }
+            return MatchAnalysis(squareClusters, keys)
         }
 
         data class TaggedRun(
@@ -241,6 +266,7 @@ object Match3Engine {
             )
         }
 
+        clusters.addAll(squareClusters)
         val allMatchedKeys = linkedSetOf<String>()
         clusters.forEach { allMatchedKeys.addAll(it.cellKeys) }
         return MatchAnalysis(clusters, allMatchedKeys)
@@ -263,14 +289,55 @@ object Match3Engine {
         val triggeredBombs: List<GridCoord>,
         val triggeredRows: List<Int>,
         val triggeredCols: List<Int>,
-        val triggeredSealCoord: GridCoord?
+        val triggeredSealCoord: GridCoord?,
+        /** رحلات الكرة الطائرة: (نقطة الانطلاق، الهدف). */
+        val propellerFlights: List<Pair<GridCoord, GridCoord>> = emptyList()
     )
+
+    /**
+     * يحدّد هدف الكرة الطائرة بشكل حتمي: أقرب عائق (الأقرب مسافةً ثم الصف ثم العمود)،
+     * وإلا أقرب قطعة خاصة، وإلا أقرب قطعة عادية بعد الجوار المباشر. [exclude] أهداف سبق اختيارها.
+     */
+    fun pickPropellerTarget(
+        from: GridCoord,
+        board: List<List<BoardPiece?>>,
+        mask: List<List<Boolean>>,
+        obstacles: List<List<ObstacleType>>?,
+        exclude: Set<String> = emptySet()
+    ): GridCoord? {
+        var best: GridCoord? = null
+        var bestRank = Int.MAX_VALUE
+        for (r in board.indices) {
+            for (c in board[r].indices) {
+                if (!isInsideMask(mask, r, c)) continue
+                val key = coordKey(r, c)
+                if (key in exclude || (r == from.row && c == from.col)) continue
+                val p = board[r][c] ?: continue
+                val dist = abs(r - from.row) + abs(c - from.col)
+                val hasObstacle = obstacles?.getOrNull(r)?.getOrNull(c).let { it != null && it != ObstacleType.NONE }
+                val tier = when {
+                    hasObstacle -> 0
+                    p.special != SpecialType.NONE -> 1
+                    dist >= 2 -> 2
+                    else -> 3
+                }
+                val rank = tier * 1_000_000 + dist * 10_000 + r * 100 + c
+                if (rank < bestRank) {
+                    bestRank = rank
+                    best = GridCoord(r, c)
+                }
+            }
+        }
+        return best
+    }
 
     fun resolveSpecialSwap(
         board: List<List<BoardPiece?>>,
         mask: List<List<Boolean>>,
         a: GridCoord,
-        b: GridCoord
+        b: GridCoord,
+        obstacles: List<List<ObstacleType>>? = null,
+        sealCharges: Int = 1
     ): SpecialComboResult? {
         val rowsCount = board.size
         val colsCount = board.firstOrNull()?.size ?: 0
@@ -281,6 +348,48 @@ object Match3Engine {
         val spA = pieceA.special
         val spB = pieceB.special
         if (spA == SpecialType.NONE && spB == SpecialType.NONE) return null
+
+        if ((spA == SpecialType.PROPELLER || spB == SpecialType.PROPELLER) &&
+            spA != SpecialType.KINGS_SEAL && spB != SpecialType.KINGS_SEAL
+        ) {
+            val propCoord = if (spA == SpecialType.PROPELLER) a else b
+            val other = if (spA == SpecialType.PROPELLER) spB else spA
+            val cleared = linkedSetOf(coordKey(a.row, a.col), coordKey(b.row, b.col))
+            val bombs = mutableListOf<GridCoord>()
+            val rows = mutableListOf<Int>()
+            val cols = mutableListOf<Int>()
+            val flights = mutableListOf<Pair<GridCoord, GridCoord>>()
+            fun cross(c: GridCoord) {
+                cleared.add(coordKey(c.row, c.col))
+                listOf(GridCoord(c.row - 1, c.col), GridCoord(c.row + 1, c.col), GridCoord(c.row, c.col - 1), GridCoord(c.row, c.col + 1))
+                    .filter { isInsideMask(mask, it.row, it.col) }.forEach { cleared.add(coordKey(it.row, it.col)) }
+            }
+            val flightCount = if (other == SpecialType.PROPELLER) 3 else 1
+            val picked = hashSetOf(coordKey(a.row, a.col), coordKey(b.row, b.col))
+            repeat(flightCount) {
+                val t = pickPropellerTarget(propCoord, board, mask, obstacles, picked) ?: return@repeat
+                picked.add(coordKey(t.row, t.col))
+                flights.add(propCoord to t)
+                cross(t)
+                when (other) {
+                    SpecialType.SIEGE_BOMB -> {
+                        bombs.add(t)
+                        area3x3(t, mask).forEach { cleared.add(coordKey(it.row, it.col)) }
+                    }
+                    SpecialType.LIGHTNING_H -> {
+                        rows.add(t.row)
+                        for (c in 0 until colsCount) if (isInsideMask(mask, t.row, c)) cleared.add(coordKey(t.row, c))
+                    }
+                    SpecialType.LIGHTNING_V -> {
+                        cols.add(t.col)
+                        for (r in 0 until rowsCount) if (isInsideMask(mask, r, t.col)) cleared.add(coordKey(r, t.col))
+                    }
+                    else -> Unit
+                }
+            }
+            if (other == SpecialType.NONE) cross(propCoord)
+            return SpecialComboResult(cleared, bombs, rows, cols, null, flights)
+        }
 
         if (spA == SpecialType.KINGS_SEAL && spB == SpecialType.KINGS_SEAL) {
             val all = linkedSetOf<String>()
@@ -318,6 +427,23 @@ object Match3Engine {
                             SpecialType.SIEGE_BOMB -> bombs.add(coord)
                             else -> Unit
                         }
+                    }
+                }
+            }
+            if (sealCharges >= 2) {
+                // الشحنة الثانية: أكثر نوع آخر انتشاراً على اللوحة يُمسح أيضاً.
+                val counts = mutableMapOf<PieceType, Int>()
+                for (r in 0 until rowsCount) for (c in 0 until colsCount) {
+                    val p = board[r][c]
+                    if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.type != partner.type) {
+                        counts[p.type] = (counts[p.type] ?: 0) + 1
+                    }
+                }
+                val second = counts.entries.sortedWith(compareByDescending<Map.Entry<PieceType, Int>> { it.value }.thenBy { it.key.ordinal }).firstOrNull()?.key
+                if (second != null) {
+                    for (r in 0 until rowsCount) for (c in 0 until colsCount) {
+                        val p = board[r][c]
+                        if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.type == second) cleared.add(coordKey(r, c))
                     }
                 }
             }
@@ -409,7 +535,7 @@ object Match3Engine {
                     bombs.add(singleCoord)
                     area3x3(singleCoord, mask).forEach { cell -> cleared.add(coordKey(cell.row, cell.col)) }
                 }
-                SpecialType.KINGS_SEAL, SpecialType.NONE -> Unit
+                SpecialType.KINGS_SEAL, SpecialType.PROPELLER, SpecialType.NONE -> Unit
             }
             if (cleared.size > 1 || bombs.isNotEmpty() || rows.isNotEmpty() || cols.isNotEmpty()) {
                 return SpecialComboResult(cleared, bombs, rows, cols, null)
@@ -423,13 +549,16 @@ object Match3Engine {
         val bombCenters: List<GridCoord>,
         val lightningRows: List<Int>,
         val lightningCols: List<Int>,
-        val sealCoords: List<GridCoord>
+        val sealCoords: List<GridCoord>,
+        val propellerFlights: List<Pair<GridCoord, GridCoord>> = emptyList()
     )
 
     fun expandSpecialChains(
         initialKeys: Set<String>,
         board: List<List<BoardPiece?>>,
-        mask: List<List<Boolean>>
+        mask: List<List<Boolean>>,
+        obstacles: List<List<ObstacleType>>? = null,
+        sealCharges: Int = 1
     ): ExpandedClear {
         val rowsCount = board.size
         val colsCount = board.firstOrNull()?.size ?: 0
@@ -449,6 +578,7 @@ object Match3Engine {
         val rows = mutableListOf<Int>()
         val cols = mutableListOf<Int>()
         val seals = mutableListOf<GridCoord>()
+        val flights = mutableListOf<Pair<GridCoord, GridCoord>>()
 
         while (queue.isNotEmpty()) {
             val coord = queue.removeFirst()
@@ -481,14 +611,31 @@ object Match3Engine {
                             }
                         }
                     }
-                    val targetType = counts.maxByOrNull { it.value }?.key ?: PieceType.ALL.random()
+                    // الشحنة الثانية (سلسلة انتصارات): تُفعَّل الكرة الملونة مرتين فتمسح أكثر نوعين انتشاراً.
+                    val targetTypes = counts.entries
+                        .sortedWith(compareByDescending<Map.Entry<PieceType, Int>> { it.value }.thenBy { it.key.ordinal })
+                        .take(sealCharges.coerceIn(1, 2))
+                        .map { it.key }
+                        .ifEmpty { listOf(PieceType.ALL.first()) }
                     for (r in 0 until rowsCount) {
                         for (c in 0 until colsCount) {
                             val candidate = board[r][c]
-                            if (isInsideMask(mask, r, c) && candidate != null && !candidate.isChest && candidate.type == targetType) {
+                            if (isInsideMask(mask, r, c) && candidate != null && !candidate.isChest && candidate.type in targetTypes) {
                                 added.add(GridCoord(r, c))
                             }
                         }
+                    }
+                }
+                SpecialType.PROPELLER -> {
+                    val t = pickPropellerTarget(coord, board, mask, obstacles, cleared)
+                        ?: pickPropellerTarget(coord, board, mask, obstacles)
+                    added.addAll(
+                        listOf(GridCoord(coord.row - 1, coord.col), GridCoord(coord.row + 1, coord.col), GridCoord(coord.row, coord.col - 1), GridCoord(coord.row, coord.col + 1))
+                            .filter { isInsideMask(mask, it.row, it.col) }
+                    )
+                    if (t != null) {
+                        flights.add(coord to t)
+                        added.add(t)
                     }
                 }
                 SpecialType.NONE -> Unit
@@ -500,7 +647,7 @@ object Match3Engine {
             }
         }
 
-        return ExpandedClear(cleared, bombs, rows, cols, seals)
+        return ExpandedClear(cleared, bombs, rows, cols, seals, flights)
     }
 
     data class BrokenEntry(val coord: GridCoord, val obstacle: ObstacleType)

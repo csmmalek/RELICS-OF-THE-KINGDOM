@@ -35,7 +35,8 @@ enum class SpecialType {
     LIGHTNING_H,
     LIGHTNING_V,
     SIEGE_BOMB,
-    KINGS_SEAL
+    KINGS_SEAL,
+    PROPELLER
 }
 
 @Serializable
@@ -393,6 +394,8 @@ data class PlayerProfile(
     val levelAttempts: Int = 0,
     val levelWins: Int = 0,
     val levelFails: Int = 0,
+    /** انتصارات متتالية (تُصفَّر عند الخسارة). عند ٥ فأكثر تعمل الكرة الملونة مرتين. */
+    val winStreak: Int = 0,
     val playerCode: String = "",
     val nameLocked: Boolean = false,
     val nameChangeCards: Int = 0,
