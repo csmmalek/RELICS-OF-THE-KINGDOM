@@ -344,3 +344,17 @@ test("Friend Challenges & Co-op Level Sharing work for members and block outside
   );
   await assertFails(charlieDb.collection("friendChallenges").doc("chg_1").get());
 });
+
+test("Even admins cannot write balances, progress or bans directly from the client (server RPC only)", async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("users").doc(BOB_UID).set(starterUserPayload(BOB_UID));
+  });
+  const adminDb = testEnv.authenticatedContext("staff_uid_9", { admin: true, staffRole: "ADMIN" }).firestore();
+  const ref = adminDb.collection("users").doc(BOB_UID);
+  const now = new Date(Date.now() - 500);
+  await assertFails(ref.update({ raBalance: 999999, coins: 999999, updatedAt: now }));
+  await assertFails(ref.update({ rsBalance: 5000, updatedAt: now }));
+  await assertFails(ref.update({ highestUnlockedLevel: 500, updatedAt: now }));
+  await assertFails(ref.update({ bannedUntilEpochMs: 9999999999999, accountStatus: "SUSPENDED", updatedAt: now }));
+  await assertFails(ref.update({ powerUps: { SIEGE_BOMB: 99 }, updatedAt: now }));
+});

@@ -263,7 +263,13 @@ class FunctionsClient(private val context: Context) {
         rsDelta: Int,
         shardsDelta: Int,
         accountStatus: String? = null,
-        highestUnlockedLevel: Int? = null
+        highestUnlockedLevel: Int? = null,
+        nameCardsDelta: Int = 0,
+        powerUpDeltas: Map<String, Int> = emptyMap(),
+        displayName: String? = null,
+        bannedUntilEpochMs: Long? = null,
+        banReason: String? = null,
+        reason: String = ""
     ): Result<JsonObject> = callAction(
         action = "adminAction",
         payload = buildJsonObject {
@@ -272,8 +278,36 @@ class FunctionsClient(private val context: Context) {
             put("raDelta", JsonPrimitive(raDelta))
             put("rsDelta", JsonPrimitive(rsDelta))
             put("shardsDelta", JsonPrimitive(shardsDelta))
+            put("nameCardsDelta", JsonPrimitive(nameCardsDelta))
+            if (powerUpDeltas.isNotEmpty()) {
+                put("powerUpDeltas", buildJsonObject { powerUpDeltas.forEach { (k, v) -> put(k, JsonPrimitive(v)) } })
+            }
             if (!accountStatus.isNullOrBlank()) put("accountStatus", JsonPrimitive(accountStatus))
             if (highestUnlockedLevel != null) put("highestUnlockedLevel", JsonPrimitive(highestUnlockedLevel))
+            if (!displayName.isNullOrBlank()) put("displayName", JsonPrimitive(displayName))
+            if (bannedUntilEpochMs != null) put("bannedUntilEpochMs", JsonPrimitive(bannedUntilEpochMs))
+            if (banReason != null) put("banReason", JsonPrimitive(banReason))
+            if (reason.isNotBlank()) put("reason", JsonPrimitive(reason))
+        }
+    )
+
+    suspend fun adminBroadcastGift(
+        broadcastId: String,
+        raBonus: Int,
+        nameCardBonus: Int,
+        powerUpName: String?,
+        powerUpQty: Int
+    ): Result<JsonObject> = callAction(
+        action = "adminAction",
+        payload = buildJsonObject {
+            put("subAction", JsonPrimitive("BROADCAST_GIFT"))
+            put("broadcastId", JsonPrimitive(broadcastId))
+            put("raBonus", JsonPrimitive(raBonus))
+            put("nameCardBonus", JsonPrimitive(nameCardBonus))
+            if (!powerUpName.isNullOrBlank()) {
+                put("powerUpName", JsonPrimitive(powerUpName))
+                put("powerUpQty", JsonPrimitive(powerUpQty))
+            }
         }
     )
 
