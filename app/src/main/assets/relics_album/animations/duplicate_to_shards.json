@@ -1,0 +1,5 @@
+{
+  "durationMs": 900,
+  "particleEffect": "effects/fx_shard_dust.png",
+  "curve": "ease_out_cubic"
+}

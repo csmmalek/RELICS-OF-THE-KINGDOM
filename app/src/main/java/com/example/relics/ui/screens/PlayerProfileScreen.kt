@@ -116,6 +116,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
     val user by vm.currentUser.collectAsStateWithLifecycle()
     val friendshipsState by vm.friendshipsState.collectAsStateWithLifecycle()
     val seasonInfo by vm.leaderboardSeasonInfo.collectAsStateWithLifecycle()
+    val transactions by vm.transactionsState.collectAsStateWithLifecycle()
 
     val isAr = settings.language == GameLanguage.AR
     val xpInfo = remember(profile) { AvatarFrameCatalog.computeXpProgress(profile) }
@@ -327,6 +328,14 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
+                            }
+                            if (profile.legacyPlayerCode.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "(Legacy: ${profile.legacyPlayerCode})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = RoyalColors.CreamMuted
+                                )
                             }
 
                             Spacer(Modifier.height(8.dp))
@@ -576,6 +585,9 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                             )
                             Spacer(Modifier.height(10.dp))
                             val rows = listOf(
+                                strings.raCurrencyLabel to "${profile.effectiveRa}",
+                                strings.rsCurrencyLabel to "${profile.rsBalance}",
+                                strings.relicShardsLabel to "${profile.relicShards}",
                                 (if (isAr) "إجمالي المحاولات / الانتصارات" else "Attempts / Wins") to "${profile.levelAttempts} / ${profile.levelWins}",
                                 (if (isAr) "القطع المطابقة" else "Pieces Matched") to profile.totalPiecesMatched.toString(),
                                 (if (isAr) "القطع الخاصة المصنوعة" else "Specials Forged") to profile.totalSpecialsForged.toString(),
@@ -594,6 +606,69 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                 ) {
                                     Text(text = k, style = MaterialTheme.typography.bodyMedium, color = RoyalColors.CreamMuted)
                                     Text(text = v, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = RoyalColors.Cream)
+                                }
+                            }
+                        }
+
+                        RoyalPanel(borderColor = RoyalColors.Amethyst.copy(alpha = 0.65f)) {
+                            Text(
+                                text = strings.transactionLedgerTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = RoyalColors.GoldBright
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            if (transactions.isEmpty()) {
+                                Text(
+                                    text = strings.transactionLedgerEmpty,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = RoyalColors.CreamMuted
+                                )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    transactions.take(30).forEach { tx ->
+                                        val isPositive = tx.amount >= 0
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(RoyalColors.NavyDeep.copy(alpha = 0.65f))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = tx.type.ifBlank { tx.reason },
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = RoyalColors.Cream,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                if (tx.reason.isNotBlank() && tx.reason != tx.type) {
+                                                    Text(
+                                                        text = tx.reason,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = RoyalColors.CreamMuted,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                val sign = if (isPositive) "+" else ""
+                                                Text(
+                                                    text = "$sign${tx.amount} ${tx.currency}",
+                                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                                    color = if (isPositive) RoyalColors.Emerald else RoyalColors.Crimson
+                                                )
+                                                Text(
+                                                    text = "RA ${tx.balanceAfterRa} • RS ${tx.balanceAfterRs}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = RoyalColors.GoldBright
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

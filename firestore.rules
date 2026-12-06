@@ -372,7 +372,9 @@ service cloud.firestore {
                          ])) ||
                          (isOwner(userId) &&
                           existing().accountStatus != 'SUSPENDED' &&
-                          incoming().diff(existing()).affectedKeys().hasOnly(['publicVisible', 'clanId', 'clanName', 'updatedAt']) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['publicVisible', 'equippedAvatarId', 'equippedFrameId', 'clanId', 'clanName', 'updatedAt']) &&
+                          incoming().equippedAvatarId in get(/databases/$(database)/documents/users/$(userId)).data.get('unlockedAvatars', ['avatar_prince']) &&
+                          (incoming().get('equippedFrameId', '') == '' || incoming().get('equippedFrameId', '') in get(/databases/$(database)/documents/users/$(userId)).data.get('unlockedFrames', [])) &&
                           (incoming().get('clanId', '') == '' || isMemberOfClan(incoming().get('clanId', ''))))
                        );
 

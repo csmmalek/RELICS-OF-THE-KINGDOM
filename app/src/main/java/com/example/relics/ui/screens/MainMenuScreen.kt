@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Explore
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +85,8 @@ import com.example.relics.data.AvatarCatalog
 import com.example.relics.data.AvatarFrameCatalog
 import com.example.relics.data.MetaCatalog
 import com.example.relics.data.MetaProgression
+import com.example.relics.data.RelicsAlbumCatalog
+import com.example.relics.data.RelicsPassCatalog
 import com.example.relics.model.CloudUiState
 import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.model.GameLanguage
@@ -151,12 +155,17 @@ fun MainMenuScreen(vm: GameViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             StatBadgeChip(
                                 icon = Icons.Filled.MonetizationOn,
-                                value = profile.coins.toString(),
+                                value = "${profile.effectiveRa} RA",
                                 tint = RoyalColors.Gold,
                                 kitIconRes = R.drawable.obj_hud_coin
+                            )
+                            StatBadgeChip(
+                                icon = Icons.Filled.AutoAwesome,
+                                value = "${profile.rsBalance} RS",
+                                tint = RoyalColors.Amethyst
                             )
                             StatBadgeChip(
                                 icon = Icons.Filled.Star,
@@ -377,6 +386,14 @@ fun MainMenuScreen(vm: GameViewModel) {
                                     onOpenLiveEvents = { vm.openLiveEvents() },
                                     onOpenMilestones = { vm.openMilestoneVault() }
                                 )
+                                SeasonalPassAndAlbumStrip(
+                                    passTitle = strings.relicsPassTitle,
+                                    passBadge = "${RelicsPassCatalog.currentTierForXp(profile.passXp)}/${RelicsPassCatalog.TOTAL_TIERS}",
+                                    albumTitle = strings.relicsAlbumTitle,
+                                    albumBadge = "${RelicsAlbumCatalog.CARDS.count { (profile.albumCardCounts[it.cardId] ?: 0) > 0 }}/${RelicsAlbumCatalog.CARDS.size}",
+                                    onOpenPass = { vm.navigateToRelicsPass() },
+                                    onOpenAlbum = { vm.navigateToRelicsAlbum() }
+                                )
                                 MetaHubFourTilesGrid(
                                     shopTitle = strings.shopTitle,
                                     dailyTitle = strings.dailyTitle,
@@ -430,6 +447,14 @@ fun MainMenuScreen(vm: GameViewModel) {
                             hasClaimableMilestones = claimableMilestonesCount > 0,
                             onOpenLiveEvents = { vm.openLiveEvents() },
                             onOpenMilestones = { vm.openMilestoneVault() }
+                        )
+                        SeasonalPassAndAlbumStrip(
+                            passTitle = strings.relicsPassTitle,
+                            passBadge = "${RelicsPassCatalog.currentTierForXp(profile.passXp)}/${RelicsPassCatalog.TOTAL_TIERS}",
+                            albumTitle = strings.relicsAlbumTitle,
+                            albumBadge = "${RelicsAlbumCatalog.CARDS.count { (profile.albumCardCounts[it.cardId] ?: 0) > 0 }}/${RelicsAlbumCatalog.CARDS.size}",
+                            onOpenPass = { vm.navigateToRelicsPass() },
+                            onOpenAlbum = { vm.navigateToRelicsAlbum() }
                         )
                         MetaHubFourTilesGrid(
                             shopTitle = strings.shopTitle,
@@ -693,6 +718,40 @@ private fun MetaEventsAndVaultStrip(
             onClick = onOpenMilestones,
             modifier = Modifier.weight(1f),
             testTag = "menu_milestones_button"
+        )
+    }
+}
+
+@Composable
+private fun SeasonalPassAndAlbumStrip(
+    passTitle: String,
+    passBadge: String,
+    albumTitle: String,
+    albumBadge: String,
+    onOpenPass: () -> Unit,
+    onOpenAlbum: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        MetaQuickTile(
+            title = passTitle,
+            badge = passBadge,
+            icon = Icons.Filled.WorkspacePremium,
+            accent = RoyalColors.Amethyst,
+            onClick = onOpenPass,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_relics_pass_button"
+        )
+        MetaQuickTile(
+            title = albumTitle,
+            badge = albumBadge,
+            icon = Icons.Filled.CollectionsBookmark,
+            accent = RoyalColors.GoldBright,
+            onClick = onOpenAlbum,
+            modifier = Modifier.weight(1f),
+            testTag = "menu_relics_album_button"
         )
     }
 }

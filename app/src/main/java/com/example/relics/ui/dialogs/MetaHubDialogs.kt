@@ -20,11 +20,14 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +52,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.relics.data.MetaCatalog
 import com.example.relics.data.MetaProgression
+import com.example.relics.data.RelicsAlbumCatalog
 import com.example.relics.model.CloudUiState
+import com.example.relics.model.CurrencyType
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.OtaSourceLabel
 import com.example.relics.model.OtaSyncPhase
@@ -71,12 +76,15 @@ import com.example.relics.viewmodel.GameViewModel
 fun ShopDialog(vm: GameViewModel) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val strings by vm.strings.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val isPending by vm.isEconomyActionPending.collectAsStateWithLifecycle()
+    val isAr = settings.language == GameLanguage.AR
 
     Dialog(onDismissRequest = { vm.closeShop() }) {
         RoyalPanel(borderColor = RoyalColors.GoldBright) {
             com.example.relics.ui.components.RoyalShopAwningHeader(
                 title = strings.shopTitle,
-                subtitle = "${strings.coinsLabel}: ${profile.coins}",
+                subtitle = "${strings.raCurrencyLabel}: ${profile.effectiveRa} • ${strings.rsCurrencyLabel}: ${profile.rsBalance}",
                 onClose = { vm.closeShop() },
                 closeContentDescription = strings.close,
                 closeTestTag = "shop_close_button"
@@ -84,11 +92,17 @@ fun ShopDialog(vm: GameViewModel) {
             Spacer(Modifier.height(10.dp))
 
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().height(380.dp),
+                modifier = Modifier.fillMaxWidth().height(400.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(MetaCatalog.SHOP_OFFERS, key = { it.id }) { offer ->
+                    val packSpec = offer.packType?.let { pt ->
+                        RelicsAlbumCatalog.PACKS.firstOrNull { it.packType == pt }
+                    }
                     val title = when {
+                        offer.grantsPassPremium -> strings.relicsPassTitle
+                        packSpec != null -> if (isAr) packSpec.titleAr else packSpec.titleEn
+                        offer.grantsRa > 0 -> "+${offer.grantsRa} ${strings.raCurrencyLabel}"
                         offer.isBundle && offer.quantity >= 3 -> strings.megaBundleName
                         offer.isBundle -> strings.bundleName
                         offer.powerUp == PowerUpType.ROYAL_HAMMER -> strings.powerHammer
@@ -98,21 +112,48 @@ fun ShopDialog(vm: GameViewModel) {
                         else -> offer.id
                     }
                     val desc = when {
+                        offer.grantsPassPremium -> if (profile.passPremiumOwned) strings.relicsPassPremiumActive else strings.relicsPassSubtitle
+                        packSpec != null -> if (isAr) "${packSpec.cardCount} بطاقات • ندرة مضمونة: ${packSpec.guaranteedMinRarity.name}" else "${packSpec.cardCount} Cards • ${packSpec.guaranteedMinRarity.name}+"
+                        offer.grantsRa > 0 -> strings.rsCurrencyLabel
                         offer.isBundle && offer.quantity >= 3 -> strings.megaBundleDesc
                         offer.isBundle -> strings.bundleDesc
                         offer.powerUp != null -> strings.ownedLabel(profile.powerUps[offer.powerUp] ?: 0)
                         else -> ""
                     }
-                    val canAfford = profile.coins >= offer.coinCost
+                    val balance = if (offer.currency == CurrencyType.RS) profile.rsBalance else profile.effectiveRa
+                    val alreadyOwned = offer.grantsPassPremium && profile.passPremiumOwned
+                    val canAfford = balance >= offer.coinCost && !alreadyOwned && !isPending
 
                     RoyalPanel(
-                        borderColor = if (offer.isBundle) RoyalColors.GoldBright else RoyalColors.Gold.copy(alpha = 0.45f),
+                        borderColor = when {
+                            offer.currency == CurrencyType.RS -> RoyalColors.Amethyst
+                            offer.isBundle -> RoyalColors.GoldBright
+                            else -> RoyalColors.Gold.copy(alpha = 0.45f)
+                        },
                         containerColor = RoyalColors.NavyCard,
                         contentPadding = PaddingValues(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (offer.isBundle) {
-                                Image(
+                            when {
+                                offer.grantsPassPremium -> Icon(
+                                    imageVector = Icons.Filled.WorkspacePremium,
+                                    contentDescription = title,
+                                    tint = RoyalColors.GoldBright,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                packSpec != null -> Icon(
+                                    imageVector = Icons.Filled.CollectionsBookmark,
+                                    contentDescription = title,
+                                    tint = RoyalColors.Amethyst,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                offer.grantsRa > 0 -> Icon(
+                                    imageVector = Icons.Filled.MonetizationOn,
+                                    contentDescription = title,
+                                    tint = RoyalColors.GoldBright,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                offer.isBundle -> Image(
                                     painter = painterResource(
                                         if (offer.quantity >= 3) R.drawable.obj_chest_purple else R.drawable.obj_chest_gold
                                     ),
@@ -120,8 +161,7 @@ fun ShopDialog(vm: GameViewModel) {
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.size(44.dp)
                                 )
-                            } else {
-                                PowerUpArtwork(
+                                else -> PowerUpArtwork(
                                     powerUp = offer.powerUp ?: PowerUpType.KINGS_SEAL,
                                     contentDescription = title,
                                     modifier = Modifier.size(42.dp)
@@ -130,14 +170,18 @@ fun ShopDialog(vm: GameViewModel) {
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(title, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream)
-                                Text(desc, style = MaterialTheme.typography.bodyMedium, color = RoyalColors.CreamMuted)
+                                Text(desc, style = MaterialTheme.typography.bodySmall, color = RoyalColors.CreamMuted)
                             }
                             RoyalButton(
-                                text = "${offer.coinCost}",
+                                text = if (alreadyOwned) strings.claimed else "${offer.coinCost} ${offer.currency.name}",
                                 onClick = { vm.buyShopOffer(offer) },
                                 enabled = canAfford,
-                                tone = if (canAfford) RoyalButtonTone.EMERALD else RoyalButtonTone.NAVY,
-                                kitIconRes = R.drawable.obj_hud_coin,
+                                tone = when {
+                                    !canAfford -> RoyalButtonTone.NAVY
+                                    offer.currency == CurrencyType.RS -> RoyalButtonTone.AMETHYST
+                                    else -> RoyalButtonTone.EMERALD
+                                },
+                                kitIconRes = if (offer.currency == CurrencyType.RA && !alreadyOwned) R.drawable.obj_hud_coin else null,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 testTag = "shop_buy_${offer.id}"
                             )

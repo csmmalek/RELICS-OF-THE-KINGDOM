@@ -6,21 +6,28 @@ import com.example.relics.data.AvatarCatalog
 import com.example.relics.data.AvatarFrameCatalog
 import com.example.relics.data.LevelCatalog
 import com.example.relics.model.AccountStatus
+import com.example.relics.model.AdminAuditLogItem
+import com.example.relics.model.CardTradeItem
+import com.example.relics.model.ChallengeMode
 import com.example.relics.model.ChatMessage
 import com.example.relics.model.Clan
 import com.example.relics.model.CloudUserProfile
 import com.example.relics.model.EventCategory
 import com.example.relics.model.EventGoalKind
+import com.example.relics.model.FriendChallengeItem
 import com.example.relics.model.Friendship
 import com.example.relics.model.GameConfig
 import com.example.relics.model.GiftCodeSpec
+import com.example.relics.model.LevelBatchRecord
 import com.example.relics.model.LiveEvent
 import com.example.relics.model.PlayerProfile
 import com.example.relics.model.PowerUpType
 import com.example.relics.model.PublicMailItem
 import com.example.relics.model.PublicPlayerCard
 import com.example.relics.model.SupportReportItem
+import com.example.relics.model.TransactionLedgerEntry
 import com.example.relics.model.generateDeterministicPlayerCode
+import com.example.relics.model.isSevenDigitNumericCode
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
@@ -33,6 +40,7 @@ import java.util.UUID
 
 class KingdomRepository(context: Context) {
     private val appContext = context.applicationContext
+    val functionsClient = FunctionsClient(appContext)
 
     private val db: FirebaseFirestore? by lazy {
         if (!AuthHelper.isFirebaseConfigured(appContext)) null
@@ -281,143 +289,109 @@ class KingdomRepository(context: Context) {
             val playerRef = requireDb().collection("players").document(uid)
             path = userRef.path
 
-            val safeName = (profile.displayName.trim().ifBlank { fallbackDisplayName.trim() }.ifBlank { "Royal Hero" }).take(40)
-            val safeAvatar = AvatarCatalog.normalizeAvatarId(profile.equippedAvatarId).take(50)
-            val safeFrame = profile.equippedFrameId?.trim()?.take(50) ?: ""
-            val maxCatalogLevel = maxOf(200, LevelCatalog.levelCatalog.size)
-            val safeLevel = profile.highestUnlockedLevel.coerceIn(1, maxCatalogLevel)
-            val totalStars = profile.totalStars.coerceIn(0, minOf(3000, maxCatalogLevel * 3))
-            val bestScore = profile.bestTotalScore.coerceIn(0, 100_000_000)
-            val unlockedAvatars = AvatarCatalog.computeUnlockedAvatars(profile).take(20)
-            val xpTotal = AvatarFrameCatalog.computeXpProgress(profile).totalXp.coerceIn(0, 100_000_000)
-            val safeFrameShards = profile.frameShards.entries.associate { (k, v) -> k to v.coerceIn(0, 500) }
-            val safeUnlockedFrames = profile.unlockedFrames.take(12)
-            val safeClaimedFrameRewards = profile.claimedFrameRewardIds.take(200)
-            val safeBlockedUids = profile.blockedUids.take(100)
+            val safeName = (profile.displayName.trim().ifBlank { fallbackDisplayName.trim() }.ifBlank { "الأمير الملكي" }).take(40)
 
-            val safePowerUps = PowerUpType.ALL.associate { pu ->
-                pu.name to (profile.powerUps[pu] ?: 0).coerceIn(0, 99999)
-            }
-            val safeStarsMap = profile.levelStars.entries.associate { (k, v) ->
-                k.toString() to v.coerceIn(0, 3)
-            }
-            val safeScoresMap = profile.levelBestScores.entries.associate { (k, v) ->
-                k.toString() to v.coerceIn(0, 100_000_000)
-            }
-            val safeRelicsMap = profile.relicLevels.entries.associate { (k, v) ->
-                k to v.coerceIn(1, 3)
-            }
+            // Server-authoritative bootstrap/migration creates or upgrades users/{uid}, players/{uid}, and playerCodes/{7digit}
+            functionsClient.bootstrapPlayerProfile(safeName)
 
             val existingUserSnap = userRef.get().await()
             val existingPlayerSnap = playerRef.get().await()
 
-            val existingClanId = existingUserSnap.getString("clanId")?.takeIf { it.isNotBlank() }
-            val existingClanName = existingUserSnap.getString("clanName")?.takeIf { it.isNotBlank() }
-            val effectiveClanId = clanId?.trim()?.takeIf { it.isNotBlank() }?.take(128) ?: existingClanId
-            val effectiveClanName = clanName?.trim()?.takeIf { it.isNotBlank() }?.take(40) ?: existingClanName
-            val effectivePlayerCode = existingUserSnap.getString("playerCode")?.takeIf { it.isNotBlank() }
-                ?: profile.playerCode.trim().takeIf { it.isNotBlank() }
+            val effectivePlayerCode = existingUserSnap.getString("playerCode")?.takeIf { isSevenDigitNumericCode(it) }
+                ?: profile.playerCode.trim().takeIf { isSevenDigitNumericCode(it) }
                 ?: generateDeterministicPlayerCode(uid)
 
+            val unlockedAvatarsFromServer = (existingUserSnap.get("unlockedAvatars") as? List<*>)
+                ?.mapNotNull { it as? String }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf("avatar_prince")
+            val unlockedFramesFromServer = (existingUserSnap.get("unlockedFrames") as? List<*>)
+                ?.mapNotNull { it as? String }
+                .orEmpty()
+
+            val requestedAvatar = AvatarCatalog.normalizeAvatarId(profile.equippedAvatarId).take(50)
+            val safeAvatar = if (requestedAvatar in unlockedAvatarsFromServer) requestedAvatar else unlockedAvatarsFromServer.first()
+            val requestedFrame = profile.equippedFrameId?.trim()?.take(50).orEmpty()
+            val safeFrame = if (requestedFrame.isEmpty() || requestedFrame in unlockedFramesFromServer) requestedFrame else ""
+
+            val existingClanId = existingUserSnap.getString("clanId")?.takeIf { it.isNotBlank() }
+            val existingClanName = existingUserSnap.getString("clanName")?.takeIf { it.isNotBlank() }
+            val effectiveClanId = clanId?.trim()?.take(128) ?: existingClanId.orEmpty()
+            val effectiveClanName = clanName?.trim()?.take(40) ?: existingClanName.orEmpty()
+            val safeBlockedUids = profile.blockedUids.distinct().take(100)
+            val safeReadMail = profile.readPublicMailIds.distinct().take(200)
+
             if (!existingUserSnap.exists()) {
+                // Fallback if Cloud Functions was unreachable during offline/local dev: strictly zeroed starter doc matching firestore.rules
+                val starterPowerUps = PowerUpType.ALL.associate { it.name to 0 }
                 val createUserMap = hashMapOf<String, Any>(
                     "userId" to uid,
                     "playerCode" to effectivePlayerCode,
                     "displayName" to safeName,
-                    "nameLocked" to profile.nameLocked,
-                    "nameChangeCards" to profile.nameChangeCards.coerceIn(0, 999),
+                    "nameLocked" to true,
+                    "nameChangeCards" to 0,
                     "bannedUntilEpochMs" to 0L,
                     "banReason" to "",
-                    "readPublicMailIds" to profile.readPublicMailIds.take(200),
-                    "claimedPublicMailIds" to profile.claimedPublicMailIds.take(200),
-                    "redeemedGiftCodes" to profile.redeemedGiftCodes.take(200),
-                    "equippedAvatarId" to safeAvatar,
-                    "equippedFrameId" to safeFrame,
-                    "xp" to xpTotal,
-                    "unlockedFrames" to safeUnlockedFrames,
-                    "frameShards" to safeFrameShards,
-                    "claimedFrameRewardIds" to safeClaimedFrameRewards,
+                    "readPublicMailIds" to safeReadMail,
+                    "claimedPublicMailIds" to emptyList<String>(),
+                    "redeemedGiftCodes" to emptyList<String>(),
+                    "equippedAvatarId" to "avatar_prince",
+                    "equippedFrameId" to "",
+                    "xp" to 0,
+                    "unlockedFrames" to emptyList<String>(),
+                    "frameShards" to emptyMap<String, Int>(),
+                    "claimedFrameRewardIds" to emptyList<String>(),
                     "publicVisible" to profile.profilePublicVisible,
                     "blockedUids" to safeBlockedUids,
-                    "highestUnlockedLevel" to safeLevel,
-                    "coins" to profile.coins.coerceIn(0, 10_000_000),
-                    "totalStars" to totalStars,
-                    "bestScore" to bestScore,
-                    "nightmaresCleared" to profile.clearedNightmares.size.coerceIn(0, 100),
-                    "totalPiecesMatched" to profile.totalPiecesMatched.coerceIn(0, 1_000_000_000),
-                    "totalSpecialsForged" to profile.totalSpecialsForged.coerceIn(0, 1_000_000_000),
-                    "totalObstaclesBroken" to profile.totalObstaclesBroken.coerceIn(0, 1_000_000_000),
-                    "totalLevelsWon" to profile.totalLevelsWon.coerceIn(0, 1_000_000),
-                    "dailyStreakDay" to profile.dailyStreakDay.coerceIn(1, 7),
-                    "lastDailyClaimEpochDay" to profile.lastDailyClaimEpochDay,
+                    "highestUnlockedLevel" to 1,
+                    "coins" to 0,
+                    "raBalance" to 0,
+                    "rsBalance" to 0,
+                    "economySchemaVersion" to 2,
+                    "totalStars" to 0,
+                    "bestScore" to 0,
+                    "nightmaresCleared" to 0,
+                    "totalPiecesMatched" to 0,
+                    "totalSpecialsForged" to 0,
+                    "totalObstaclesBroken" to 0,
+                    "totalLevelsWon" to 0,
+                    "dailyStreakDay" to 1,
+                    "lastDailyClaimEpochDay" to 0L,
                     "accountStatus" to "ACTIVE",
-                    "powerUps" to safePowerUps,
-                    "levelStars" to safeStarsMap,
-                    "levelBestScores" to safeScoresMap,
-                    "relicLevels" to safeRelicsMap,
-                    "equippedRelicIds" to profile.equippedRelicIds.take(5),
-                    "unlockedAvatars" to unlockedAvatars,
-                    "claimedQuestIds" to profile.claimedQuestIds.take(50),
-                    "claimedAchievementIds" to profile.claimedAchievementIds.take(80),
-                    "claimedEventIds" to profile.claimedEventIds.take(100),
-                    "skippedLevels" to profile.skippedLevels.take(500),
-                    "clearedNightmares" to profile.clearedNightmares.map { it.name }.take(100),
-                    "claimedMilestoneLevels" to profile.claimedMilestoneLevels.take(100),
+                    "powerUps" to starterPowerUps,
+                    "levelStars" to emptyMap<String, Int>(),
+                    "levelBestScores" to emptyMap<String, Int>(),
+                    "relicLevels" to emptyMap<String, Int>(),
+                    "equippedRelicIds" to emptyList<String>(),
+                    "unlockedAvatars" to listOf("avatar_prince"),
+                    "claimedQuestIds" to emptyList<String>(),
+                    "claimedAchievementIds" to emptyList<String>(),
+                    "claimedEventIds" to emptyList<String>(),
+                    "skippedLevels" to emptyList<Int>(),
+                    "clearedNightmares" to emptyList<String>(),
+                    "claimedMilestoneLevels" to emptyList<Int>(),
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-                effectiveClanId?.let { createUserMap["clanId"] = it }
-                effectiveClanName?.let { createUserMap["clanName"] = it }
                 userRef.set(createUserMap).await()
             } else {
                 val status = existingUserSnap.getString("accountStatus") ?: "ACTIVE"
                 val bannedUntil = (existingUserSnap.get("bannedUntilEpochMs") as? Number)?.toLong() ?: 0L
                 val isCurrentlyBanned = status == "SUSPENDED" || bannedUntil > System.currentTimeMillis()
                 if (!isCurrentlyBanned) {
-                    val updateUserMap = hashMapOf<String, Any>(
-                        "playerCode" to effectivePlayerCode,
-                        "displayName" to safeName,
-                        "nameLocked" to (existingUserSnap.getBoolean("nameLocked") ?: profile.nameLocked),
-                        "nameChangeCards" to profile.nameChangeCards.coerceIn(0, 999),
-                        "readPublicMailIds" to profile.readPublicMailIds.take(200),
-                        "claimedPublicMailIds" to profile.claimedPublicMailIds.take(200),
-                        "redeemedGiftCodes" to profile.redeemedGiftCodes.take(200),
-                        "equippedAvatarId" to safeAvatar,
-                        "equippedFrameId" to safeFrame,
-                        "xp" to xpTotal,
-                        "unlockedFrames" to safeUnlockedFrames,
-                        "frameShards" to safeFrameShards,
-                        "claimedFrameRewardIds" to safeClaimedFrameRewards,
+                    val safeUpdateMap = hashMapOf<String, Any>(
                         "publicVisible" to profile.profilePublicVisible,
                         "blockedUids" to safeBlockedUids,
-                        "highestUnlockedLevel" to safeLevel,
-                        "coins" to profile.coins.coerceIn(0, 10_000_000),
-                        "totalStars" to totalStars,
-                        "bestScore" to bestScore,
-                        "nightmaresCleared" to profile.clearedNightmares.size.coerceIn(0, 100),
-                        "totalPiecesMatched" to profile.totalPiecesMatched.coerceIn(0, 1_000_000_000),
-                        "totalSpecialsForged" to profile.totalSpecialsForged.coerceIn(0, 1_000_000_000),
-                        "totalObstaclesBroken" to profile.totalObstaclesBroken.coerceIn(0, 1_000_000_000),
-                        "totalLevelsWon" to profile.totalLevelsWon.coerceIn(0, 1_000_000),
-                        "dailyStreakDay" to profile.dailyStreakDay.coerceIn(1, 7),
-                        "lastDailyClaimEpochDay" to profile.lastDailyClaimEpochDay,
-                        "powerUps" to safePowerUps,
-                        "levelStars" to safeStarsMap,
-                        "levelBestScores" to safeScoresMap,
-                        "relicLevels" to safeRelicsMap,
-                        "equippedRelicIds" to profile.equippedRelicIds.take(5),
-                        "unlockedAvatars" to unlockedAvatars,
-                        "claimedQuestIds" to profile.claimedQuestIds.take(50),
-                        "claimedAchievementIds" to profile.claimedAchievementIds.take(80),
-                        "claimedEventIds" to profile.claimedEventIds.take(100),
-                        "skippedLevels" to profile.skippedLevels.take(500),
-                        "clearedNightmares" to profile.clearedNightmares.map { it.name }.take(100),
-                        "claimedMilestoneLevels" to profile.claimedMilestoneLevels.take(100),
+                        "readPublicMailIds" to safeReadMail,
+                        "equippedAvatarId" to safeAvatar,
+                        "equippedFrameId" to safeFrame,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                    effectiveClanId?.let { updateUserMap["clanId"] = it }
-                    effectiveClanName?.let { updateUserMap["clanName"] = it }
-                    userRef.update(updateUserMap).await()
+                    if (clanId != null) {
+                        safeUpdateMap["clanId"] = effectiveClanId
+                        safeUpdateMap["clanName"] = effectiveClanName
+                    }
+                    runCatching { userRef.update(safeUpdateMap).await() }
                 }
             }
 
@@ -427,40 +401,33 @@ class KingdomRepository(context: Context) {
                     "userId" to uid,
                     "playerCode" to effectivePlayerCode,
                     "displayName" to safeName,
-                    "equippedAvatarId" to safeAvatar,
-                    "equippedFrameId" to safeFrame,
-                    "xp" to xpTotal,
-                    "totalStars" to totalStars,
-                    "bestScore" to bestScore,
-                    "highestUnlockedLevel" to safeLevel,
-                    "nightmaresCleared" to profile.clearedNightmares.size.coerceIn(0, 100),
+                    "equippedAvatarId" to "avatar_prince",
+                    "equippedFrameId" to "",
+                    "xp" to 0,
+                    "totalStars" to 0,
+                    "bestScore" to 0,
+                    "highestUnlockedLevel" to 1,
+                    "nightmaresCleared" to 0,
                     "accountStatus" to "ACTIVE",
                     "publicVisible" to profile.profilePublicVisible,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-                effectiveClanId?.let { createPlayerMap["clanId"] = it }
-                effectiveClanName?.let { createPlayerMap["clanName"] = it }
-                playerRef.set(createPlayerMap).await()
+                runCatching { playerRef.set(createPlayerMap).await() }
             } else {
                 val pStatus = existingPlayerSnap.getString("accountStatus") ?: "ACTIVE"
                 if (pStatus != "SUSPENDED") {
-                    val updatePlayerMap = hashMapOf<String, Any>(
-                        "playerCode" to effectivePlayerCode,
-                        "displayName" to safeName,
+                    val safePlayerPatch = hashMapOf<String, Any>(
+                        "publicVisible" to profile.profilePublicVisible,
                         "equippedAvatarId" to safeAvatar,
                         "equippedFrameId" to safeFrame,
-                        "xp" to xpTotal,
-                        "totalStars" to totalStars,
-                        "bestScore" to bestScore,
-                        "highestUnlockedLevel" to safeLevel,
-                        "nightmaresCleared" to profile.clearedNightmares.size.coerceIn(0, 100),
-                        "publicVisible" to profile.profilePublicVisible,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                    effectiveClanId?.let { updatePlayerMap["clanId"] = it }
-                    effectiveClanName?.let { updatePlayerMap["clanName"] = it }
-                    playerRef.update(updatePlayerMap).await()
+                    if (clanId != null) {
+                        safePlayerPatch["clanId"] = effectiveClanId
+                        safePlayerPatch["clanName"] = effectiveClanName
+                    }
+                    runCatching { playerRef.update(safePlayerPatch).await() }
                 }
             }
 
@@ -477,29 +444,44 @@ class KingdomRepository(context: Context) {
         displayName: String,
         avatarId: String,
         frameId: String? = null,
-        nameLocked: Boolean? = null,
-        nameChangeCards: Int? = null
+        @Suppress("UNUSED_PARAMETER") nameLocked: Boolean? = null,
+        @Suppress("UNUSED_PARAMETER") nameChangeCards: Int? = null
     ) {
         var path = "users"
         try {
             val uid = requireUserId()
             val safeName = displayName.trim().take(40)
             require(safeName.isNotEmpty()) { "Display name cannot be empty" }
-            val safeAvatar = AvatarCatalog.normalizeAvatarId(avatarId).take(50)
-            val safeFrame = frameId?.trim()?.take(50) ?: ""
 
             val userRef = requireDb().collection("users").document(uid)
             path = userRef.path
-            if (userRef.get().await().exists()) {
-                val userPatch = hashMapOf<String, Any>(
-                    "displayName" to safeName,
-                    "equippedAvatarId" to safeAvatar,
-                    "equippedFrameId" to safeFrame,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-                nameLocked?.let { userPatch["nameLocked"] = it }
-                nameChangeCards?.let { userPatch["nameChangeCards"] = it.coerceIn(0, 999) }
-                userRef.update(userPatch).await()
+            val userSnap = userRef.get().await()
+            val currentCloudName = userSnap.getString("displayName").orEmpty()
+            if (safeName != currentCloudName) {
+                functionsClient.updatePlayerDisplayName(safeName).getOrThrow()
+            }
+
+            val unlockedAvatars = (userSnap.get("unlockedAvatars") as? List<*>)
+                ?.mapNotNull { it as? String }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf("avatar_prince")
+            val unlockedFrames = (userSnap.get("unlockedFrames") as? List<*>)
+                ?.mapNotNull { it as? String }
+                .orEmpty()
+
+            val requestedAvatar = AvatarCatalog.normalizeAvatarId(avatarId).take(50)
+            val safeAvatar = if (requestedAvatar in unlockedAvatars) requestedAvatar else unlockedAvatars.first()
+            val requestedFrame = frameId?.trim()?.take(50).orEmpty()
+            val safeFrame = if (requestedFrame.isEmpty() || requestedFrame in unlockedFrames) requestedFrame else ""
+
+            if (userSnap.exists()) {
+                userRef.update(
+                    mapOf(
+                        "equippedAvatarId" to safeAvatar,
+                        "equippedFrameId" to safeFrame,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
             }
 
             val playerRef = requireDb().collection("players").document(uid)
@@ -507,7 +489,6 @@ class KingdomRepository(context: Context) {
             if (playerRef.get().await().exists()) {
                 playerRef.update(
                     mapOf(
-                        "displayName" to safeName,
                         "equippedAvatarId" to safeAvatar,
                         "equippedFrameId" to safeFrame,
                         "updatedAt" to FieldValue.serverTimestamp()
@@ -697,24 +678,22 @@ class KingdomRepository(context: Context) {
         }
     }
 
-    suspend fun joinClan(clan: Clan, myCard: PublicPlayerCard) {
+    suspend fun joinClan(clan: Clan, @Suppress("UNUSED_PARAMETER") myCard: PublicPlayerCard) {
         var path = "clans/${clan.id}"
         try {
             val uid = requireUserId()
             require(clan.id.isNotBlank()) { "Invalid clan ID" }
-            if (uid in clan.memberUids) return
-            require(clan.memberUids.size < 30) { "Group is full" }
-            val nextMembers = (clan.memberUids + uid).distinct()
-            val nextStars = (clan.totalStars + myCard.totalStars).coerceIn(0, 100_000)
-
-            requireDb().collection("clans").document(clan.id).update(
-                mapOf(
-                    "memberUids" to nextMembers,
-                    "memberCount" to nextMembers.size,
-                    "totalStars" to nextStars,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            if (uid !in clan.memberUids) {
+                require(clan.memberUids.size < 30) { "Group is full" }
+                val nextMembers = (clan.memberUids + uid).distinct()
+                requireDb().collection("clans").document(clan.id).update(
+                    mapOf(
+                        "memberUids" to nextMembers,
+                        "memberCount" to nextMembers.size,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
 
             path = "users/$uid"
             requireDb().collection("users").document(uid).update(
@@ -722,16 +701,18 @@ class KingdomRepository(context: Context) {
             ).await()
 
             path = "players/$uid"
-            requireDb().collection("players").document(uid).update(
-                mapOf("clanId" to clan.id, "clanName" to clan.name.take(40), "updatedAt" to FieldValue.serverTimestamp())
-            ).await()
+            runCatching {
+                requireDb().collection("players").document(uid).update(
+                    mapOf("clanId" to clan.id, "clanName" to clan.name.take(40), "updatedAt" to FieldValue.serverTimestamp())
+                ).await()
+            }
         } catch (e: Exception) {
             FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
             throw e
         }
     }
 
-    suspend fun leaveClan(clan: Clan, myCard: PublicPlayerCard) {
+    suspend fun leaveClan(clan: Clan, @Suppress("UNUSED_PARAMETER") myCard: PublicPlayerCard) {
         var path = "clans/${clan.id}"
         try {
             val uid = requireUserId()
@@ -742,12 +723,10 @@ class KingdomRepository(context: Context) {
                 clanRef.delete().await()
             } else {
                 val nextMembers = clan.memberUids.filter { it != uid }
-                val nextStars = maxOf(0, clan.totalStars - myCard.totalStars)
                 clanRef.update(
                     mapOf(
                         "memberUids" to nextMembers,
                         "memberCount" to nextMembers.size,
-                        "totalStars" to nextStars,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
@@ -759,9 +738,11 @@ class KingdomRepository(context: Context) {
             ).await()
 
             path = "players/$uid"
-            requireDb().collection("players").document(uid).update(
-                mapOf("clanId" to "", "clanName" to "", "updatedAt" to FieldValue.serverTimestamp())
-            ).await()
+            runCatching {
+                requireDb().collection("players").document(uid).update(
+                    mapOf("clanId" to "", "clanName" to "", "updatedAt" to FieldValue.serverTimestamp())
+                ).await()
+            }
         } catch (e: Exception) {
             FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
             throw e
@@ -1251,39 +1232,18 @@ class KingdomRepository(context: Context) {
     suspend fun redeemGiftCodeAtomic(rawCode: String): GiftCodeSpec {
         val cleanCode = rawCode.trim().uppercase().replace(" ", "")
         require(cleanCode.length >= 3) { "Invalid gift code" }
-        val uid = requireUserId()
-        val path = "giftCodes/$cleanCode"
-        try {
-            val firestore = requireDb()
-            val codeRef = firestore.collection("giftCodes").document(cleanCode)
-            val userRef = firestore.collection("users").document(uid)
-            val now = System.currentTimeMillis()
-            return firestore.runTransaction { tx ->
-                val codeSnap = tx.get(codeRef)
-                val spec = GiftCodeSpec.fromDocument(codeSnap) ?: error("CODE_NOT_FOUND")
-                require(spec.active) { "CODE_INACTIVE" }
-                require(spec.expiresAtMs == 0L || spec.expiresAtMs > now) { "CODE_EXPIRED" }
-                require(spec.usedCount < spec.maxUses) { "CODE_LIMIT_REACHED" }
-
-                val userSnap = tx.get(userRef)
-                val redeemedList = (userSnap.get("redeemedGiftCodes") as? List<*>)
-                    ?.mapNotNull { it as? String } ?: emptyList()
-                require(cleanCode !in redeemedList) { "CODE_ALREADY_REDEEMED" }
-
-                tx.update(codeRef, mapOf(
-                    "usedCount" to spec.usedCount + 1,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ))
-                tx.update(userRef, mapOf(
-                    "redeemedGiftCodes" to (redeemedList + cleanCode).takeLast(200),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ))
-                spec
-            }.await()
-        } catch (e: Exception) {
-            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.WRITE, path)
-            throw e
-        }
+        requireUserId()
+        val data = functionsClient.claimReward(
+            rewardType = "GIFT_CODE",
+            targetId = cleanCode,
+            idempotencyKey = "gift_${cleanCode}_${randomShortId(8)}"
+        ).getOrThrow()
+        val raGain = (data["raDelta"]?.toString()?.toIntOrNull() ?: 0)
+        return GiftCodeSpec(
+            id = cleanCode,
+            code = cleanCode,
+            rewardCoins = raGain
+        )
     }
 
     fun observeMySupportReports(uid: String): Flow<List<SupportReportItem>> = callbackFlow {
@@ -1380,5 +1340,253 @@ class KingdomRepository(context: Context) {
             FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
             throw e
         }
+    }
+
+    // --- Transactions Ledger, 7-Digit Lookup, Clan Members, Album Trades, Friend Challenges & Audit Logs ---
+
+    fun observeTransactions(uid: String): Flow<List<TransactionLedgerEntry>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "users/$uid/transactions"
+        val reg = firestore.collection("users").document(uid).collection("transactions")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(40)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { TransactionLedgerEntry.fromDocument(it) }.orEmpty()
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    fun observeCardTrades(uid: String): Flow<List<CardTradeItem>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "cardTrades"
+        val reg = firestore.collection("cardTrades")
+            .whereArrayContains("memberUids", uid)
+            .limit(40)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { CardTradeItem.fromDocument(it) }
+                    .orEmpty()
+                    .sortedByDescending { it.createdAtMs }
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    fun observeFriendChallenges(uid: String): Flow<List<FriendChallengeItem>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "friendChallenges"
+        val reg = firestore.collection("friendChallenges")
+            .whereArrayContains("memberUids", uid)
+            .limit(40)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { FriendChallengeItem.fromDocument(it) }
+                    .orEmpty()
+                    .sortedByDescending { it.updatedAtMs }
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun createFriendChallenge(
+        myCard: PublicPlayerCard,
+        opponent: PublicPlayerCard,
+        mode: ChallengeMode,
+        levelNumber: Int,
+        note: String = ""
+    ): String {
+        val uid = requireUserId()
+        require(uid != opponent.userId) { "Cannot challenge yourself" }
+        val challengeId = "chal_${randomShortId(14)}"
+        val path = "friendChallenges/$challengeId"
+        try {
+            requireDb().collection("friendChallenges").document(challengeId).set(
+                mapOf(
+                    "creatorUid" to uid,
+                    "opponentUid" to opponent.userId,
+                    "memberUids" to listOf(uid, opponent.userId),
+                    "mode" to mode.name,
+                    "levelNumber" to levelNumber.coerceIn(1, 2000),
+                    "creatorName" to myCard.displayName.trim().ifBlank { "Hero" }.take(40),
+                    "opponentName" to opponent.displayName.trim().ifBlank { "Friend" }.take(40),
+                    "creatorScore" to 0,
+                    "opponentScore" to 0,
+                    "creatorStars" to 0,
+                    "opponentStars" to 0,
+                    "status" to "PENDING",
+                    "winnerUid" to "",
+                    "helperUid" to "",
+                    "note" to note.trim().take(160),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            return challengeId
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.CREATE, path)
+            throw e
+        }
+    }
+
+    suspend fun updateFriendChallengeProgress(
+        challenge: FriendChallengeItem,
+        score: Int,
+        stars: Int,
+        acceptedOnly: Boolean = false
+    ) {
+        val uid = requireUserId()
+        val path = "friendChallenges/${challenge.id}"
+        try {
+            val isCreator = uid == challenge.creatorUid
+            val nextCreatorScore = if (isCreator) maxOf(challenge.creatorScore, score) else challenge.creatorScore
+            val nextOpponentScore = if (!isCreator) maxOf(challenge.opponentScore, score) else challenge.opponentScore
+            val nextCreatorStars = if (isCreator) maxOf(challenge.creatorStars, stars) else challenge.creatorStars
+            val nextOpponentStars = if (!isCreator) maxOf(challenge.opponentStars, stars) else challenge.opponentStars
+
+            val mode = ChallengeMode.safeParse(challenge.mode)
+            var nextStatus = if (acceptedOnly) "ACCEPTED" else challenge.status
+            var winnerUid = challenge.winnerUid
+            var helperUid = challenge.helperUid
+
+            if (!acceptedOnly) {
+                if (mode == ChallengeMode.COOP_ASSIST) {
+                    if (stars > 0 && !isCreator) {
+                        nextStatus = "COMPLETED"
+                        helperUid = uid
+                        winnerUid = uid
+                    } else if (nextStatus == "PENDING") {
+                        nextStatus = "ACCEPTED"
+                    }
+                } else {
+                    if (nextCreatorScore > 0 && nextOpponentScore > 0) {
+                        nextStatus = "COMPLETED"
+                        winnerUid = if (nextCreatorScore >= nextOpponentScore) challenge.creatorUid else challenge.opponentUid
+                    } else {
+                        nextStatus = "ACCEPTED"
+                    }
+                }
+            }
+
+            requireDb().collection("friendChallenges").document(challenge.id).update(
+                mapOf(
+                    "status" to nextStatus,
+                    "creatorScore" to nextCreatorScore.coerceAtLeast(0),
+                    "opponentScore" to nextOpponentScore.coerceAtLeast(0),
+                    "creatorStars" to nextCreatorStars.coerceIn(0, 3),
+                    "opponentStars" to nextOpponentStars.coerceIn(0, 3),
+                    "winnerUid" to winnerUid,
+                    "helperUid" to helperUid,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
+            throw e
+        }
+    }
+
+    suspend fun declineOrCancelFriendChallenge(challenge: FriendChallengeItem) {
+        val uid = requireUserId()
+        val path = "friendChallenges/${challenge.id}"
+        try {
+            if (challenge.creatorUid == uid) {
+                requireDb().collection("friendChallenges").document(challenge.id).delete().await()
+            } else {
+                requireDb().collection("friendChallenges").document(challenge.id).update(
+                    mapOf("status" to "DECLINED", "updatedAt" to FieldValue.serverTimestamp())
+                ).await()
+            }
+        } catch (e: Exception) {
+            FirestoreErrorHandler.formatAndLog(e, FirestoreOpType.UPDATE, path)
+            throw e
+        }
+    }
+
+    suspend fun lookupPlayerBySevenDigitCode(rawCode: String): PublicPlayerCard? {
+        val code = rawCode.trim()
+        if (!isSevenDigitNumericCode(code)) return null
+        val firestore = requireDb()
+        val codeSnap = runCatching { firestore.collection("playerCodes").document(code).get().await() }.getOrNull()
+        val uid = codeSnap?.getString("uid")?.takeIf { it.isNotBlank() }
+        if (uid != null) {
+            val playerDoc = runCatching { firestore.collection("players").document(uid).get().await() }.getOrNull()
+            playerDoc?.let { PublicPlayerCard.fromDocument(it) }?.let { return it }
+        }
+        val querySnap = runCatching {
+            firestore.collection("players")
+                .whereEqualTo("playerCode", code)
+                .whereEqualTo("publicVisible", true)
+                .limit(1)
+                .get()
+                .await()
+        }.getOrNull()
+        return querySnap?.documents?.firstOrNull()?.let { PublicPlayerCard.fromDocument(it) }
+    }
+
+    suspend fun fetchClanMembers(memberUids: List<String>): List<PublicPlayerCard> {
+        val clean = memberUids.distinct().take(30)
+        if (clean.isEmpty()) return emptyList()
+        val firestore = requireDb()
+        return clean.mapNotNull { memberUid ->
+            runCatching {
+                val snap = firestore.collection("players").document(memberUid).get().await()
+                PublicPlayerCard.fromDocument(snap)
+            }.getOrNull()
+        }.sortedByDescending { it.totalStars }
+    }
+
+    fun observeAdminAuditLogs(uid: String): Flow<List<AdminAuditLogItem>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "adminAuditLogs"
+        val reg = firestore.collection("adminAuditLogs")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .limit(40)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { AdminAuditLogItem.fromDocument(it) }.orEmpty()
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
+    }
+
+    fun observeLevelBatches(uid: String): Flow<List<LevelBatchRecord>> = callbackFlow {
+        val firestore = db ?: run { trySend(emptyList()); awaitClose { }; return@callbackFlow }
+        val path = "levelBatches"
+        val reg = firestore.collection("levelBatches")
+            .orderBy("updatedAt", Query.Direction.DESCENDING)
+            .limit(20)
+            .addSnapshotListener(MetadataChanges.EXCLUDE) { snap, err ->
+                if (err != null) {
+                    if (AuthHelper.safeCurrentUser()?.uid == uid) {
+                        FirestoreErrorHandler.formatAndLog(err, FirestoreOpType.LIST, path)
+                    }
+                    return@addSnapshotListener
+                }
+                val list = snap?.documents?.mapNotNull { LevelBatchRecord.fromDocument(it) }.orEmpty()
+                trySend(list)
+            }
+        awaitClose { reg.remove() }
     }
 }

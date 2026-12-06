@@ -72,8 +72,8 @@ class ModerationAndSpecialMechanicsTest {
         val codeB = generateDeterministicPlayerCode("uid_other_999")
 
         assertEquals(codeA1, codeA2)
-        assertTrue(codeA1.startsWith("RK-"))
-        assertEquals(9, codeA1.length)
+        assertTrue(codeA1.matches(Regex("^[1-9][0-9]{6}$")))
+        assertEquals(7, codeA1.length)
         assertFalse(codeA1 == codeB)
     }
 

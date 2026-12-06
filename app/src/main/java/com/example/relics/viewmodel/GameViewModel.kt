@@ -2,6 +2,7 @@ package com.example.relics.viewmodel
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
@@ -9,32 +10,45 @@ import com.example.relics.audio.HapticKind
 import com.example.relics.audio.HapticsManager
 import com.example.relics.audio.SoundEffect
 import com.example.relics.audio.SoundEngine
+import com.example.relics.data.AlbumAssetLoader
+import com.example.relics.data.AlbumDownloadState
 import com.example.relics.data.AvatarCatalog
 import com.example.relics.data.AvatarFrameCatalog
 import com.example.relics.data.LevelCatalog
 import com.example.relics.data.MetaCatalog
 import com.example.relics.data.MetaProgression
+import com.example.relics.data.RelicsAlbumCatalog
+import com.example.relics.data.RelicsPassCatalog
 import com.example.relics.engine.Match3Engine
 import com.example.relics.firebase.AuthFailure
 import com.example.relics.firebase.AuthHelper
+import com.example.relics.firebase.FirebaseSecuritySelfTest
 import com.example.relics.firebase.KingdomRepository
+import com.example.relics.firebase.RpcPackOpenResult
+import com.example.relics.firebase.SecuritySuiteReport
 import com.example.relics.i18n.GameStrings
 import com.example.relics.i18n.StringsProvider
 import com.example.relics.model.AccountStatus
 import com.example.relics.model.ActiveLevelState
+import com.example.relics.model.AdminAuditLogItem
 import com.example.relics.model.AvatarFrameId
 import com.example.relics.model.BoardPhase
 import com.example.relics.model.BoardPiece
+import com.example.relics.model.CardRarity
+import com.example.relics.model.CardTradeItem
+import com.example.relics.model.ChallengeMode
 import com.example.relics.model.ChatMessage
 import com.example.relics.model.Clan
 import com.example.relics.model.CloudUiState
 import com.example.relics.model.CloudUserProfile
+import com.example.relics.model.CurrencyType
 import com.example.relics.model.DevAuditEntry
 import com.example.relics.model.EditableLevelSpec
 import com.example.relics.model.EventGoalKind
 import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.model.FeaturedCampaignTier
 import com.example.relics.model.FrameShardSource
+import com.example.relics.model.FriendChallengeItem
 import com.example.relics.model.Friendship
 import com.example.relics.model.GameConfig
 import com.example.relics.model.GameLanguage
@@ -44,6 +58,7 @@ import com.example.relics.model.GithubPublishConfig
 import com.example.relics.model.GraphicsQuality
 import com.example.relics.model.GridCoord
 import com.example.relics.model.LeaderboardSeasonInfo
+import com.example.relics.model.LevelBatchRecord
 import com.example.relics.model.LevelDefinition
 import com.example.relics.model.LevelValidationResult
 import com.example.relics.model.LiveEvent
@@ -57,6 +72,7 @@ import com.example.relics.model.OtaConstants
 import com.example.relics.model.OtaPatchMode
 import com.example.relics.model.OtaSourceLabel
 import com.example.relics.model.OtaSyncPhase
+import com.example.relics.model.PackType
 import com.example.relics.model.PieceType
 import com.example.relics.model.PlayerProfile
 import com.example.relics.model.PowerUpType
@@ -69,11 +85,13 @@ import com.example.relics.model.SpecialType
 import com.example.relics.model.StagedInternalUpdate
 import com.example.relics.model.StagedLevelPack
 import com.example.relics.model.SupportReportItem
+import com.example.relics.model.TransactionLedgerEntry
 import com.example.relics.model.VfxEvent
 import com.example.relics.model.VfxKind
 import com.example.relics.model.compareSemver
 import com.example.relics.model.coordKey
 import com.example.relics.model.generateDeterministicPlayerCode
+import com.example.relics.model.isSevenDigitNumericCode
 import com.example.relics.model.parseCoordKey
 import com.example.relics.storage.GithubOtaService
 import com.example.relics.storage.InternalUpdateParseResult
@@ -85,6 +103,8 @@ import com.example.relics.storage.OtaCheckResult
 import com.example.relics.storage.ZipStageResult
 import com.google.firebase.auth.FirebaseUser
 import java.io.InputStream
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -102,7 +122,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
-import java.util.concurrent.atomic.AtomicLong
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -117,7 +137,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val soundEngine = SoundEngine(application)
     private val haptics = HapticsManager(application)
     private val repository = KingdomRepository(application)
+    private val albumAssetLoader = AlbumAssetLoader(application)
+    private val securitySelfTest = FirebaseSecuritySelfTest(application)
     private val nextVfxId = AtomicLong(1L)
+
+    val albumDownloadState: StateFlow<AlbumDownloadState> = albumAssetLoader.state
+    fun getCachedAlbumBitmap(assetPath: String): ImageBitmap? = albumAssetLoader.getCachedBitmap(assetPath)
 
     private val _route = MutableStateFlow(ScreenRoute.MAIN_MENU)
     val route: StateFlow<ScreenRoute> = _route.asStateFlow()
@@ -397,6 +422,54 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _leaderboardSeasonInfo = MutableStateFlow(AvatarFrameCatalog.currentSeasonInfo())
     val leaderboardSeasonInfo: StateFlow<LeaderboardSeasonInfo> = _leaderboardSeasonInfo.asStateFlow()
 
+    // Dual Economy, Ledger, Pass, Album, Clan Roster, Challenges & Security Self-Test States
+    private val _transactionsState = MutableStateFlow<List<TransactionLedgerEntry>>(emptyList())
+    val transactionsState: StateFlow<List<TransactionLedgerEntry>> = _transactionsState.asStateFlow()
+
+    private val _cardTradesState = MutableStateFlow<List<CardTradeItem>>(emptyList())
+    val cardTradesState: StateFlow<List<CardTradeItem>> = _cardTradesState.asStateFlow()
+
+    private val _friendChallengesState = MutableStateFlow<List<FriendChallengeItem>>(emptyList())
+    val friendChallengesState: StateFlow<List<FriendChallengeItem>> = _friendChallengesState.asStateFlow()
+
+    private val _activeChallenge = MutableStateFlow<FriendChallengeItem?>(null)
+    val activeChallenge: StateFlow<FriendChallengeItem?> = _activeChallenge.asStateFlow()
+
+    private val _clanMembersMap = MutableStateFlow<Map<String, List<PublicPlayerCard>>>(emptyMap())
+    val clanMembersMap: StateFlow<Map<String, List<PublicPlayerCard>>> = _clanMembersMap.asStateFlow()
+
+    private val _searchedPlayerResult = MutableStateFlow<PublicPlayerCard?>(null)
+    val searchedPlayerResult: StateFlow<PublicPlayerCard?> = _searchedPlayerResult.asStateFlow()
+
+    private val _searchedPlayerNotFound = MutableStateFlow(false)
+    val searchedPlayerNotFound: StateFlow<Boolean> = _searchedPlayerNotFound.asStateFlow()
+
+    private val _isSearchingPlayer = MutableStateFlow(false)
+    val isSearchingPlayer: StateFlow<Boolean> = _isSearchingPlayer.asStateFlow()
+
+    private val _adminAuditLogsState = MutableStateFlow<List<AdminAuditLogItem>>(emptyList())
+    val adminAuditLogsState: StateFlow<List<AdminAuditLogItem>> = _adminAuditLogsState.asStateFlow()
+
+    private val _levelBatchesState = MutableStateFlow<List<LevelBatchRecord>>(emptyList())
+    val levelBatchesState: StateFlow<List<LevelBatchRecord>> = _levelBatchesState.asStateFlow()
+
+    private val _lastPackOpenResult = MutableStateFlow<RpcPackOpenResult?>(null)
+    val lastPackOpenResult: StateFlow<RpcPackOpenResult?> = _lastPackOpenResult.asStateFlow()
+
+    private val _isEconomyActionPending = MutableStateFlow(false)
+    val isEconomyActionPending: StateFlow<Boolean> = _isEconomyActionPending.asStateFlow()
+
+    private val _securityReportState = MutableStateFlow<SecuritySuiteReport?>(null)
+    val securityReportState: StateFlow<SecuritySuiteReport?> = _securityReportState.asStateFlow()
+
+    private val _isSecurityTestRunning = MutableStateFlow(false)
+    val isSecurityTestRunning: StateFlow<Boolean> = _isSecurityTestRunning.asStateFlow()
+
+    private var albumDownloadJob: Job? = null
+
+    private fun newIdempKey(prefix: String): String =
+        "${prefix}_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}"
+
     // Sync bookkeeping
     private var hasCompletedInitialSync = false
     private var lastCloudStamp: String = ""
@@ -418,8 +491,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _profile.update { prof ->
             val normalizedAvatar = AvatarCatalog.normalizeAvatarId(prof.equippedAvatarId)
             val unlockedAv = AvatarCatalog.computeUnlockedAvatars(prof)
+            val safeCode = if (isSevenDigitNumericCode(prof.playerCode)) prof.playerCode else generateDeterministicPlayerCode(initialSignedInUid)
+            val safeRa = prof.effectiveRa
             prof.copy(
-                playerCode = prof.playerCode.ifBlank { generateDeterministicPlayerCode(initialSignedInUid) },
+                playerCode = safeCode,
+                legacyPlayerCode = prof.legacyPlayerCode.ifBlank {
+                    if (!isSevenDigitNumericCode(prof.playerCode) && prof.playerCode.isNotBlank()) prof.playerCode else ""
+                },
+                coins = safeRa,
+                raBalance = safeRa,
+                economySchemaVersion = max(2, prof.economySchemaVersion),
                 equippedAvatarId = if (normalizedAvatar in unlockedAv) normalizedAvatar else "avatar_prince",
                 unlockedAvatars = unlockedAv,
                 sessionsPlayed = prof.sessionsPlayed + 1
@@ -539,11 +620,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         if (primary != null) {
                             activeCloudClanId = primary.id
                             activeCloudClanName = primary.name
+                            loadClanMembers(primary)
                         }
                         CloudUiState.Success(clans)
                     }
                     .catch { emit(CloudUiState.Error(it.message ?: "Error")) }
             }.collectLatest { _myClansState.value = it }
+        }
+
+        // Transactions Ledger, Card Trades & Friend Challenges listeners
+        viewModelScope.launch {
+            _currentUser.flatMapLatest { user ->
+                if (user == null) flowOf(emptyList())
+                else repository.observeTransactions(user.uid).catch { emit(emptyList()) }
+            }.collectLatest { _transactionsState.value = it }
+        }
+
+        viewModelScope.launch {
+            _currentUser.flatMapLatest { user ->
+                if (user == null) flowOf(emptyList())
+                else repository.observeCardTrades(user.uid).catch { emit(emptyList()) }
+            }.collectLatest { _cardTradesState.value = it }
+        }
+
+        viewModelScope.launch {
+            _currentUser.flatMapLatest { user ->
+                if (user == null) flowOf(emptyList())
+                else repository.observeFriendChallenges(user.uid).catch { emit(emptyList()) }
+            }.collectLatest { _friendChallengesState.value = it }
         }
 
         viewModelScope.launch {
@@ -642,6 +746,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }.collectLatest { _adminSupportReportsState.value = it }
         }
 
+        viewModelScope.launch {
+            combine(_currentUser, _authRefreshTick) { user, _ -> user }
+                .flatMapLatest { user ->
+                    if (user == null || !AuthHelper.isDeveloperUser(user)) flowOf(emptyList())
+                    else repository.observeAdminAuditLogs(user.uid).catch { emit(emptyList()) }
+                }.collectLatest { _adminAuditLogsState.value = it }
+        }
+
+        viewModelScope.launch {
+            combine(_currentUser, _authRefreshTick) { user, _ -> user }
+                .flatMapLatest { user ->
+                    if (user == null || !AuthHelper.isDeveloperUser(user)) flowOf(emptyList())
+                    else repository.observeLevelBatches(user.uid).catch { emit(emptyList()) }
+                }.collectLatest { _levelBatchesState.value = it }
+        }
+
         // Debounced local profile -> cloud push whenever local state changes meaningfully
         viewModelScope.launch {
             _profile.collectLatest { prof ->
@@ -692,6 +812,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _selectedFriendChatId.value = null
         _selectedClanId.value = null
         _showDevConsoleDialog.value = false
+        _transactionsState.value = emptyList()
+        _cardTradesState.value = emptyList()
+        _friendChallengesState.value = emptyList()
+        _activeChallenge.value = null
+        _clanMembersMap.value = emptyMap()
+        _searchedPlayerResult.value = null
+        _searchedPlayerNotFound.value = false
+        _adminAuditLogsState.value = emptyList()
+        _levelBatchesState.value = emptyList()
+        _lastPackOpenResult.value = null
+        _securityReportState.value = null
     }
 
     fun isAccountBannedNow(nowMs: Long = System.currentTimeMillis()): Boolean =
@@ -702,8 +833,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun normalizeLoadedProfile(prof: PlayerProfile, scopeUid: String?): PlayerProfile {
         val normalizedAvatar = AvatarCatalog.normalizeAvatarId(prof.equippedAvatarId)
         val unlockedAv = AvatarCatalog.computeUnlockedAvatars(prof)
+        val safeCode = if (isSevenDigitNumericCode(prof.playerCode)) prof.playerCode else generateDeterministicPlayerCode(scopeUid)
+        val safeRa = prof.effectiveRa
         return prof.copy(
-            playerCode = prof.playerCode.ifBlank { generateDeterministicPlayerCode(scopeUid) },
+            playerCode = safeCode,
+            legacyPlayerCode = prof.legacyPlayerCode.ifBlank {
+                if (!isSevenDigitNumericCode(prof.playerCode) && prof.playerCode.isNotBlank()) prof.playerCode else ""
+            },
+            coins = safeRa,
+            raBalance = safeRa,
+            economySchemaVersion = max(2, prof.economySchemaVersion),
             equippedAvatarId = if (normalizedAvatar in unlockedAv) normalizedAvatar else "avatar_prince",
             unlockedAvatars = unlockedAv
         )
@@ -733,15 +872,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val localSig = profileSyncSignature(cleanAccountProfile)
                 lastPushedSignature = localSig
                 viewModelScope.launch {
+                    val displayName = cleanAccountProfile.displayName.ifBlank { user.displayName ?: "Royal Hero" }
+                    runCatching { repository.functionsClient.bootstrapPlayerProfile(displayName) }
                     runCatching {
                         repository.syncProfileToCloud(
                             profile = cleanAccountProfile,
-                            fallbackDisplayName = user.displayName ?: "Royal Hero"
+                            fallbackDisplayName = displayName
                         )
                     }
                 }
             }
             return
+        }
+
+        if (cloud.economySchemaVersion < 2 || !isSevenDigitNumericCode(cloud.playerCode)) {
+            viewModelScope.launch {
+                val displayName = cloud.displayName.ifBlank { _profile.value.displayName.ifBlank { user.displayName ?: "Royal Hero" } }
+                runCatching { repository.functionsClient.bootstrapPlayerProfile(displayName) }
+            }
         }
 
         _accountStatus.value = AccountStatus.safeParse(cloud.accountStatus)
@@ -758,7 +906,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         if (!hasCompletedInitialSync) {
             hasCompletedInitialSync = true
-            val baseLocal = if (activeScopeHadLocalSave) _profile.value else PlayerProfile(coins = 0, powerUps = emptyMap())
+            val baseLocal = if (activeScopeHadLocalSave) _profile.value else PlayerProfile(coins = 0, raBalance = 0, powerUps = emptyMap())
             val merged = mergeLocalAndCloudProfiles(
                 local = baseLocal,
                 cloud = cloud,
@@ -781,7 +929,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         } else {
-            // Admin edits/gifts apply immediately
+            // Admin edits/gifts and server-authoritative RPC updates apply immediately
             val updated = mergeLocalAndCloudProfiles(_profile.value, cloud, forceRemoteEconomy = true)
             _profile.value = updated
             lastPushedSignature = profileSyncSignature(updated)
@@ -823,6 +971,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             .associateWith { k -> max(local.frameShards[k] ?: 0, cloud.frameShards[k] ?: 0) }
             .filterValues { it > 0 }
 
+        val mergedAlbumCards = (local.albumCardCounts.keys + cloud.albumCardCounts.keys)
+            .distinct()
+            .associateWith { cardId ->
+                val l = local.albumCardCounts[cardId] ?: 0
+                val c = cloud.albumCardCounts[cardId] ?: 0
+                if (forceRemoteEconomy) c.coerceAtLeast(0) else max(l, c)
+            }
+            .filterValues { it > 0 }
+
+        val mergedRa = if (forceRemoteEconomy) cloud.raBalance.coerceAtLeast(0) else max(local.effectiveRa, cloud.raBalance)
+        val mergedCode = when {
+            isSevenDigitNumericCode(cloud.playerCode) -> cloud.playerCode
+            isSevenDigitNumericCode(local.playerCode) -> local.playerCode
+            else -> generateDeterministicPlayerCode(cloud.userId)
+        }
+
         val draft = local.copy(
             highestUnlockedLevel = if (forceRemoteEconomy) {
                 max(1, cloud.highestUnlockedLevel)
@@ -833,7 +997,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             levelBestScores = mergedScores,
             skippedLevels = (local.skippedLevels + cloud.skippedLevels).distinct().sorted(),
             clearedNightmares = mergedNightmares,
-            coins = if (forceRemoteEconomy) cloud.coins.coerceAtLeast(0) else max(local.coins, cloud.coins),
+            coins = mergedRa,
+            raBalance = mergedRa,
+            rsBalance = if (forceRemoteEconomy) cloud.rsBalance.coerceAtLeast(0) else max(local.rsBalance, cloud.rsBalance),
+            economySchemaVersion = max(2, cloud.economySchemaVersion),
+            legacyCoinsMigrated = max(local.legacyCoinsMigrated, cloud.legacyCoinsMigrated),
+            legacyPlayerCode = cloud.legacyPlayerCode.ifBlank { local.legacyPlayerCode },
+            relicShards = if (forceRemoteEconomy) cloud.relicShards.coerceAtLeast(0) else max(local.relicShards, cloud.relicShards),
+            passXp = max(local.passXp, cloud.passXp),
+            passPremiumOwned = local.passPremiumOwned || cloud.passPremiumOwned,
+            passClaimedFreeTiers = (local.passClaimedFreeTiers + cloud.passClaimedFreeTiers).distinct().sorted(),
+            passClaimedPremiumTiers = (local.passClaimedPremiumTiers + cloud.passClaimedPremiumTiers).distinct().sorted(),
+            albumCardCounts = mergedAlbumCards,
+            albumClaimedSetIds = (local.albumClaimedSetIds + cloud.albumClaimedSetIds).distinct(),
+            albumGrandRewardClaimed = local.albumGrandRewardClaimed || cloud.albumGrandRewardClaimed,
+            dailyTradesCount = if (forceRemoteEconomy) cloud.dailyTradesCount else max(local.dailyTradesCount, cloud.dailyTradesCount),
+            dailyTradesEpochDay = max(local.dailyTradesEpochDay, cloud.dailyTradesEpochDay),
             powerUps = mergedPowerUps,
             dailyStreakDay = max(local.dailyStreakDay, cloud.dailyStreakDay).coerceIn(1, 7),
             lastDailyClaimEpochDay = max(local.lastDailyClaimEpochDay, cloud.lastDailyClaimEpochDay),
@@ -856,7 +1035,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             claimedFrameRewardIds = (local.claimedFrameRewardIds + cloud.claimedFrameRewardIds).distinct(),
             profilePublicVisible = cloud.publicVisible,
             blockedUids = (local.blockedUids + cloud.blockedUids).distinct(),
-            playerCode = cloud.playerCode.ifBlank { local.playerCode.ifBlank { generateDeterministicPlayerCode(cloud.userId) } },
+            playerCode = mergedCode,
             nameLocked = local.nameLocked || cloud.nameLocked,
             nameChangeCards = if (forceRemoteEconomy) cloud.nameChangeCards.coerceAtLeast(0) else max(local.nameChangeCards, cloud.nameChangeCards),
             readPublicMailIds = (local.readPublicMailIds + cloud.readPublicMailIds).distinct(),
@@ -874,11 +1053,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val scores = p.levelBestScores.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         val relics = p.relicLevels.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         val shards = p.frameShards.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+        val album = p.albumCardCounts.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         return listOf(
             p.playerCode, p.nameLocked, p.nameChangeCards,
             p.displayName, p.equippedAvatarId, p.equippedFrameId.orEmpty(),
             AvatarFrameCatalog.computeXpProgress(p).totalXp,
-            p.profilePublicVisible, p.highestUnlockedLevel, p.coins,
+            p.profilePublicVisible, p.highestUnlockedLevel, p.effectiveRa, p.rsBalance, p.relicShards,
+            p.passXp, p.passPremiumOwned, p.passClaimedFreeTiers.sorted().joinToString(","),
+            p.passClaimedPremiumTiers.sorted().joinToString(","), album,
+            p.albumClaimedSetIds.sorted().joinToString(","), p.albumGrandRewardClaimed,
             p.totalStars, p.bestTotalScore, p.clearedNightmares.size,
             p.totalPiecesMatched, p.totalSpecialsForged, p.totalObstaclesBroken, p.totalLevelsWon,
             p.dailyStreakDay, p.lastDailyClaimEpochDay,
@@ -904,10 +1087,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val scores = c.levelBestScores.entries.sortedBy { it.key.toIntOrNull() ?: 0 }.joinToString(",") { "${it.key}:${it.value}" }
         val relics = c.relicLevels.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         val shards = c.frameShards.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+        val album = c.albumCardCounts.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
         return listOf(
             c.playerCode, c.nameLocked, c.nameChangeCards,
-            c.displayName, c.equippedAvatarId, c.equippedFrameId,
-            c.xp, c.publicVisible, c.highestUnlockedLevel, c.coins,
+            c.displayName, c.equippedAvatarId, c.equippedFrameId.orEmpty(),
+            c.xp, c.publicVisible, c.highestUnlockedLevel, c.raBalance, c.rsBalance, c.relicShards,
+            c.passXp, c.passPremiumOwned, c.passClaimedFreeTiers.sorted().joinToString(","),
+            c.passClaimedPremiumTiers.sorted().joinToString(","), album,
+            c.albumClaimedSetIds.sorted().joinToString(","), c.albumGrandRewardClaimed,
             c.totalStars, c.bestScore, c.clearedNightmares.size,
             c.totalPiecesMatched, c.totalSpecialsForged, c.totalObstaclesBroken, c.totalLevelsWon,
             c.dailyStreakDay, c.lastDailyClaimEpochDay,
@@ -1242,9 +1429,50 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _route.value = ScreenRoute.DEV_CONSOLE
     }
 
+    fun navigateToRelicsPass() {
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        haptics.trigger(HapticKind.TAP)
+        _route.value = ScreenRoute.RELICS_PASS
+    }
+
+    fun navigateToRelicsAlbum() {
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        haptics.trigger(HapticKind.TAP)
+        _route.value = ScreenRoute.RELICS_ALBUM
+        startAlbumAssetDownload()
+    }
+
+    fun startAlbumAssetDownload() {
+        if (albumDownloadJob?.isActive == true) return
+        albumDownloadJob = viewModelScope.launch {
+            albumAssetLoader.ensureEventAssetsDownloaded()
+        }
+    }
+
+    fun clearPackOpenResult() {
+        _lastPackOpenResult.value = null
+    }
+
+    fun navigateToSecuritySelfTest() {
+        if (!BuildConfig.DEBUG || !isDeveloper.value) return
+        soundEngine.playSfx(SoundEffect.PANEL_OPEN)
+        haptics.trigger(HapticKind.TAP)
+        _route.value = ScreenRoute.SECURITY_SELF_TEST
+    }
+
+    fun runSecuritySelfTest() {
+        if (!BuildConfig.DEBUG || !isDeveloper.value || _isSecurityTestRunning.value) return
+        viewModelScope.launch {
+            _isSecurityTestRunning.value = true
+            _securityReportState.value = securitySelfTest.runFullSuite()
+            _isSecurityTestRunning.value = false
+        }
+    }
+
     fun navigateToMainMenuDirect() {
         stopGameplayTimers()
         _activeLevel.value = null
+        _activeChallenge.value = null
         _isEditorPlaytest.value = false
         _showPauseDialog.value = false
         _showExitConfirmDialog.value = false
@@ -1638,7 +1866,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _authRefreshTick.update { it + 1 }
             _authErrorMessage.value = null
             _authInfoMessage.value = null
-            if (_route.value == ScreenRoute.ONLINE_HUB || _route.value == ScreenRoute.DEV_CONSOLE) {
+            if (_route.value == ScreenRoute.ONLINE_HUB ||
+                _route.value == ScreenRoute.DEV_CONSOLE ||
+                _route.value == ScreenRoute.SECURITY_SELF_TEST
+            ) {
                 _route.value = ScreenRoute.MAIN_MENU
             }
             _showDevConsoleDialog.value = false
@@ -1755,15 +1986,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 nextPower[pu] = (nextPower[pu] ?: 0) + mail.rewardPowerUpCount
             }
         }
+        val gain = mail.rewardCoins.coerceAtLeast(0)
+        val nextRa = prof.effectiveRa + gain
         _profile.update { p ->
             p.copy(
-                coins = p.coins + mail.rewardCoins.coerceAtLeast(0),
-                earnedCoins = p.earnedCoins + mail.rewardCoins.coerceAtLeast(0),
+                coins = nextRa,
+                raBalance = nextRa,
+                earnedCoins = p.earnedCoins + gain,
                 powerUps = nextPower,
                 nameChangeCards = p.nameChangeCards + mail.rewardNameChangeCards.coerceAtLeast(0),
                 readPublicMailIds = (p.readPublicMailIds + mail.id).distinct().takeLast(200),
                 claimedPublicMailIds = (p.claimedPublicMailIds + mail.id).distinct().takeLast(200)
             )
+        }
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("MAIL_GIFT", mail.id, newIdempKey("mail_${mail.id}"))
+            }
         }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
@@ -1902,6 +2141,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return false
         }
         _profile.value = updated
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward(
+                    rewardType = "FRAME_SHARD",
+                    targetId = source.claimId,
+                    idempotencyKey = newIdempKey("shard_${source.claimId}"),
+                    extraFields = mapOf(
+                        "frameId" to JsonPrimitive(source.frameId.name),
+                        "shards" to JsonPrimitive(source.shards)
+                    )
+                )
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
         return true
@@ -1914,6 +2166,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return false
         }
         _profile.value = updated
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward(
+                    rewardType = "FRAME_UNLOCK",
+                    targetId = frameId.name,
+                    idempotencyKey = newIdempKey("frame_${frameId.name}")
+                )
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
         return true
@@ -1978,29 +2239,59 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return res.map { }
     }
 
-    // --- Meta Progression Actions ---
+    // --- Meta Progression & Server-Authoritative Economy Actions ---
 
     fun buyShopOffer(offer: ShopOffer) {
+        if (offer.packType != null) {
+            openAlbumPack(offer.packType)
+            return
+        }
         val prof = _profile.value
-        if (prof.coins < offer.coinCost) {
+        val signedIn = _currentUser.value != null
+        if (!signedIn) {
+            if (offer.currency == CurrencyType.RS || offer.grantsPassPremium || offer.grantsRa > 0) {
+                openAuthPrompt()
+                return
+            }
+            if (prof.effectiveRa < offer.coinCost) {
+                soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                haptics.trigger(HapticKind.ERROR)
+                return
+            }
+            val nextPowerUps = prof.powerUps.toMutableMap()
+            if (offer.isBundle) {
+                PowerUpType.ALL.forEach { pu -> nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + offer.quantity }
+            } else if (offer.powerUp != null) {
+                nextPowerUps[offer.powerUp] = (nextPowerUps[offer.powerUp] ?: 0) + offer.quantity
+            }
+            val nextRa = (prof.effectiveRa - offer.coinCost).coerceAtLeast(0)
+            _profile.value = prof.copy(coins = nextRa, raBalance = nextRa, powerUps = nextPowerUps)
+            soundEngine.playSfx(SoundEffect.REWARD)
+            haptics.trigger(HapticKind.MATCH3)
+            return
+        }
+
+        val balance = if (offer.currency == CurrencyType.RS) prof.rsBalance else prof.effectiveRa
+        if (balance < offer.coinCost) {
             soundEngine.playSfx(SoundEffect.INVALID_SWAP)
             haptics.trigger(HapticKind.ERROR)
             return
         }
-        val nextPowerUps = prof.powerUps.toMutableMap()
-        if (offer.isBundle) {
-            PowerUpType.ALL.forEach { pu ->
-                nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + offer.quantity
-            }
-        } else if (offer.powerUp != null) {
-            nextPowerUps[offer.powerUp] = (nextPowerUps[offer.powerUp] ?: 0) + offer.quantity
+
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.purchaseStoreOffer(offer.id, newIdempKey("store_${offer.id}"))
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.MATCH3)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    haptics.trigger(HapticKind.ERROR)
+                    setOnlineBanner(err.message ?: "Store error")
+                }
+            _isEconomyActionPending.value = false
         }
-        _profile.value = prof.copy(
-            coins = prof.coins - offer.coinCost,
-            powerUps = nextPowerUps
-        )
-        soundEngine.playSfx(SoundEffect.REWARD)
-        haptics.trigger(HapticKind.MATCH3)
     }
 
     fun claimDailyReward() {
@@ -2017,14 +2308,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + 1
         }
         val nextStreak = if (streak >= 7) 1 else streak + 1
+        val nextRa = prof.effectiveRa + tier.coins
         _profile.value = prof.copy(
-            coins = prof.coins + tier.coins,
+            coins = nextRa,
+            raBalance = nextRa,
             earnedCoins = prof.earnedCoins + tier.coins,
             xp = prof.xp + 25,
             powerUps = nextPowerUps,
             dailyStreakDay = nextStreak,
             lastDailyClaimEpochDay = today
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("DAILY", "day_$streak", newIdempKey("daily_$today"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
     }
@@ -2037,13 +2335,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         quest.powerUpReward?.let { pu ->
             nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + 1
         }
+        val nextRa = prof.effectiveRa + quest.coinReward
         _profile.value = prof.copy(
-            coins = prof.coins + quest.coinReward,
+            coins = nextRa,
+            raBalance = nextRa,
             earnedCoins = prof.earnedCoins + quest.coinReward,
             xp = prof.xp + 35,
             powerUps = nextPowerUps,
             claimedQuestIds = prof.claimedQuestIds + quest.id
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("QUEST", quest.id, newIdempKey("quest_${quest.id}"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.MATCH3)
     }
@@ -2052,12 +2357,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val ach = MetaCatalog.ACHIEVEMENT_CATALOG.firstOrNull { it.id == achievementId } ?: return
         val prof = _profile.value
         if (!MetaProgression.isAchievementClaimable(prof, ach)) return
+        val nextRa = prof.effectiveRa + ach.coinReward
         _profile.value = prof.copy(
-            coins = prof.coins + ach.coinReward,
+            coins = nextRa,
+            raBalance = nextRa,
             earnedCoins = prof.earnedCoins + ach.coinReward,
             xp = prof.xp + 50,
             claimedAchievementIds = prof.claimedAchievementIds + ach.id
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("ACHIEVEMENT", ach.id, newIdempKey("ach_${ach.id}"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.MATCH3)
     }
@@ -2072,7 +2384,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val curLv = prof.relicLevels[relicId] ?: 0
         if (curLv >= 3) return
         val cost = if (curLv == 0) relic.restoreCostBase else MetaCatalog.relicUpgradeCost(relic, curLv)
-        if (prof.coins < cost) {
+        if (prof.effectiveRa < cost) {
             soundEngine.playSfx(SoundEffect.INVALID_SWAP)
             haptics.trigger(HapticKind.ERROR)
             return
@@ -2082,11 +2394,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             prof.equippedRelicIds + relicId
         } else prof.equippedRelicIds
 
+        val nextRa = prof.effectiveRa - cost
         _profile.value = prof.copy(
-            coins = prof.coins - cost,
+            coins = nextRa,
+            raBalance = nextRa,
             relicLevels = nextLevels,
             equippedRelicIds = nextEquipped
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.upgradeRelic(relicId, newIdempKey("relic_$relicId"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.SPECIAL)
     }
@@ -2101,6 +2420,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             trimmed + relicId
         }
         _profile.value = prof.copy(equippedRelicIds = nextEquipped)
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.toggleEquipRelic(relicId)
+            }
+        }
         soundEngine.playSfx(SoundEffect.UI_CLICK)
     }
 
@@ -2111,13 +2435,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         milestone.powerUps.forEach { (pu, qty) ->
             nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + qty
         }
+        val nextRa = prof.effectiveRa + milestone.coins
         _profile.value = prof.copy(
-            coins = prof.coins + milestone.coins,
+            coins = nextRa,
+            raBalance = nextRa,
             earnedCoins = prof.earnedCoins + milestone.coins,
             xp = prof.xp + 60,
             powerUps = nextPowerUps,
             claimedMilestoneLevels = (prof.claimedMilestoneLevels + milestone.level).distinct().sorted()
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("MILESTONE", milestone.level.toString(), newIdempKey("ms_${milestone.level}"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
     }
@@ -2143,13 +2474,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         PowerUpType.safeParse(event.rewardPowerUp)?.let { pu ->
             nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + 1
         }
+        val nextRa = prof.effectiveRa + event.rewardCoins
         _profile.value = prof.copy(
-            coins = prof.coins + event.rewardCoins,
+            coins = nextRa,
+            raBalance = nextRa,
             earnedCoins = prof.earnedCoins + event.rewardCoins,
             xp = prof.xp + 55,
             powerUps = nextPowerUps,
             claimedEventIds = prof.claimedEventIds + event.id
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("EVENT", event.id, newIdempKey("evt_${event.id}"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.REWARD)
         haptics.trigger(HapticKind.VICTORY)
         setOnlineBanner(strings.value.rewardsEarned)
@@ -2181,16 +2519,257 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         PowerUpType.safeParse(tier.rewardPowerUp)?.let { pu ->
             nextPowerUps[pu] = (nextPowerUps[pu] ?: 0) + tier.rewardPowerUpCount.coerceIn(1, 10)
         }
+        val nextRa = prof.effectiveRa + tier.rewardCoins
         _profile.value = prof.copy(
-            coins = prof.coins + tier.rewardCoins,
+            coins = nextRa,
+            raBalance = nextRa,
             earnedCoins = prof.earnedCoins + tier.rewardCoins,
             xp = prof.xp + 75,
             powerUps = nextPowerUps,
             claimedEventIds = prof.claimedEventIds + key
         )
+        if (_currentUser.value != null) {
+            viewModelScope.launch {
+                repository.functionsClient.claimReward("EVENT", key, newIdempKey("camp_$key"))
+            }
+        }
         soundEngine.playSfx(SoundEffect.VICTORY)
         haptics.trigger(HapticKind.VICTORY)
         setOnlineBanner(strings.value.rewardsEarned)
+    }
+
+    // --- RELICS PASS & RELICS ALBUM (Season 01: SAVE THE KING) ---
+
+    fun unlockPremiumPass() {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        if (_profile.value.passPremiumOwned || _isEconomyActionPending.value) return
+        if (_profile.value.rsBalance < RelicsPassCatalog.PREMIUM_PRICE_RS) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            haptics.trigger(HapticKind.ERROR)
+            return
+        }
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.purchaseStoreOffer("rs_pass_premium", newIdempKey("pass_prem"))
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.VICTORY)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.relicsPassPremiumActive)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Pass unlock failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun claimPassTier(tier: Int, premium: Boolean) {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        val prof = _profile.value
+        val curTier = RelicsPassCatalog.currentTierForXp(prof.passXp)
+        if (tier > curTier) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        if (premium && !prof.passPremiumOwned) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        val already = if (premium) tier in prof.passClaimedPremiumTiers else tier in prof.passClaimedFreeTiers
+        if (already || _isEconomyActionPending.value) return
+
+        val rewardType = if (premium) "PASS_TIER_PREMIUM" else "PASS_TIER"
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.claimReward(rewardType, tier.toString(), newIdempKey("${rewardType}_$tier"))
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.rewardsEarned)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Claim failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun openAlbumPack(packType: PackType) {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        val spec = RelicsAlbumCatalog.PACKS.firstOrNull { it.packType == packType } ?: return
+        val prof = _profile.value
+        val bal = if (spec.currency == CurrencyType.RS) prof.rsBalance else prof.effectiveRa
+        if (bal < spec.price) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            haptics.trigger(HapticKind.ERROR)
+            return
+        }
+        if (_isEconomyActionPending.value) return
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.openAlbumPack(packType, newIdempKey("pack_${packType.name}"))
+                .onSuccess { res ->
+                    _lastPackOpenResult.value = res
+                    _profile.update { cur ->
+                        val nextCounts = cur.albumCardCounts.toMutableMap()
+                        res.pulledCards.forEach { pulled ->
+                            nextCounts[pulled.cardId] = (nextCounts[pulled.cardId] ?: 0) + 1
+                        }
+                        cur.copy(
+                            coins = res.raBalance,
+                            raBalance = res.raBalance,
+                            rsBalance = res.rsBalance,
+                            relicShards = res.relicShards,
+                            albumCardCounts = nextCounts
+                        )
+                    }
+                    soundEngine.playSfx(SoundEffect.VICTORY)
+                    haptics.trigger(HapticKind.VICTORY)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    haptics.trigger(HapticKind.ERROR)
+                    setOnlineBanner(err.message ?: "Pack open failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun craftAlbumCard(cardId: String) {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        val card = RelicsAlbumCatalog.CARDS_BY_ID[cardId] ?: return
+        val cost = RelicsAlbumCatalog.craftCostShards(card.rarity)
+        if (_profile.value.relicShards < cost || _isEconomyActionPending.value) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            haptics.trigger(HapticKind.ERROR)
+            return
+        }
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.craftAlbumCard(cardId, newIdempKey("craft_$cardId"))
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    haptics.trigger(HapticKind.SPECIAL)
+                    setOnlineBanner(strings.value.rewardsEarned)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Craft failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun claimAlbumSetReward(setId: String) {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        if (setId in _profile.value.albumClaimedSetIds || _isEconomyActionPending.value) return
+        val cards = RelicsAlbumCatalog.cardsForSet(setId)
+        if (cards.any { (_profile.value.albumCardCounts[it.cardId] ?: 0) <= 0 }) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.claimReward("ALBUM_SET", setId, newIdempKey("aset_$setId"))
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.VICTORY)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.rewardsEarned)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Claim failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun claimAlbumGrandReward() {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        if (_profile.value.albumGrandRewardClaimed || _isEconomyActionPending.value) return
+        if (RelicsAlbumCatalog.CARDS.any { (_profile.value.albumCardCounts[it.cardId] ?: 0) <= 0 }) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.claimReward("ALBUM_GRAND", RelicsAlbumCatalog.SEASON_ID, newIdempKey("agrand"))
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.VICTORY)
+                    haptics.trigger(HapticKind.VICTORY)
+                    setOnlineBanner(strings.value.rewardsEarned)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Claim failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun proposeCardTrade(recipientUid: String, offeredCardId: String, requestedCardId: String) {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        val offeredCard = RelicsAlbumCatalog.CARDS_BY_ID[offeredCardId] ?: return
+        if (offeredCard.rarity == CardRarity.ROYAL) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        if ((_profile.value.albumCardCounts[offeredCardId] ?: 0) < 2) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.proposeCardTrade(recipientUid, offeredCardId, requestedCardId)
+                .onSuccess {
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    setOnlineBanner(strings.value.albumTradeTab)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Trade failed")
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
+    fun respondCardTrade(tradeId: String, accept: Boolean) {
+        if (_currentUser.value == null) return
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.respondCardTrade(tradeId, accept)
+                .onSuccess {
+                    soundEngine.playSfx(if (accept) SoundEffect.VICTORY else SoundEffect.UI_CLICK)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    setOnlineBanner(err.message ?: "Trade response failed")
+                }
+            _isEconomyActionPending.value = false
+        }
     }
 
     fun playFeaturedCampaignLevel(levelNumber: Int) {
@@ -2223,7 +2802,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             accountStatus = _accountStatus.value.name,
             publicVisible = p.profilePublicVisible,
             clanId = activeCloudClanId,
-            clanName = activeCloudClanName
+            clanName = activeCloudClanName,
+            playerCode = p.playerCode
         )
     }
 
@@ -2286,6 +2866,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val clanId = repository.createClan(buildMyCard(), name, description, emblemId, true)
                 activeCloudClanId = clanId
                 activeCloudClanName = name.trim()
+                val myUid = _currentUser.value?.uid
+                if (myUid != null) {
+                    _clanMembersMap.update { it + (clanId to listOf(buildMyCard())) }
+                }
                 soundEngine.playSfx(SoundEffect.REWARD)
             }.onFailure { setOnlineBanner(it.message ?: "Error") }
         }
@@ -2298,6 +2882,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 repository.joinClan(clan, buildMyCard())
                 activeCloudClanId = clan.id
                 activeCloudClanName = clan.name
+                loadClanMembers(clan.copy(memberUids = (clan.memberUids + _currentUser.value!!.uid).distinct()))
                 soundEngine.playSfx(SoundEffect.REWARD)
             }.onFailure { setOnlineBanner(it.message ?: "Error") }
         }
@@ -2311,6 +2896,83 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeCloudClanId = null
                 activeCloudClanName = null
                 if (_selectedClanId.value == clan.id) _selectedClanId.value = null
+                _clanMembersMap.update { it - clan.id }
+                soundEngine.playSfx(SoundEffect.UI_CLICK)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun loadClanMembers(clan: Clan) {
+        if (_currentUser.value == null || clan.memberUids.isEmpty()) return
+        viewModelScope.launch {
+            runCatching {
+                val members = repository.fetchClanMembers(clan.memberUids)
+                _clanMembersMap.update { it + (clan.id to members) }
+            }
+        }
+    }
+
+    fun searchPlayerBySevenDigitCode(rawCode: String) {
+        val clean = rawCode.trim()
+        if (!isSevenDigitNumericCode(clean)) {
+            _searchedPlayerResult.value = null
+            _searchedPlayerNotFound.value = true
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            return
+        }
+        viewModelScope.launch {
+            _isSearchingPlayer.value = true
+            _searchedPlayerNotFound.value = false
+            val found = runCatching { repository.lookupPlayerBySevenDigitCode(clean) }.getOrNull()
+            _searchedPlayerResult.value = found
+            _searchedPlayerNotFound.value = (found == null)
+            _isSearchingPlayer.value = false
+            soundEngine.playSfx(if (found != null) SoundEffect.REWARD else SoundEffect.INVALID_SWAP)
+        }
+    }
+
+    fun clearPlayerSearch() {
+        _searchedPlayerResult.value = null
+        _searchedPlayerNotFound.value = false
+    }
+
+    fun createFriendChallenge(opponent: PublicPlayerCard, levelNumber: Int, mode: ChallengeMode, note: String = "") {
+        if (_currentUser.value == null) return
+        viewModelScope.launch {
+            runCatching {
+                repository.createFriendChallenge(
+                    myCard = buildMyCard(),
+                    opponent = opponent,
+                    mode = mode,
+                    levelNumber = levelNumber,
+                    note = note
+                )
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.friendChallengesTitle)
+            }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun launchFriendChallenge(challenge: FriendChallengeItem) {
+        if (_accountStatus.value == AccountStatus.SUSPENDED) {
+            setOnlineBanner(strings.value.accountSuspendedNotice)
+            return
+        }
+        _activeChallenge.value = challenge
+        _isEditorPlaytest.value = false
+        viewModelScope.launch {
+            if (challenge.status == "PENDING") {
+                runCatching { repository.updateFriendChallengeProgress(challenge, 0, 0, acceptedOnly = true) }
+            }
+        }
+        startLevelFromDefinition(LevelCatalog.levelByNumber(challenge.levelNumber), isPlaytest = false)
+    }
+
+    fun declineFriendChallenge(challenge: FriendChallengeItem) {
+        if (_currentUser.value == null) return
+        viewModelScope.launch {
+            runCatching {
+                repository.declineOrCancelFriendChallenge(challenge)
                 soundEngine.playSfx(SoundEffect.UI_CLICK)
             }.onFailure { setOnlineBanner(it.message ?: "Error") }
         }
@@ -2540,6 +3202,71 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 soundEngine.playSfx(SoundEffect.REWARD)
                 setOnlineBanner(strings.value.devSavedSuccess)
             }.onFailure { setOnlineBanner(it.message ?: "Error") }
+        }
+    }
+
+    fun adminUpdatePlayerEconomy(
+        targetUid: String,
+        raDelta: Int,
+        rsDelta: Int,
+        shardsDelta: Int,
+        accountStatus: String? = null,
+        highestUnlockedLevel: Int? = null
+    ) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            repository.functionsClient.adminUpdatePlayerEconomy(
+                targetUid = targetUid,
+                raDelta = raDelta,
+                rsDelta = rsDelta,
+                shardsDelta = shardsDelta,
+                accountStatus = accountStatus,
+                highestUnlockedLevel = highestUnlockedLevel
+            ).onSuccess {
+                recordAudit("CLOUD", "ECONOMY_DELTA", "$targetUid RA:$raDelta RS:$rsDelta Shards:$shardsDelta")
+                soundEngine.playSfx(SoundEffect.REWARD)
+                setOnlineBanner(strings.value.devSavedSuccess)
+            }.onFailure { setOnlineBanner(it.message ?: "Admin RPC failed") }
+        }
+    }
+
+    fun adminSeedSeason01All() {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            repository.functionsClient.adminSeedSeason01All()
+                .onSuccess {
+                    recordAudit("CLOUD", "SEED_SEASON_01", "Seeded Season 01 Pass, Album & Catalog")
+                    soundEngine.playSfx(SoundEffect.VICTORY)
+                    setOnlineBanner(strings.value.devSavedSuccess)
+                }
+                .onFailure { setOnlineBanner(it.message ?: "Seed failed") }
+        }
+    }
+
+    fun adminPublishLevelBatch(batchId: String, startLevel: Int, count: Int = 10) {
+        if (!isDeveloper.value) return
+        val cleanId = batchId.trim().ifBlank { "batch_${startLevel}_${startLevel + count - 1}" }
+        viewModelScope.launch {
+            repository.functionsClient.adminPublishLevelBatch(cleanId, startLevel, count)
+                .onSuccess {
+                    recordAudit("CLOUD", "PUBLISH_BATCH", "$cleanId ($count levels)")
+                    soundEngine.playSfx(SoundEffect.REWARD)
+                    setOnlineBanner(strings.value.devSavedSuccess)
+                }
+                .onFailure { setOnlineBanner(it.message ?: "Batch publish failed") }
+        }
+    }
+
+    fun adminRollbackLevelBatch(batchId: String) {
+        if (!isDeveloper.value) return
+        viewModelScope.launch {
+            repository.functionsClient.adminRollbackLevelBatch(batchId)
+                .onSuccess {
+                    recordAudit("CLOUD", "ROLLBACK_BATCH", batchId)
+                    soundEngine.playSfx(SoundEffect.UI_CLICK)
+                    setOnlineBanner(strings.value.devSavedSuccess)
+                }
+                .onFailure { setOnlineBanner(it.message ?: "Rollback failed") }
         }
     }
 
@@ -3150,6 +3877,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 map[powerUp] = max(0, (map[powerUp] ?: 0) - 1)
                 p.copy(powerUps = map)
             }
+            if (_currentUser.value != null && !_isEditorPlaytest.value) {
+                launch { repository.functionsClient.consumeGameplayPowerUp(powerUp.name) }
+            }
 
             val mask = state.level.cellMask
             val blastKeys = linkedSetOf<String>()
@@ -3570,14 +4300,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 } else p.clearedNightmares
 
                 val xpEarned = 40 + stars * 15 + if (level.nightmareScenario != null) 35 else 0
+                val passXpEarned = 25 + stars * 10
+                val nextRa = p.effectiveRa + coinsEarned
                 val updated = p.copy(
                     highestUnlockedLevel = nextUnlocked,
                     levelStars = nextStars,
                     levelBestScores = nextScores,
                     clearedNightmares = nextNightmares,
-                    coins = p.coins + coinsEarned,
+                    coins = nextRa,
+                    raBalance = nextRa,
                     earnedCoins = p.earnedCoins + coinsEarned,
                     xp = p.xp + xpEarned,
+                    passXp = p.passXp + passXpEarned,
                     powerUps = nextPowerUps,
                     totalLevelsWon = p.totalLevelsWon + 1,
                     levelWins = p.levelWins + 1,
@@ -3587,6 +4321,36 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (isFirstLevel10Clear) {
                 setOnlineBanner(strings.value.level10NameCardRewardNotice)
+            }
+            if (_currentUser.value != null) {
+                val snapAfter = _profile.value
+                val victoryKey = newIdempKey("vic_${level.number}")
+                viewModelScope.launch {
+                    repository.functionsClient.recordLevelVictory(
+                        levelNumber = level.number,
+                        stars = stars,
+                        score = finalScore,
+                        piecesMatched = snapAfter.totalPiecesMatched,
+                        specialsForged = snapAfter.totalSpecialsForged,
+                        obstaclesBroken = snapAfter.totalObstaclesBroken,
+                        coinBonusPercent = state.coinBonusPercent,
+                        nightmareScenario = level.nightmareScenario?.name,
+                        idempotencyKey = victoryKey
+                    )
+                    _activeChallenge.value?.let { chal ->
+                        if (chal.levelNumber == level.number) {
+                            runCatching {
+                                repository.updateFriendChallengeProgress(
+                                    challenge = chal,
+                                    score = finalScore,
+                                    stars = stars,
+                                    acceptedOnly = false
+                                )
+                            }
+                            _activeChallenge.value = null
+                        }
+                    }
+                }
             }
         }
 

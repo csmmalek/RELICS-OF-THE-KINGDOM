@@ -2,13 +2,16 @@ package com.example.relics.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,8 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -27,9 +32,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,17 +63,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.relics.data.AvatarCatalog
+import com.example.relics.model.ChallengeMode
 import com.example.relics.model.ChatMessage
 import com.example.relics.model.Clan
 import com.example.relics.model.CloudUiState
 import com.example.relics.model.FriendshipStatus
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.PowerUpType
+import com.example.relics.model.PublicPlayerCard
 import com.example.relics.ui.components.AnimatedAvatarWithFrame
 import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
@@ -71,24 +89,47 @@ import com.example.relics.viewmodel.GameViewModel
 @Composable
 fun ClansTabContent(vm: GameViewModel) {
     val strings by vm.strings.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
     val myClansState by vm.myClansState.collectAsStateWithLifecycle()
     val openClansState by vm.openClansState.collectAsStateWithLifecycle()
     val selectedClanId by vm.selectedClanId.collectAsStateWithLifecycle()
     val clanMessagesState by vm.clanMessagesState.collectAsStateWithLifecycle()
+    val clanMembersMap by vm.clanMembersMap.collectAsStateWithLifecycle()
     val user by vm.currentUser.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
+    val isAr = settings.language == GameLanguage.AR
 
     var clanName by remember { mutableStateOf("") }
     var clanDesc by remember { mutableStateOf("") }
+    var clanSearchQuery by remember { mutableStateOf("") }
+    var expandedRosterClanId by remember { mutableStateOf<String?>(null) }
 
     val myClans = (myClansState as? CloudUiState.Success)?.data.orEmpty()
     val openClans = (openClansState as? CloudUiState.Success)?.data.orEmpty()
     val myClanIds = myClans.map { it.id }.toSet()
+    val myUid = user?.uid.orEmpty()
+
+    val q = clanSearchQuery.trim()
+    val filteredOpenClans = remember(openClans, myClanIds, q) {
+        openClans.filter { clan ->
+            clan.id !in myClanIds && (q.isEmpty() ||
+                clan.name.contains(q, ignoreCase = true) ||
+                clan.description.contains(q, ignoreCase = true))
+        }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (myClansState is CloudUiState.Error) {
+            item {
+                RoyalPanel(borderColor = RoyalColors.Crimson, containerColor = RoyalColors.NavyCard, contentPadding = PaddingValues(12.dp)) {
+                    Text((myClansState as CloudUiState.Error).message, color = RoyalColors.Crimson)
+                }
+            }
+        }
+
         if (myClans.isEmpty()) {
             item {
                 RoyalPanel(containerColor = RoyalColors.NavyCard) {
@@ -133,29 +174,113 @@ fun ClansTabContent(vm: GameViewModel) {
                 Text(strings.myClanHeader, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Gold)
             }
             items(myClans, key = { it.id }) { clan ->
+                val isExpanded = expandedRosterClanId == clan.id
                 ClanCard(
                     clan = clan,
                     isMember = true,
+                    isAr = isAr,
+                    myUid = myUid,
+                    reduceMotion = settings.reduceMotion,
+                    rosterExpanded = isExpanded,
+                    members = clanMembersMap[clan.id],
                     strings = strings,
                     onJoin = {},
                     onLeave = { vm.leaveClan(clan) },
-                    onOpenChat = { vm.openClanChat(clan.id) }
+                    onOpenChat = { vm.openClanChat(clan.id) },
+                    onToggleRoster = {
+                        if (isExpanded) {
+                            expandedRosterClanId = null
+                        } else {
+                            expandedRosterClanId = clan.id
+                            vm.loadClanMembers(clan)
+                        }
+                    },
+                    onAddFriend = { member -> vm.sendFriendRequest(member) },
+                    onChallengeCoop = { member ->
+                        vm.createFriendChallenge(
+                            opponent = member,
+                            levelNumber = profile.highestUnlockedLevel.coerceAtLeast(1),
+                            mode = ChallengeMode.COOP_ASSIST
+                        )
+                    }
                 )
             }
         }
 
         item {
+            Spacer(Modifier.height(4.dp))
             Text(strings.discoverClansHeader, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cyan)
-        }
-        items(openClans.filter { it.id !in myClanIds }, key = { "open_${it.id}" }) { clan ->
-            ClanCard(
-                clan = clan,
-                isMember = false,
-                strings = strings,
-                onJoin = { vm.joinClan(clan) },
-                onLeave = {},
-                onOpenChat = {}
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = clanSearchQuery,
+                onValueChange = { clanSearchQuery = it },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = RoyalColors.GoldBright) },
+                placeholder = { Text(strings.clanSearchHint) },
+                singleLine = true,
+                colors = royalTextFieldColors(),
+                modifier = Modifier.fillMaxWidth().testTag("clan_search_input")
             )
+        }
+
+        when (openClansState) {
+            is CloudUiState.Loading -> item {
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = RoyalColors.Gold)
+                }
+            }
+            is CloudUiState.Error -> item {
+                Text((openClansState as CloudUiState.Error).message, color = RoyalColors.Crimson)
+            }
+            is CloudUiState.Success -> {
+                if (filteredOpenClans.isEmpty()) {
+                    item {
+                        RoyalPanel(containerColor = RoyalColors.NavyCard, contentPadding = PaddingValues(14.dp)) {
+                            Text(
+                                text = if (q.isNotEmpty()) {
+                                    if (isAr) "لا توجد تحالفات مطابقة للبحث." else "No alliances match your search."
+                                } else {
+                                    if (isAr) "لا توجد تحالفات مفتوحة أخرى حالياً — أنشئ تحالفاً جديداً أعلاه!" else "No other open alliances right now — found one above!"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = RoyalColors.CreamMuted
+                            )
+                        }
+                    }
+                } else {
+                    items(filteredOpenClans, key = { "open_${it.id}" }) { clan ->
+                        val isExpanded = expandedRosterClanId == clan.id
+                        ClanCard(
+                            clan = clan,
+                            isMember = false,
+                            isAr = isAr,
+                            myUid = myUid,
+                            reduceMotion = settings.reduceMotion,
+                            rosterExpanded = isExpanded,
+                            members = clanMembersMap[clan.id],
+                            strings = strings,
+                            onJoin = { vm.joinClan(clan) },
+                            onLeave = {},
+                            onOpenChat = {},
+                            onToggleRoster = {
+                                if (isExpanded) {
+                                    expandedRosterClanId = null
+                                } else {
+                                    expandedRosterClanId = clan.id
+                                    vm.loadClanMembers(clan)
+                                }
+                            },
+                            onAddFriend = { member -> vm.sendFriendRequest(member) },
+                            onChallengeCoop = { member ->
+                                vm.createFriendChallenge(
+                                    opponent = member,
+                                    levelNumber = profile.highestUnlockedLevel.coerceAtLeast(1),
+                                    mode = ChallengeMode.COOP_ASSIST
+                                )
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -164,7 +289,7 @@ fun ClansTabContent(vm: GameViewModel) {
         ChatModalDialog(
             title = activeClan.name,
             messagesState = clanMessagesState,
-            myUid = user?.uid.orEmpty(),
+            myUid = myUid,
             strings = strings,
             onDismiss = { vm.closeClanChat() },
             onSend = { msg -> vm.sendClanChatMessage(activeClan, msg) }
@@ -176,10 +301,18 @@ fun ClansTabContent(vm: GameViewModel) {
 private fun ClanCard(
     clan: Clan,
     isMember: Boolean,
+    isAr: Boolean,
+    myUid: String,
+    reduceMotion: Boolean,
+    rosterExpanded: Boolean,
+    members: List<PublicPlayerCard>?,
     strings: com.example.relics.i18n.GameStrings,
     onJoin: () -> Unit,
     onLeave: () -> Unit,
-    onOpenChat: () -> Unit
+    onOpenChat: () -> Unit,
+    onToggleRoster: () -> Unit,
+    onAddFriend: (PublicPlayerCard) -> Unit,
+    onChallengeCoop: (PublicPlayerCard) -> Unit
 ) {
     RoyalPanel(containerColor = RoyalColors.NavyCard, contentPadding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,7 +337,18 @@ private fun ClanCard(
                     color = RoyalColors.Gold
                 )
             }
+            IconButton(
+                onClick = onToggleRoster,
+                modifier = Modifier.size(48.dp).testTag("clan_roster_toggle_${clan.id}")
+            ) {
+                Icon(
+                    imageVector = if (rosterExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = strings.clanMembersTitle,
+                    tint = RoyalColors.Cyan
+                )
+            }
         }
+
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isMember) {
@@ -237,6 +381,71 @@ private fun ClanCard(
                 )
             }
         }
+
+        if (rosterExpanded) {
+            Spacer(Modifier.height(10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(RoyalColors.NavyDeep.copy(alpha = 0.72f))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Groups, contentDescription = null, tint = RoyalColors.GoldBright, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(strings.clanMembersTitle, style = MaterialTheme.typography.titleSmall, color = RoyalColors.GoldBright)
+                }
+                if (members == null) {
+                    CircularProgressIndicator(color = RoyalColors.Gold, modifier = Modifier.size(22.dp))
+                } else if (members.isEmpty()) {
+                    Text(
+                        text = if (isAr) "لا يوجد أعضاء ظاهرون." else "No visible members.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RoyalColors.CreamMuted
+                    )
+                } else {
+                    members.forEach { member ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AnimatedAvatarWithFrame(
+                                avatarRes = AvatarCatalog.avatarById(member.equippedAvatarId).drawableRes,
+                                frameId = member.equippedFrameId,
+                                size = 34.dp,
+                                reduceMotion = reduceMotion,
+                                contentDescription = member.displayName
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(member.displayName, style = MaterialTheme.typography.labelLarge, color = RoyalColors.Cream, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = "ID: ${member.playerCode} • ★${member.totalStars}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = RoyalColors.Cyan
+                                )
+                            }
+                            if (member.userId != myUid) {
+                                IconButton(
+                                    onClick = { onAddFriend(member) },
+                                    modifier = Modifier.size(48.dp).testTag("clan_member_add_${member.userId}")
+                                ) {
+                                    Icon(Icons.Filled.PersonAdd, contentDescription = strings.addFriendButton, tint = RoyalColors.Emerald)
+                                }
+                                IconButton(
+                                    onClick = { onChallengeCoop(member) },
+                                    modifier = Modifier.size(48.dp).testTag("clan_member_challenge_${member.userId}")
+                                ) {
+                                    Icon(Icons.Filled.SportsEsports, contentDescription = strings.challengeInviteButton, tint = RoyalColors.GoldBright)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -249,7 +458,12 @@ fun FriendsTabContent(vm: GameViewModel) {
     val leaderboardState by vm.leaderboardState.collectAsStateWithLifecycle()
     val selectedFriendChatId by vm.selectedFriendChatId.collectAsStateWithLifecycle()
     val friendMessagesState by vm.friendMessagesState.collectAsStateWithLifecycle()
+    val searchedPlayer by vm.searchedPlayerResult.collectAsStateWithLifecycle()
+    val searchedNotFound by vm.searchedPlayerNotFound.collectAsStateWithLifecycle()
+    val isSearching by vm.isSearchingPlayer.collectAsStateWithLifecycle()
+    val friendChallenges by vm.friendChallengesState.collectAsStateWithLifecycle()
     val user by vm.currentUser.collectAsStateWithLifecycle()
+    val isAr = settings.language == GameLanguage.AR
 
     val myUid = user?.uid.orEmpty()
     val blockedSet = profile.blockedUids.toSet()
@@ -270,13 +484,210 @@ fun FriendsTabContent(vm: GameViewModel) {
     val connectedUids = friendships.flatMap { it.memberUids }.toSet() + myUid + blockedSet
     val suggested = allPlayers.filter { it.userId !in connectedUids && it.publicVisible }.take(15)
 
+    var searchCodeInput by remember { mutableStateOf("") }
+    var selectedChallengeMode by remember { mutableStateOf(ChallengeMode.COOP_ASSIST) }
+    var challengeLevelInput by remember(profile.highestUnlockedLevel) {
+        mutableStateOf(profile.highestUnlockedLevel.coerceAtLeast(1).toString())
+    }
     var activeChatFriendUid by remember { mutableStateOf<String?>(null) }
     var activeChatFriendName by remember { mutableStateOf("") }
+
+    val selectedLevelNum = (challengeLevelInput.toIntOrNull() ?: profile.highestUnlockedLevel).coerceIn(1, 200)
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // 7-Digit Player ID Search Card
+        item {
+            RoyalPanel(borderColor = RoyalColors.Gold.copy(alpha = 0.6f), containerColor = RoyalColors.NavyCard) {
+                Text(strings.searchBySevenDigitIdHint, style = MaterialTheme.typography.titleMedium, color = RoyalColors.GoldBright)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = searchCodeInput,
+                        onValueChange = { raw ->
+                            searchCodeInput = raw.filter(Char::isDigit).take(7)
+                        },
+                        placeholder = { Text("1234567") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = royalTextFieldColors(),
+                        modifier = Modifier.weight(1f).testTag("friend_search_id_input")
+                    )
+                    RoyalButton(
+                        text = strings.searchPlayerButton,
+                        onClick = { vm.searchPlayerBySevenDigitCode(searchCodeInput) },
+                        enabled = searchCodeInput.length == 7 && !isSearching,
+                        tone = RoyalButtonTone.GOLD,
+                        icon = Icons.Filled.Search,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        testTag = "friend_search_id_button"
+                    )
+                }
+
+                if (isSearching) {
+                    Spacer(Modifier.height(8.dp))
+                    CircularProgressIndicator(color = RoyalColors.Gold, modifier = Modifier.size(24.dp))
+                } else if (searchedNotFound) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(strings.playerNotFoundNotice, style = MaterialTheme.typography.bodySmall, color = RoyalColors.Amber)
+                }
+
+                searchedPlayer?.let { found ->
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = RoyalColors.NavyDeep,
+                        border = BorderStroke(1.2.dp, RoyalColors.Emerald)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AnimatedAvatarWithFrame(
+                                    avatarRes = AvatarCatalog.avatarById(found.equippedAvatarId).drawableRes,
+                                    frameId = found.equippedFrameId,
+                                    size = 42.dp,
+                                    reduceMotion = settings.reduceMotion,
+                                    contentDescription = found.displayName
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(found.displayName, style = MaterialTheme.typography.titleSmall, color = RoyalColors.Cream)
+                                    Text("ID: ${found.playerCode} • ★ ${found.totalStars}", style = MaterialTheme.typography.labelSmall, color = RoyalColors.Cyan)
+                                }
+                            }
+                            if (found.userId != myUid) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    RoyalButton(
+                                        text = strings.addFriendButton,
+                                        onClick = { vm.sendFriendRequest(found) },
+                                        modifier = Modifier.weight(1f),
+                                        tone = RoyalButtonTone.EMERALD,
+                                        icon = Icons.Filled.PersonAdd,
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        testTag = "searched_add_friend_button"
+                                    )
+                                    RoyalButton(
+                                        text = strings.challengeInviteButton,
+                                        onClick = { vm.createFriendChallenge(found, selectedLevelNum, selectedChallengeMode) },
+                                        modifier = Modifier.weight(1f),
+                                        tone = RoyalButtonTone.AMETHYST,
+                                        icon = Icons.Filled.SportsEsports,
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        testTag = "searched_challenge_button"
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Challenge & Co-op Level Assist Setup & Active List
+        item {
+            RoyalPanel(borderColor = RoyalColors.Amethyst.copy(alpha = 0.7f), containerColor = RoyalColors.NavyCard) {
+                Text(strings.friendChallengesTitle, style = MaterialTheme.typography.titleMedium, color = RoyalColors.GoldBright)
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = selectedChallengeMode == ChallengeMode.COOP_ASSIST,
+                        onClick = { selectedChallengeMode = ChallengeMode.COOP_ASSIST },
+                        label = { Text(strings.challengeCoopLabel) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = RoyalColors.Emerald,
+                            selectedLabelColor = RoyalColors.NavyDeep,
+                            containerColor = RoyalColors.NavyDeep,
+                            labelColor = RoyalColors.Cream
+                        )
+                    )
+                    FilterChip(
+                        selected = selectedChallengeMode == ChallengeMode.DUEL,
+                        onClick = { selectedChallengeMode = ChallengeMode.DUEL },
+                        label = { Text(strings.challengeDuelLabel) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = RoyalColors.Gold,
+                            selectedLabelColor = RoyalColors.NavyDeep,
+                            containerColor = RoyalColors.NavyDeep,
+                            labelColor = RoyalColors.Cream
+                        )
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = challengeLevelInput,
+                    onValueChange = { challengeLevelInput = it.filter(Char::isDigit).take(3) },
+                    label = { Text(if (isAr) "رقم المرحلة للتحدي أو المساعدة" else "Target Level #") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = royalTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth().testTag("challenge_level_input")
+                )
+            }
+        }
+
+        if (friendChallenges.isNotEmpty()) {
+            items(friendChallenges, key = { "chal_${it.id}" }) { chal ->
+                val modeEnum = ChallengeMode.safeParse(chal.mode)
+                val modeLabel = if (modeEnum == ChallengeMode.COOP_ASSIST) strings.challengeCoopLabel else strings.challengeDuelLabel
+                RoyalPanel(borderColor = RoyalColors.Gold.copy(alpha = 0.55f), containerColor = RoyalColors.NavyCard, contentPadding = PaddingValues(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${chal.creatorName} ⚔ ${chal.opponentName} • ${strings.levelPrefix(chal.levelNumber)}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = RoyalColors.Cream
+                            )
+                            Text(
+                                text = "$modeLabel • ${chal.status}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoyalColors.Cyan
+                            )
+                            Text(
+                                text = "${chal.creatorScore} (★${chal.creatorStars}) vs ${chal.opponentScore} (★${chal.opponentStars})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoyalColors.GoldBright
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RoyalButton(
+                            text = strings.challengePlayButton,
+                            onClick = { vm.launchFriendChallenge(chal) },
+                            modifier = Modifier.weight(1f),
+                            tone = RoyalButtonTone.EMERALD,
+                            icon = Icons.Filled.PlayArrow,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            testTag = "play_challenge_${chal.id}"
+                        )
+                        if (chal.status == "PENDING") {
+                            RoyalButton(
+                                text = strings.declineButton,
+                                onClick = { vm.declineFriendChallenge(chal) },
+                                modifier = Modifier.weight(0.75f),
+                                tone = RoyalButtonTone.CRIMSON,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                testTag = "decline_challenge_${chal.id}"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (incoming.isNotEmpty()) {
             item {
                 Text(strings.pendingRequestsHeader, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Amber)
@@ -318,10 +729,14 @@ fun FriendsTabContent(vm: GameViewModel) {
             val friendUid = if (f.requesterUid == myUid) f.recipientUid else f.requesterUid
             val friendName = if (f.requesterUid == myUid) f.recipientName else f.requesterName
             val friendAvatar = if (f.requesterUid == myUid) f.recipientAvatarId else f.requesterAvatarId
-            val friendCard = playerByUid[friendUid]
+            val friendCard = playerByUid[friendUid] ?: PublicPlayerCard(
+                userId = friendUid,
+                displayName = friendName,
+                equippedAvatarId = friendAvatar
+            )
 
             Surface(
-                onClick = { if (friendCard != null) vm.inspectPlayer(friendCard) },
+                onClick = { if (playerByUid[friendUid] != null) vm.inspectPlayer(friendCard) },
                 shape = RoundedCornerShape(16.dp),
                 color = RoyalColors.NavyCard,
                 border = BorderStroke(1.2.dp, RoyalColors.Gold.copy(alpha = 0.35f)),
@@ -333,13 +748,19 @@ fun FriendsTabContent(vm: GameViewModel) {
                 ) {
                     AnimatedAvatarWithFrame(
                         avatarRes = AvatarCatalog.avatarById(friendAvatar).drawableRes,
-                        frameId = friendCard?.equippedFrameId,
+                        frameId = friendCard.equippedFrameId,
                         size = 44.dp,
                         reduceMotion = settings.reduceMotion,
                         contentDescription = friendName
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(friendName, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream, modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = { vm.createFriendChallenge(friendCard, selectedLevelNum, selectedChallengeMode) },
+                        modifier = Modifier.size(48.dp).testTag("friend_challenge_$friendUid")
+                    ) {
+                        Icon(Icons.Filled.SportsEsports, contentDescription = strings.challengeInviteButton, tint = RoyalColors.GoldBright)
+                    }
                     RoyalButton(
                         text = strings.openChatButton,
                         onClick = {
@@ -382,7 +803,7 @@ fun FriendsTabContent(vm: GameViewModel) {
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(candidate.displayName, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream)
-                        Text("★ ${candidate.totalStars}", style = MaterialTheme.typography.labelSmall, color = RoyalColors.Gold)
+                        Text("ID: ${candidate.playerCode} • ★ ${candidate.totalStars}", style = MaterialTheme.typography.labelSmall, color = RoyalColors.Gold)
                     }
                     RoyalButton(
                         text = strings.addFriendButton,

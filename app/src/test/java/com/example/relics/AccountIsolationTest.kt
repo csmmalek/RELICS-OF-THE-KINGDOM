@@ -24,11 +24,13 @@ class AccountIsolationTest {
         val guestProfile = LocalPreferencesRepository.defaultProfile().copy(
             highestUnlockedLevel = 4,
             coins = 450,
+            raBalance = 450,
             levelStars = mapOf(1 to 3, 2 to 2, 3 to 1)
         )
         val accountAProfile = LocalPreferencesRepository.defaultProfile().copy(
             highestUnlockedLevel = 32,
             coins = 12500,
+            raBalance = 12500,
             levelStars = mapOf(1 to 3, 10 to 3, 31 to 2)
         )
 

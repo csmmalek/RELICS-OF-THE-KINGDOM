@@ -115,11 +115,18 @@ object MetaCatalog {
     )
 
     val SHOP_OFFERS: List<ShopOffer> = listOf(
-        ShopOffer("offer_hammer", PowerUpType.ROYAL_HAMMER, false, 1, 70),
-        ShopOffer("offer_bomb", PowerUpType.SIEGE_BOMB, false, 1, 100),
-        ShopOffer("offer_lightning", PowerUpType.LIGHTNING_SWORD, false, 1, 110),
-        ShopOffer("offer_seal", PowerUpType.KINGS_SEAL, false, 1, 150),
-        ShopOffer("offer_bundle", null, true, 1, 340),
-        ShopOffer("offer_mega_bundle", null, true, 3, 920)
+        ShopOffer("shop_hammer", PowerUpType.ROYAL_HAMMER, false, 1, 120, com.example.relics.model.CurrencyType.RA),
+        ShopOffer("shop_bomb", PowerUpType.SIEGE_BOMB, false, 1, 160, com.example.relics.model.CurrencyType.RA),
+        ShopOffer("shop_lightning", PowerUpType.LIGHTNING_SWORD, false, 1, 180, com.example.relics.model.CurrencyType.RA),
+        ShopOffer("shop_seal", PowerUpType.KINGS_SEAL, false, 1, 240, com.example.relics.model.CurrencyType.RA),
+        ShopOffer("shop_bundle", null, true, 1, 540, com.example.relics.model.CurrencyType.RA),
+        ShopOffer("shop_mega_bundle", null, true, 3, 1450, com.example.relics.model.CurrencyType.RA),
+        ShopOffer("pack_bronze_ra", null, false, 1, 250, com.example.relics.model.CurrencyType.RA, packType = com.example.relics.model.PackType.BRONZE),
+        ShopOffer("pack_silver_ra", null, false, 1, 600, com.example.relics.model.CurrencyType.RA, packType = com.example.relics.model.PackType.SILVER),
+        ShopOffer("rs_ra_pouch", null, false, 1, 45, com.example.relics.model.CurrencyType.RS, grantsRa = 900),
+        ShopOffer("rs_bundle_royal_chest", null, true, 3, 90, com.example.relics.model.CurrencyType.RS),
+        ShopOffer("pack_royal_rs", null, false, 1, 65, com.example.relics.model.CurrencyType.RS, packType = com.example.relics.model.PackType.ROYAL),
+        ShopOffer("pack_legends_rs", null, false, 1, 110, com.example.relics.model.CurrencyType.RS, packType = com.example.relics.model.PackType.LEGENDS),
+        ShopOffer("rs_pass_premium", null, false, 1, 480, com.example.relics.model.CurrencyType.RS, grantsPassPremium = true)
     )
 }

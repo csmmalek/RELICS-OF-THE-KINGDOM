@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
@@ -70,10 +71,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.BuildConfig
 import com.example.relics.data.LevelCatalog
 import com.example.relics.firebase.AuthHelper
 import com.example.relics.i18n.GameStrings
@@ -450,6 +453,10 @@ fun StudioEventsAndEconomyTab(
     val profile by vm.profile.collectAsStateWithLifecycle()
     val remoteConfig by vm.remoteConfig.collectAsStateWithLifecycle()
     val adminEventsState by vm.adminEventsState.collectAsStateWithLifecycle()
+    val levelBatches by vm.levelBatchesState.collectAsStateWithLifecycle()
+
+    var batchIdInput by remember { mutableStateOf("batch_201_210") }
+    var batchStartLevelInput by remember { mutableStateOf("201") }
 
     RoyalPanel(
         borderColor = RoyalColors.Gold.copy(alpha = 0.65f),
@@ -461,9 +468,96 @@ fun StudioEventsAndEconomyTab(
             color = RoyalColors.GoldBright
         )
         Spacer(Modifier.height(6.dp))
-        Text("${if (isAr) "الرصيد الحالي" else "Current Balance"}: ${profile.coins}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.Cream)
+        Text("${strings.raCurrencyLabel}: ${profile.effectiveRa}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.Cream)
+        Text("${strings.rsCurrencyLabel}: ${profile.rsBalance}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.Amethyst)
+        Text("${strings.relicShardsLabel}: ${profile.relicShards}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.Cyan)
         Text("${if (isAr) "عملات مكتسبة من اللعب" else "Earned Gameplay Coins"}: ${profile.earnedCoins}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.Emerald)
         Text("${if (isAr) "عملات إدارية / مشتراة" else "Admin / Purchased Coins"}: ${profile.purchasedCoins}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.Cyan)
+    }
+
+    RoyalPanel(
+        borderColor = PurplePanelBorder,
+        containerColor = PurpleCardContainer
+    ) {
+        Text(
+            text = if (isAr) "تهيئة الموسم 01 ونشر دفعات المراحل (10 مراحل)" else "Season 01 Rollout & 10-Level Batches",
+            style = MaterialTheme.typography.titleMedium,
+            color = RoyalColors.GoldBright
+        )
+        Spacer(Modifier.height(8.dp))
+        RoyalButton(
+            text = strings.devSeedSeason01Button,
+            onClick = { vm.adminSeedSeason01All() },
+            modifier = Modifier.fillMaxWidth(),
+            tone = RoyalButtonTone.GOLD,
+            icon = Icons.Filled.CloudUpload,
+            testTag = "studio_seed_season01_btn"
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = batchIdInput,
+                onValueChange = { batchIdInput = it.take(36) },
+                label = { Text("Batch ID") },
+                singleLine = true,
+                colors = royalTextFieldColors(),
+                modifier = Modifier.weight(1.3f).testTag("studio_batch_id_input")
+            )
+            OutlinedTextField(
+                value = batchStartLevelInput,
+                onValueChange = { batchStartLevelInput = it.filter(Char::isDigit).take(4) },
+                label = { Text(if (isAr) "من مرحلة" else "Start Lv") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = royalTextFieldColors(),
+                modifier = Modifier.weight(0.7f).testTag("studio_batch_start_input")
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        RoyalButton(
+            text = strings.devPublishBatchButton,
+            onClick = {
+                vm.adminPublishLevelBatch(
+                    batchId = batchIdInput,
+                    startLevel = batchStartLevelInput.toIntOrNull() ?: 201,
+                    count = 10
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            tone = RoyalButtonTone.EMERALD,
+            icon = Icons.Filled.Add,
+            testTag = "studio_publish_batch_btn"
+        )
+
+        if (levelBatches.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            levelBatches.take(8).forEach { batch ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(batch.batchId, style = MaterialTheme.typography.labelLarge, color = RoyalColors.Cream)
+                        Text(
+                            text = "${batch.status} • ${batch.levelCount} levels",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (batch.status == "ROLLED_BACK") RoyalColors.Crimson else RoyalColors.Cyan
+                        )
+                    }
+                    RoyalButton(
+                        text = strings.devRollbackBatchButton,
+                        onClick = { vm.adminRollbackLevelBatch(batch.batchId) },
+                        enabled = batch.status != "ROLLED_BACK",
+                        tone = RoyalButtonTone.CRIMSON,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        testTag = "studio_rollback_${batch.batchId}"
+                    )
+                }
+            }
+        }
     }
 
     StudioCloudConfigPanel(remoteConfig = remoteConfig, strings = strings, onSave = { vm.adminSaveConfig(it) })
@@ -482,10 +576,12 @@ fun StudioAnalyticsSecurityTab(
     isAr: Boolean
 ) {
     val context = LocalContext.current
+    val strings by vm.strings.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val user by vm.currentUser.collectAsStateWithLifecycle()
     val adminUsersState by vm.adminUsersState.collectAsStateWithLifecycle()
     val devAuditLog by vm.devAuditLog.collectAsStateWithLifecycle()
+    val cloudAuditLogs by vm.adminAuditLogsState.collectAsStateWithLifecycle()
     val users = (adminUsersState as? CloudUiState.Success)?.data.orEmpty()
     val nowMs = System.currentTimeMillis()
     val bannedCount = users.count { it.bannedUntilEpochMs > nowMs || it.accountStatus == "SUSPENDED" }
@@ -635,6 +731,17 @@ fun StudioAnalyticsSecurityTab(
             style = MaterialTheme.typography.bodySmall,
             color = RoyalColors.Emerald
         )
+        if (BuildConfig.DEBUG) {
+            Spacer(Modifier.height(8.dp))
+            RoyalButton(
+                text = strings.securitySelfTestTitle,
+                onClick = { vm.navigateToSecuritySelfTest() },
+                modifier = Modifier.fillMaxWidth(),
+                tone = RoyalButtonTone.AMETHYST,
+                icon = Icons.Filled.Security,
+                testTag = "studio_security_selftest_btn"
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             text = "${if (isAr) "سجل العمليات" else "Audit Log"} (${devAuditLog.size})",
@@ -644,6 +751,20 @@ fun StudioAnalyticsSecurityTab(
         devAuditLog.take(15).forEach { entry ->
             Text(
                 text = "[${entry.scope}] ${entry.action} — ${entry.detail} (${entry.actor})",
+                style = MaterialTheme.typography.bodySmall,
+                color = RoyalColors.CreamMuted,
+                modifier = Modifier.padding(vertical = 2.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "${strings.devCloudAuditTitle} (${cloudAuditLogs.size})",
+            style = MaterialTheme.typography.labelLarge,
+            color = RoyalColors.Cyan
+        )
+        cloudAuditLogs.take(20).forEach { log ->
+            Text(
+                text = "• ${log.subAction} | ${log.targetUid} | RA ${log.raDelta} RS ${log.rsDelta} (${log.actorEmail})",
                 style = MaterialTheme.typography.bodySmall,
                 color = RoyalColors.CreamMuted,
                 modifier = Modifier.padding(vertical = 2.dp)

@@ -42,12 +42,16 @@ import com.example.relics.ui.dialogs.SupportReportDialog
 import com.example.relics.ui.dialogs.DailyRewardsDialog
 import com.example.relics.ui.screens.DeveloperConsoleScreen
 import com.example.relics.ui.screens.FeaturedEventScreen
+import com.example.relics.ui.screens.FirebaseSecuritySelfTestScreen
 import com.example.relics.ui.screens.GameplayScreen
 import com.example.relics.ui.screens.LevelMapScreen
 import com.example.relics.ui.screens.MainMenuScreen
 import com.example.relics.ui.screens.NightmareHubScreen
 import com.example.relics.ui.screens.OnlineHubScreen
+import com.example.relics.ui.screens.PackOpenResultDialog
 import com.example.relics.ui.screens.PlayerProfileScreen
+import com.example.relics.ui.screens.RelicsAlbumScreen
+import com.example.relics.ui.screens.RelicsPassScreen
 import com.example.relics.ui.theme.RelicsTheme
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
@@ -102,6 +106,7 @@ private fun RelicsAppShell(vm: GameViewModel) {
     val accountStatus by vm.accountStatus.collectAsStateWithLifecycle()
     val activeBanUntilMs by vm.activeBanUntilMs.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
+    val lastPackResult by vm.lastPackOpenResult.collectAsStateWithLifecycle()
 
     val nowMs = System.currentTimeMillis()
     val isAccountBanned = !isDeveloper && (
@@ -128,6 +133,12 @@ private fun RelicsAppShell(vm: GameViewModel) {
                         ScreenRoute.GAMEPLAY -> GameplayScreen(vm = vm)
                         ScreenRoute.PLAYER_PROFILE -> PlayerProfileScreen(vm = vm)
                         ScreenRoute.DEV_CONSOLE -> if (isDeveloper) DeveloperConsoleScreen(vm = vm) else MainMenuScreen(vm = vm)
+                        ScreenRoute.RELICS_PASS -> RelicsPassScreen(vm = vm)
+                        ScreenRoute.RELICS_ALBUM -> RelicsAlbumScreen(vm = vm)
+                        ScreenRoute.SECURITY_SELF_TEST -> {
+                            if (BuildConfig.DEBUG && isDeveloper) FirebaseSecuritySelfTestScreen(vm = vm)
+                            else MainMenuScreen(vm = vm)
+                        }
                     }
 
                     if (route == ScreenRoute.GAMEPLAY && activeLevel?.phase == BoardPhase.VICTORY) {
@@ -216,6 +227,15 @@ private fun RelicsAppShell(vm: GameViewModel) {
                     if (showSupportReport) {
                         BackHandler { vm.closeSupportReportDialog() }
                         SupportReportDialog(vm = vm)
+                    }
+                    lastPackResult?.let { packRes ->
+                        BackHandler { vm.clearPackOpenResult() }
+                        PackOpenResultDialog(
+                            result = packRes,
+                            isAr = settings.language == GameLanguage.AR,
+                            getBitmap = { path -> vm.getCachedAlbumBitmap(path) },
+                            onDismiss = { vm.clearPackOpenResult() }
+                        )
                     }
                     if (isAccountBanned) {
                         BannedLockoutGate(vm = vm)

@@ -129,8 +129,8 @@ fun StudioPlayersModerationTab(
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = RoyalColors.GoldBright) },
             label = {
                 Text(
-                    if (isAr) "بحث بالـ ID (RK-...) أو الاسم أو UID"
-                    else "Search by Player ID (RK-...), Name, or UID"
+                    if (isAr) "بحث بالـ ID (٧ أرقام) أو الاسم أو UID"
+                    else "Search by 7-Digit ID, Name, or UID"
                 )
             },
             singleLine = true,
@@ -152,6 +152,7 @@ fun StudioPlayersModerationTab(
         if (q.isEmpty()) users
         else users.filter { u ->
             u.playerCode.contains(q, ignoreCase = true) ||
+                u.legacyPlayerCode.contains(q, ignoreCase = true) ||
                 u.displayName.contains(q, ignoreCase = true) ||
                 u.userId.contains(q, ignoreCase = true)
         }
@@ -503,10 +504,17 @@ private fun PlayerModerationCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Lv.${user.highestUnlockedLevel} • ${user.coins} ${strings.coinsLabel} • ★${user.totalStars} • ${user.accountStatus}",
+                        text = "Lv.${user.highestUnlockedLevel} • RA ${user.raBalance} • RS ${user.rsBalance} • ✨${user.relicShards} • ★${user.totalStars} • ${user.accountStatus}",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isBanned) RoyalColors.Crimson else RoyalColors.GoldBright
                     )
+                    if (user.legacyPlayerCode.isNotBlank()) {
+                        Text(
+                            text = "Legacy ID: ${user.legacyPlayerCode}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RoyalColors.CreamMuted
+                        )
+                    }
                     if (user.bannedUntilEpochMs > nowMs) {
                         Text(
                             text = "${strings.bannedUntilLabel}: ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(user.bannedUntilEpochMs))}",
@@ -716,6 +724,65 @@ private fun PlayerModerationCard(
                         icon = Icons.Filled.CardGiftcard,
                         testTag = "studio_gift_${user.userId}"
                     )
+                }
+
+                // Server-Validated RA / RS / Relic Shards Delta Adjustment
+                var raDeltaDraft by remember(user.userId) { mutableStateOf("0") }
+                var rsDeltaDraft by remember(user.userId) { mutableStateOf("0") }
+                var shardsDeltaDraft by remember(user.userId) { mutableStateOf("0") }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = RoyalColors.Amethyst.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, RoyalColors.Amethyst.copy(alpha = 0.65f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(strings.devEconomyDeltaTitle, style = MaterialTheme.typography.titleSmall, color = RoyalColors.GoldBright)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedTextField(
+                                value = raDeltaDraft,
+                                onValueChange = { s -> raDeltaDraft = s.filter { it.isDigit() || it == '-' }.take(8) },
+                                label = { Text("RA ±") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                colors = royalTextFieldColors(),
+                                modifier = Modifier.weight(1f).testTag("dev_ra_delta_${user.userId}")
+                            )
+                            OutlinedTextField(
+                                value = rsDeltaDraft,
+                                onValueChange = { s -> rsDeltaDraft = s.filter { it.isDigit() || it == '-' }.take(8) },
+                                label = { Text("RS ±") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                colors = royalTextFieldColors(),
+                                modifier = Modifier.weight(1f).testTag("dev_rs_delta_${user.userId}")
+                            )
+                            OutlinedTextField(
+                                value = shardsDeltaDraft,
+                                onValueChange = { s -> shardsDeltaDraft = s.filter { it.isDigit() || it == '-' }.take(8) },
+                                label = { Text("Shards ±") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                colors = royalTextFieldColors(),
+                                modifier = Modifier.weight(1f).testTag("dev_shards_delta_${user.userId}")
+                            )
+                        }
+                        RoyalButton(
+                            text = if (isAr) "تطبيق التعديل السحابي" else "Apply Server Economy Delta",
+                            onClick = {
+                                vm.adminUpdatePlayerEconomy(
+                                    targetUid = user.userId,
+                                    raDelta = raDeltaDraft.toIntOrNull() ?: 0,
+                                    rsDelta = rsDeltaDraft.toIntOrNull() ?: 0,
+                                    shardsDelta = shardsDeltaDraft.toIntOrNull() ?: 0
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            tone = RoyalButtonTone.AMETHYST,
+                            icon = Icons.Filled.Save,
+                            testTag = "dev_apply_economy_${user.userId}"
+                        )
+                    }
                 }
 
                 // Timed Ban Suite

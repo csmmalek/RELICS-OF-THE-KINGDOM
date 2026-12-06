@@ -172,13 +172,17 @@ test("Zero-Trust: Owners CANNOT tamper with RA, RS, coins, xp, level progress, i
   await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ totalStars: 999, updatedAt: ts() }));
   await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ xp: 99999, updatedAt: ts() }));
   await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ highestUnlockedLevel: 200, updatedAt: ts() }));
+  await assertFails(aliceDb.collection("players").doc(ALICE_UID).update({ equippedFrameId: "GOLDEN_AMETHYST", updatedAt: ts() }));
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ raBalance: -10, updatedAt: ts() }));
 
-  // Exploit attempts on server-only ledgers / trades / audit logs MUST FAIL
+  // Exploit attempts on server-only ledgers / playerCodes / trades / audit logs MUST FAIL
   await assertFails(aliceDb.collection("users").doc(ALICE_UID).collection("transactions").doc("tx1").set({ amount: 999 }));
+  await assertFails(aliceDb.collection("playerCodes").doc("1045231").set({ uid: ALICE_UID }));
+  await assertFails(aliceDb.collection("idempotencyKeys").doc("k1").set({ uid: ALICE_UID }));
   await assertFails(aliceDb.collection("adminAuditLogs").doc("log1").set({ action: "HACK" }));
   await assertFails(aliceDb.collection("cardTrades").doc("t1").set({ proposerUid: ALICE_UID }));
 
-  // Safe owner cosmetic/privacy edits SUCCEED (equip owned frame, toggle visibility)
+  // Safe owner cosmetic/privacy edits SUCCEED (equip owned frame/avatar, toggle visibility)
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
       publicVisible: false,
@@ -190,6 +194,8 @@ test("Zero-Trust: Owners CANNOT tamper with RA, RS, coins, xp, level progress, i
   await assertSucceeds(
     aliceDb.collection("players").doc(ALICE_UID).update({
       publicVisible: false,
+      equippedFrameId: "GOLD_CROWN",
+      equippedAvatarId: "avatar_queen",
       updatedAt: ts(),
     })
   );

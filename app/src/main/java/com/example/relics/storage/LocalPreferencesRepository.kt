@@ -46,8 +46,40 @@ class LocalPreferencesRepository(context: Context) {
 
     fun loadProfileForAccount(uid: String?): PlayerProfile {
         val key = profileKeyForAccount(uid)
-        val raw = prefs.getString(key, null) ?: return defaultProfile()
-        return runCatching { json.decodeFromString<PlayerProfile>(raw) }.getOrElse { defaultProfile() }
+        val raw = prefs.getString(key, null) ?: return migrateProfileIfNeeded(defaultProfile(), uid)
+        val decoded = runCatching { json.decodeFromString<PlayerProfile>(raw) }.getOrElse { defaultProfile() }
+        val migrated = migrateProfileIfNeeded(decoded, uid)
+        if (migrated != decoded) {
+            saveProfileForAccount(uid, migrated)
+        }
+        return migrated
+    }
+
+    fun migrateProfileIfNeeded(profile: PlayerProfile, uidSeed: String? = null): PlayerProfile {
+        var next = profile
+        if (next.economySchemaVersion < 2) {
+            val legacyCoins = maxOf(0, next.coins)
+            val migratedRa = maxOf(next.raBalance, legacyCoins)
+            next = next.copy(
+                coins = migratedRa,
+                raBalance = migratedRa,
+                economySchemaVersion = 2,
+                legacyCoinsMigrated = legacyCoins
+            )
+        } else if (next.coins != next.raBalance) {
+            val synced = maxOf(next.raBalance, 0)
+            next = next.copy(coins = synced, raBalance = synced)
+        }
+        val rawCode = next.playerCode.trim()
+        if (!com.example.relics.model.isSevenDigitNumericCode(rawCode)) {
+            val seed = uidSeed?.takeIf { it.isNotBlank() } ?: rawCode.ifBlank { null }
+            val sevenDigit = com.example.relics.model.generateDeterministicPlayerCode(seed)
+            next = next.copy(
+                playerCode = sevenDigit,
+                legacyPlayerCode = next.legacyPlayerCode.ifBlank { rawCode }
+            )
+        }
+        return next
     }
 
     fun saveProfileForAccount(uid: String?, profile: PlayerProfile) {
@@ -178,10 +210,11 @@ class LocalPreferencesRepository(context: Context) {
         require(wrapper["schema"] == "relics_backup_v1") { "Invalid backup schema" }
         val profRaw = wrapper["profile"] ?: error("Missing profile payload")
         val setRaw = wrapper["settings"] ?: error("Missing settings payload")
-        val restoredProfile = json.decodeFromString<PlayerProfile>(profRaw)
+        val decodedProfile = json.decodeFromString<PlayerProfile>(profRaw)
         val restoredSettings = json.decodeFromString<GameSettings>(setRaw)
-        require(restoredProfile.highestUnlockedLevel >= 1) { "Invalid profile level" }
-        require(restoredProfile.coins >= 0) { "Invalid coins value" }
+        require(decodedProfile.highestUnlockedLevel >= 1) { "Invalid profile level" }
+        require(decodedProfile.coins >= 0) { "Invalid coins value" }
+        val restoredProfile = migrateProfileIfNeeded(decodedProfile, targetUid)
         saveProfileForAccount(targetUid, restoredProfile)
         saveSettings(restoredSettings)
         restoredProfile to restoredSettings

@@ -373,6 +373,47 @@ interface GameStrings {
     val devTabPublicMail: String
     val devTabStagesGithub: String
     val devTabAnalyticsBackup: String
+    val raCurrencyLabel: String
+    val rsCurrencyLabel: String
+    val relicShardsLabel: String
+    val transactionLedgerTitle: String
+    val transactionLedgerEmpty: String
+    val relicsPassTitle: String
+    val relicsPassSubtitle: String
+    val relicsPassFreeTrack: String
+    val relicsPassPremiumTrack: String
+    val relicsPassUnlockPremium: (Int) -> String
+    val relicsPassPremiumActive: String
+    val relicsAlbumTitle: String
+    val relicsAlbumSubtitle: String
+    val albumDownloadGateTitle: String
+    val albumDownloadGateDesc: String
+    val albumDownloadRetry: String
+    val albumSetsTab: String
+    val albumPacksTab: String
+    val albumTradeTab: String
+    val albumCraftButton: (Int) -> String
+    val albumDuplicatesCount: (Int) -> String
+    val albumDailyTradeCap: (Int, Int) -> String
+    val albumGrandRewardTitle: String
+    val clanSearchHint: String
+    val clanMembersTitle: String
+    val searchBySevenDigitIdHint: String
+    val searchPlayerButton: String
+    val playerNotFoundNotice: String
+    val friendChallengesTitle: String
+    val challengeDuelLabel: String
+    val challengeCoopLabel: String
+    val challengeInviteButton: String
+    val challengePlayButton: String
+    val securitySelfTestTitle: String
+    val securitySelfTestRunButton: String
+    val securitySelfTestBlockedNotice: String
+    val devSeedSeason01Button: String
+    val devPublishBatchButton: String
+    val devRollbackBatchButton: String
+    val devCloudAuditTitle: String
+    val devEconomyDeltaTitle: String
 
     fun obstacleGoalLabel(kind: ObstacleGoalKind): String = when (kind) {
         ObstacleGoalKind.ICE -> obstacleIce
@@ -961,6 +1002,47 @@ object StringsProvider {
         override val devTabPublicMail = "البريد العام"
         override val devTabStagesGithub = "المراحل و GitHub"
         override val devTabAnalyticsBackup = "الإحصائيات والنسخ"
+        override val raCurrencyLabel = "عملات RA"
+        override val rsCurrencyLabel = "جواهر RS"
+        override val relicShardsLabel = "شظايا الآثار"
+        override val transactionLedgerTitle = "سجل المعاملات المالية"
+        override val transactionLedgerEmpty = "لا توجد معاملات مسجّلة بعد."
+        override val relicsPassTitle = "تذكرة الآثار — إنقاذ الملك"
+        override val relicsPassSubtitle = "الموسم الأول: SAVE THE KING • ٥٠ مستوى"
+        override val relicsPassFreeTrack = "المسار المجاني"
+        override val relicsPassPremiumTrack = "المسار الملكي RS"
+        override val relicsPassUnlockPremium: (Int) -> String = { price -> "ترقية التذكرة الملكية ($price RS)" }
+        override val relicsPassPremiumActive = "التذكرة الملكية مفعّلة!"
+        override val relicsAlbumTitle = "ألبوم الآثار — إنقاذ الملك"
+        override val relicsAlbumSubtitle = "١٢ مجموعة • ٧٢ بطاقة قابلة للجمع والتبديل"
+        override val albumDownloadGateTitle = "تنزيل حزمة صور الحدث"
+        override val albumDownloadGateDesc = "لضمان جودة الرسومات وفتح الألبوم، يتم تنزيل جميع ملفات الحدث (١١٥ ملفاً) والتحقق منها تلقائياً."
+        override val albumDownloadRetry = "إعادة المحاولة"
+        override val albumSetsTab = "المجموعات (١٢)"
+        override val albumPacksTab = "الحزم (٤)"
+        override val albumTradeTab = "التبادل بالتحالف"
+        override val albumCraftButton: (Int) -> String = { shards -> "صناعة البطاقة ($shards شظية)" }
+        override val albumDuplicatesCount: (Int) -> String = { c -> "المكررات: ×$c" }
+        override val albumDailyTradeCap: (Int, Int) -> String = { used, max -> "مقايضات اليوم: $used / $max" }
+        override val albumGrandRewardTitle = "الجائزة الكبرى لإكمال الألبوم (٧٢/٧٢)"
+        override val clanSearchHint = "ابحث عن تحالف بالاسم أو الوصف..."
+        override val clanMembersTitle = "أعضاء التحالف"
+        override val searchBySevenDigitIdHint = "ابحث عن صديق برقم ID (٧ أرقام)"
+        override val searchPlayerButton = "بحث"
+        override val playerNotFoundNotice = "لم يتم العثور على لاعب بهذا المعرّف."
+        override val friendChallengesTitle = "تحديات الأصدقاء ومشاركة المراحل"
+        override val challengeDuelLabel = "مبارزة النقاط"
+        override val challengeCoopLabel = "مشاركة لتخطي المرحلة"
+        override val challengeInviteButton = "إرسال تحدي"
+        override val challengePlayButton = "ابدأ المرحلة"
+        override val securitySelfTestTitle = "اختبار أمان Firebase"
+        override val securitySelfTestRunButton = "تشغيل فحص الأمان الشامل"
+        override val securitySelfTestBlockedNotice = "اختبار الأمان متاح فقط في بيئة الاختبار"
+        override val devSeedSeason01Button = "تهيئة أصول ومكافآت الموسم 01 (Save the King)"
+        override val devPublishBatchButton = "نشر دفعة ١٠ مراحل"
+        override val devRollbackBatchButton = "تراجع عن الدفعة"
+        override val devCloudAuditTitle = "سجل تدقيق الخادم (Cloud Audit)"
+        override val devEconomyDeltaTitle = "تعديل رصيد RA / RS / الشظايا"
     }
 
     val English: GameStrings = object : GameStrings {
@@ -1460,6 +1542,47 @@ object StringsProvider {
         override val devTabPublicMail = "Public Mail"
         override val devTabStagesGithub = "Stages & GitHub"
         override val devTabAnalyticsBackup = "Stats & Backup"
+        override val raCurrencyLabel = "RA Coins"
+        override val rsCurrencyLabel = "RS Gems"
+        override val relicShardsLabel = "Relic Shards"
+        override val transactionLedgerTitle = "Transaction Ledger"
+        override val transactionLedgerEmpty = "No ledger transactions recorded yet."
+        override val relicsPassTitle = "Relics Pass — Save the King"
+        override val relicsPassSubtitle = "Season 01: SAVE THE KING • 50 Tiers"
+        override val relicsPassFreeTrack = "Free Track"
+        override val relicsPassPremiumTrack = "Royal Pass (RS)"
+        override val relicsPassUnlockPremium: (Int) -> String = { price -> "Unlock Royal Pass ($price RS)" }
+        override val relicsPassPremiumActive = "Royal Pass Active!"
+        override val relicsAlbumTitle = "Relics Album — Save the King"
+        override val relicsAlbumSubtitle = "12 Sets • 72 Collectible Cards"
+        override val albumDownloadGateTitle = "Downloading Event Artwork Pack"
+        override val albumDownloadGateDesc = "All 115 event illustrations, frames, and packs are downloaded and verified automatically before entering."
+        override val albumDownloadRetry = "Retry Download"
+        override val albumSetsTab = "Sets (12)"
+        override val albumPacksTab = "Packs (4)"
+        override val albumTradeTab = "Clan Trading"
+        override val albumCraftButton: (Int) -> String = { shards -> "Craft Card ($shards Shards)" }
+        override val albumDuplicatesCount: (Int) -> String = { c -> "Owned: ×$c" }
+        override val albumDailyTradeCap: (Int, Int) -> String = { used, max -> "Daily Trades: $used / $max" }
+        override val albumGrandRewardTitle = "Grand Album Completion Reward (72/72)"
+        override val clanSearchHint = "Search alliances by name or motto..."
+        override val clanMembersTitle = "Alliance Roster"
+        override val searchBySevenDigitIdHint = "Search player by 7-digit ID"
+        override val searchPlayerButton = "Find"
+        override val playerNotFoundNotice = "No player found with that 7-digit ID."
+        override val friendChallengesTitle = "Friend Challenges & Level Co-op"
+        override val challengeDuelLabel = "Score Duel"
+        override val challengeCoopLabel = "Co-op Level Assist"
+        override val challengeInviteButton = "Send Challenge"
+        override val challengePlayButton = "Play Challenge"
+        override val securitySelfTestTitle = "Firebase Security Self-Test"
+        override val securitySelfTestRunButton = "Run Full Security Probe"
+        override val securitySelfTestBlockedNotice = "اختبار الأمان متاح فقط في بيئة الاختبار"
+        override val devSeedSeason01Button = "Seed Season 01 (Save the King) Data"
+        override val devPublishBatchButton = "Publish 10-Level Batch"
+        override val devRollbackBatchButton = "Rollback Batch"
+        override val devCloudAuditTitle = "Cloud Admin Audit Logs"
+        override val devEconomyDeltaTitle = "Adjust RA / RS / Relic Shards"
     }
 
     fun stringsFor(language: GameLanguage): GameStrings =

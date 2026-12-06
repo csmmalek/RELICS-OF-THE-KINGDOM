@@ -122,6 +122,21 @@ data class CloudUserProfile(
     val readPublicMailIds: List<String> = emptyList(),
     val claimedPublicMailIds: List<String> = emptyList(),
     val redeemedGiftCodes: List<String> = emptyList(),
+    val raBalance: Int = coins,
+    val rsBalance: Int = 0,
+    val economySchemaVersion: Int = 2,
+    val legacyCoinsMigrated: Int = 0,
+    val legacyPlayerCode: String = "",
+    val relicShards: Int = 0,
+    val passXp: Int = 0,
+    val passPremiumOwned: Boolean = false,
+    val passClaimedFreeTiers: List<Int> = emptyList(),
+    val passClaimedPremiumTiers: List<Int> = emptyList(),
+    val albumCardCounts: Map<String, Int> = emptyMap(),
+    val albumClaimedSetIds: List<String> = emptyList(),
+    val albumGrandRewardClaimed: Boolean = false,
+    val dailyTradesCount: Int = 0,
+    val dailyTradesEpochDay: Long = 0L,
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L
 ) {
@@ -131,13 +146,17 @@ data class CloudUserProfile(
             val data = doc.data ?: return null
             val uid = data["userId"] as? String ?: doc.id
             val rawCode = (data["playerCode"] as? String)?.trim().orEmpty()
+            val coinsVal = (data["coins"] as? Number)?.toInt() ?: 0
+            val raVal = (data["raBalance"] as? Number)?.toInt() ?: coinsVal
+            val passMap = data["passState"] as? Map<*, *>
+            val albumMap = data["albumState"] as? Map<*, *>
             return CloudUserProfile(
                 id = doc.id,
                 userId = uid,
                 displayName = data["displayName"] as? String ?: "Royal Hero",
                 equippedAvatarId = data["equippedAvatarId"] as? String ?: "avatar_prince",
                 highestUnlockedLevel = (data["highestUnlockedLevel"] as? Number)?.toInt() ?: 1,
-                coins = (data["coins"] as? Number)?.toInt() ?: 0,
+                coins = raVal,
                 totalStars = (data["totalStars"] as? Number)?.toInt() ?: 0,
                 bestScore = (data["bestScore"] as? Number)?.toInt() ?: 0,
                 nightmaresCleared = (data["nightmaresCleared"] as? Number)?.toInt() ?: 0,
@@ -169,7 +188,7 @@ data class CloudUserProfile(
                 claimedFrameRewardIds = toStringList(data["claimedFrameRewardIds"]),
                 publicVisible = data["publicVisible"] as? Boolean ?: true,
                 blockedUids = toStringList(data["blockedUids"]),
-                playerCode = rawCode.ifBlank { generateDeterministicPlayerCode(uid) },
+                playerCode = if (isSevenDigitNumericCode(rawCode)) rawCode else generateDeterministicPlayerCode(uid),
                 nameLocked = data["nameLocked"] as? Boolean ?: false,
                 nameChangeCards = (data["nameChangeCards"] as? Number)?.toInt() ?: 0,
                 bannedUntilEpochMs = (data["bannedUntilEpochMs"] as? Number)?.toLong() ?: 0L,
@@ -177,6 +196,22 @@ data class CloudUserProfile(
                 readPublicMailIds = toStringList(data["readPublicMailIds"]),
                 claimedPublicMailIds = toStringList(data["claimedPublicMailIds"]),
                 redeemedGiftCodes = toStringList(data["redeemedGiftCodes"]),
+                raBalance = raVal,
+                rsBalance = (data["rsBalance"] as? Number)?.toInt() ?: 0,
+                economySchemaVersion = (data["economySchemaVersion"] as? Number)?.toInt() ?: 1,
+                legacyCoinsMigrated = (data["legacyCoinsMigrated"] as? Number)?.toInt() ?: 0,
+                legacyPlayerCode = (data["legacyPlayerCode"] as? String)
+                    ?: if (!isSevenDigitNumericCode(rawCode) && rawCode.isNotBlank()) rawCode else "",
+                relicShards = (data["relicShards"] as? Number)?.toInt() ?: 0,
+                passXp = (passMap?.get("xp") as? Number)?.toInt() ?: 0,
+                passPremiumOwned = passMap?.get("premiumOwned") as? Boolean ?: false,
+                passClaimedFreeTiers = toIntList(passMap?.get("claimedFreeTiers")),
+                passClaimedPremiumTiers = toIntList(passMap?.get("claimedPremiumTiers")),
+                albumCardCounts = toIntMap(albumMap?.get("ownedCounts")),
+                albumClaimedSetIds = toStringList(albumMap?.get("claimedSetIds")),
+                albumGrandRewardClaimed = albumMap?.get("grandRewardClaimed") as? Boolean ?: false,
+                dailyTradesCount = (albumMap?.get("dailyTradesCount") as? Number)?.toInt() ?: 0,
+                dailyTradesEpochDay = (albumMap?.get("dailyTradesEpochDay") as? Number)?.toLong() ?: 0L,
                 createdAtMs = timestampToMs(doc, "createdAt"),
                 updatedAtMs = timestampToMs(doc, "updatedAt")
             )
@@ -225,7 +260,7 @@ data class PublicPlayerCard(
                 publicVisible = data["publicVisible"] as? Boolean ?: true,
                 clanId = (data["clanId"] as? String)?.takeIf { it.isNotBlank() },
                 clanName = (data["clanName"] as? String)?.takeIf { it.isNotBlank() },
-                playerCode = rawCode.ifBlank { generateDeterministicPlayerCode(uid) },
+                playerCode = if (isSevenDigitNumericCode(rawCode)) rawCode else generateDeterministicPlayerCode(uid),
                 updatedAtMs = timestampToMs(doc, "updatedAt")
             )
         }
@@ -534,25 +569,204 @@ data class SupportReportItem(
     }
 }
 
-fun generateDeterministicPlayerCode(seed: String?): String {
+@Keep
+@Immutable
+data class TransactionLedgerEntry(
+    val id: String = "",
+    val type: String = "",
+    val currency: String = "RA",
+    val amount: Int = 0,
+    val balanceAfterRa: Int = 0,
+    val balanceAfterRs: Int = 0,
+    val reason: String = "",
+    val createdAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): TransactionLedgerEntry? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return TransactionLedgerEntry(
+                id = doc.id,
+                type = data["type"] as? String ?: "",
+                currency = data["currency"] as? String ?: "RA",
+                amount = (data["amount"] as? Number)?.toInt() ?: 0,
+                balanceAfterRa = (data["balanceAfterRa"] as? Number)?.toInt() ?: 0,
+                balanceAfterRs = (data["balanceAfterRs"] as? Number)?.toInt() ?: 0,
+                reason = data["reason"] as? String ?: "",
+                createdAtMs = timestampToMs(doc, "createdAt")
+            )
+        }
+    }
+}
+
+@Keep
+@Immutable
+data class CardTradeItem(
+    val id: String = "",
+    val clanId: String = "",
+    val proposerUid: String = "",
+    val proposerName: String = "",
+    val recipientUid: String = "",
+    val recipientName: String = "",
+    val offeredCardId: String = "",
+    val offeredRarity: String = "COMMON",
+    val requestedCardId: String = "",
+    val requestedRarity: String = "COMMON",
+    val status: String = "PENDING",
+    val createdAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): CardTradeItem? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return CardTradeItem(
+                id = doc.id,
+                clanId = data["clanId"] as? String ?: "",
+                proposerUid = data["proposerUid"] as? String ?: "",
+                proposerName = data["proposerName"] as? String ?: "",
+                recipientUid = data["recipientUid"] as? String ?: "",
+                recipientName = data["recipientName"] as? String ?: "",
+                offeredCardId = data["offeredCardId"] as? String ?: "",
+                offeredRarity = data["offeredRarity"] as? String ?: "COMMON",
+                requestedCardId = data["requestedCardId"] as? String ?: "",
+                requestedRarity = data["requestedRarity"] as? String ?: "COMMON",
+                status = data["status"] as? String ?: "PENDING",
+                createdAtMs = timestampToMs(doc, "createdAt")
+            )
+        }
+    }
+}
+
+enum class ChallengeMode {
+    DUEL,
+    COOP_ASSIST;
+
+    companion object {
+        fun safeParse(raw: String?): ChallengeMode =
+            if (raw == "COOP_ASSIST") COOP_ASSIST else DUEL
+    }
+}
+
+@Keep
+@Immutable
+data class FriendChallengeItem(
+    val id: String = "",
+    val creatorUid: String = "",
+    val opponentUid: String = "",
+    val memberUids: List<String> = emptyList(),
+    val mode: String = "DUEL",
+    val levelNumber: Int = 1,
+    val creatorName: String = "",
+    val opponentName: String = "",
+    val creatorScore: Int = 0,
+    val opponentScore: Int = 0,
+    val creatorStars: Int = 0,
+    val opponentStars: Int = 0,
+    val status: String = "PENDING",
+    val winnerUid: String = "",
+    val helperUid: String = "",
+    val note: String = "",
+    val updatedAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): FriendChallengeItem? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return FriendChallengeItem(
+                id = doc.id,
+                creatorUid = data["creatorUid"] as? String ?: "",
+                opponentUid = data["opponentUid"] as? String ?: "",
+                memberUids = toStringList(data["memberUids"]),
+                mode = data["mode"] as? String ?: "DUEL",
+                levelNumber = (data["levelNumber"] as? Number)?.toInt() ?: 1,
+                creatorName = data["creatorName"] as? String ?: "",
+                opponentName = data["opponentName"] as? String ?: "",
+                creatorScore = (data["creatorScore"] as? Number)?.toInt() ?: 0,
+                opponentScore = (data["opponentScore"] as? Number)?.toInt() ?: 0,
+                creatorStars = (data["creatorStars"] as? Number)?.toInt() ?: 0,
+                opponentStars = (data["opponentStars"] as? Number)?.toInt() ?: 0,
+                status = data["status"] as? String ?: "PENDING",
+                winnerUid = data["winnerUid"] as? String ?: "",
+                helperUid = data["helperUid"] as? String ?: "",
+                note = data["note"] as? String ?: "",
+                updatedAtMs = timestampToMs(doc, "updatedAt")
+            )
+        }
+    }
+}
+
+@Keep
+@Immutable
+data class AdminAuditLogItem(
+    val id: String = "",
+    val actorEmail: String = "",
+    val targetUid: String = "",
+    val subAction: String = "",
+    val raDelta: Int = 0,
+    val rsDelta: Int = 0,
+    val createdAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): AdminAuditLogItem? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return AdminAuditLogItem(
+                id = doc.id,
+                actorEmail = data["actorEmail"] as? String ?: "",
+                targetUid = data["targetUid"] as? String ?: "",
+                subAction = data["subAction"] as? String ?: "",
+                raDelta = (data["raDelta"] as? Number)?.toInt() ?: 0,
+                rsDelta = (data["rsDelta"] as? Number)?.toInt() ?: 0,
+                createdAtMs = timestampToMs(doc, "createdAt")
+            )
+        }
+    }
+}
+
+@Keep
+@Immutable
+data class LevelBatchRecord(
+    val batchId: String = "",
+    val status: String = "ACTIVE",
+    val levelCount: Int = 0,
+    val publishedBy: String = "",
+    val updatedAtMs: Long = 0L
+) {
+    companion object {
+        fun fromDocument(doc: DocumentSnapshot): LevelBatchRecord? {
+            if (!doc.exists()) return null
+            val data = doc.data ?: return null
+            return LevelBatchRecord(
+                batchId = data["batchId"] as? String ?: doc.id,
+                status = data["status"] as? String ?: "ACTIVE",
+                levelCount = (data["levelCount"] as? Number)?.toInt() ?: 0,
+                publishedBy = data["publishedBy"] as? String ?: "",
+                updatedAtMs = timestampToMs(doc, "updatedAt")
+            )
+        }
+    }
+}
+
+fun isSevenDigitNumericCode(raw: String?): Boolean =
+    raw?.trim()?.matches(Regex("^[1-9][0-9]{6}$")) == true
+
+/**
+ * Generates a pure 7-digit numeric Player ID (1000000..9999999) matching the Cloud Function.
+ */
+fun generateDeterministicPlayerCode(seed: String?, attempt: Int = 0): String {
     val clean = seed?.trim().orEmpty()
-    val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     if (clean.isEmpty()) {
         val rnd = java.security.SecureRandom()
-        return "RK-" + (1..6).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
+        return (1_000_000 + rnd.nextInt(9_000_000)).toString()
     }
-    var h = 2166136261L
-    for (ch in clean) {
-        h = h xor ch.code.toLong()
-        h *= 16777619L
-    }
-    val sb = StringBuilder("RK-")
-    var cur = kotlin.math.abs(h)
-    repeat(6) {
-        sb.append(alphabet[(cur % alphabet.length).toInt()])
-        cur = cur / alphabet.length + 7L
-    }
-    return sb.toString()
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+        .digest("$clean:$attempt".toByteArray(Charsets.UTF_8))
+    val unsigned32 = ((digest[0].toLong() and 0xFFL) shl 24) or
+        ((digest[1].toLong() and 0xFFL) shl 16) or
+        ((digest[2].toLong() and 0xFFL) shl 8) or
+        (digest[3].toLong() and 0xFFL)
+    val codeNum = 1_000_000L + (unsigned32 % 9_000_000L)
+    return codeNum.toString()
 }
 
 sealed interface CloudUiState<out T> {

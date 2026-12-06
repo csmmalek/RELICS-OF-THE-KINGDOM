@@ -263,13 +263,52 @@ data class DailyRewardTier(
     val powerUp: PowerUpType? = null
 )
 
+@Serializable
+enum class CurrencyType {
+    RA,
+    RS,
+    SHARDS,
+    ITEM
+}
+
+@Serializable
+enum class CardRarity {
+    COMMON,
+    RARE,
+    EPIC,
+    LEGENDARY,
+    ROYAL;
+
+    companion object {
+        fun safeParse(raw: String?): CardRarity =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: COMMON
+    }
+}
+
+@Serializable
+enum class PackType {
+    BRONZE,
+    SILVER,
+    ROYAL,
+    LEGENDS;
+
+    companion object {
+        fun safeParse(raw: String?): PackType =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: BRONZE
+    }
+}
+
 @Immutable
 data class ShopOffer(
     val id: String,
     val powerUp: PowerUpType? = null,
     val isBundle: Boolean = false,
     val quantity: Int = 1,
-    val coinCost: Int
+    val coinCost: Int,
+    val currency: CurrencyType = CurrencyType.RA,
+    val packType: PackType? = null,
+    val grantsPassPremium: Boolean = false,
+    val grantsRa: Int = 0
 )
 
 enum class VfxKind {
@@ -361,13 +400,33 @@ data class PlayerProfile(
     val claimedPublicMailIds: List<String> = emptyList(),
     val redeemedGiftCodes: List<String> = emptyList(),
     val bannedUntilEpochMs: Long = 0L,
-    val banReason: String = ""
+    val banReason: String = "",
+    val raBalance: Int = coins,
+    val rsBalance: Int = 0,
+    val economySchemaVersion: Int = 2,
+    val legacyCoinsMigrated: Int = 0,
+    val legacyPlayerCode: String = "",
+    val relicShards: Int = 0,
+    val passSeasonId: String = "season_01_save_the_king",
+    val passXp: Int = 0,
+    val passPremiumOwned: Boolean = false,
+    val passClaimedFreeTiers: List<Int> = emptyList(),
+    val passClaimedPremiumTiers: List<Int> = emptyList(),
+    val albumSeasonId: String = "season_01_save_the_king",
+    val albumCardCounts: Map<String, Int> = emptyMap(),
+    val albumClaimedSetIds: List<String> = emptyList(),
+    val albumGrandRewardClaimed: Boolean = false,
+    val dailyTradesCount: Int = 0,
+    val dailyTradesEpochDay: Long = 0L
 ) {
     val totalStars: Int
         get() = levelStars.values.sum()
 
     val bestTotalScore: Int
         get() = levelBestScores.values.sum()
+
+    val effectiveRa: Int
+        get() = if (economySchemaVersion >= 2) raBalance else maxOf(raBalance, coins)
 }
 
 enum class ScreenRoute {
@@ -378,7 +437,10 @@ enum class ScreenRoute {
     GAMEPLAY,
     ONLINE_HUB,
     PLAYER_PROFILE,
-    DEV_CONSOLE
+    DEV_CONSOLE,
+    RELICS_PASS,
+    RELICS_ALBUM,
+    SECURITY_SELF_TEST
 }
 
 enum class BoardPhase {

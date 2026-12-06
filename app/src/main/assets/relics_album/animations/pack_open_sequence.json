@@ -1,0 +1,9 @@
+{
+  "durationMs": 1400,
+  "phases": [
+    "closed_wobble",
+    "burst_flash",
+    "opened_reveal",
+    "card_flip_cascade"
+  ]
+}
