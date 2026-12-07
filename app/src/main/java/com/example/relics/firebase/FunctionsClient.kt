@@ -397,7 +397,7 @@ class FunctionsClient(private val context: Context) {
     }
 
     companion object {
-        private const val PROD_RPC_URL = "https://relics-rpc.REPLACE_ME.workers.dev"
+        private const val PROD_RPC_URL = "https://relics-rpc.csmcom.workers.dev"
         private const val EMULATOR_RPC_URL = "http://10.0.2.2:5001/gen-lang-client-0408081149/us-central1/relicsRpc"
 
         @Suppress("unused")
