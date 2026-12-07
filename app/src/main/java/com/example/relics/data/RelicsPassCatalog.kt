@@ -20,8 +20,11 @@ data class PassTierSpec(
 object RelicsPassCatalog {
     const val SEASON_01_ID = "season_01_save_the_king"
     const val TOTAL_TIERS = 50
-    const val XP_PER_TIER = 100
-    const val PREMIUM_PRICE_RS = 480
+    const val XP_PER_TIER = 1000
+    const val XP_WIN = 300
+    const val XP_LOSS = 100
+    const val XP_QUIT = 0
+    const val PREMIUM_PRICE_RS = 500
 
     val TIERS: List<PassTierSpec> = buildList {
         val powerUps = listOf(

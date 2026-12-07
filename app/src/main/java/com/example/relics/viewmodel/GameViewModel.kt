@@ -2600,6 +2600,45 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- RELICS PASS & RELICS ALBUM (Season 01: SAVE THE KING) ---
 
+    /** يدفع RS ويهدي التذكرة الملكية للاعب آخر عبر رمزه (7 أرقام). */
+    fun giftPassPremium(targetPlayerCode: String, onDone: (Boolean, String) -> Unit) {
+        if (_currentUser.value == null) {
+            openAuthPrompt()
+            return
+        }
+        val code = targetPlayerCode.trim()
+        if (_isEconomyActionPending.value) return
+        if (_profile.value.rsBalance < RelicsPassCatalog.PREMIUM_PRICE_RS) {
+            soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+            onDone(false, strings.value.relicsPassGiftNotEnoughRs)
+            return
+        }
+        viewModelScope.launch {
+            _isEconomyActionPending.value = true
+            repository.functionsClient.giftPassPremium(code, newIdempKey("giftpass"))
+                .onSuccess { res ->
+                    jsonInt(res, "rsBalance")?.let { rs -> _profile.update { it.copy(rsBalance = rs) } }
+                    soundEngine.playSfx(SoundEffect.VICTORY)
+                    haptics.trigger(HapticKind.VICTORY)
+                    onDone(true, strings.value.relicsPassGiftSent)
+                }
+                .onFailure { err ->
+                    soundEngine.playSfx(SoundEffect.INVALID_SWAP)
+                    onDone(
+                        false,
+                        when (err.message) {
+                            "TARGET_NOT_FOUND" -> strings.value.relicsPassGiftTargetNotFound
+                            "TARGET_ALREADY_OWNS_PASS" -> strings.value.relicsPassGiftAlreadyOwned
+                            "CANNOT_GIFT_SELF" -> strings.value.relicsPassGiftSelf
+                            "INSUFFICIENT_RS" -> strings.value.relicsPassGiftNotEnoughRs
+                            else -> err.message ?: "Error"
+                        }
+                    )
+                }
+            _isEconomyActionPending.value = false
+        }
+    }
+
     fun unlockPremiumPass() {
         if (_currentUser.value == null) {
             openAuthPrompt()
@@ -4389,7 +4428,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 } else p.clearedNightmares
 
                 val xpEarned = 40 + stars * 15 + if (level.nightmareScenario != null) 35 else 0
-                val passXpEarned = 25 + stars * 10
+                val passXpEarned = RelicsPassCatalog.XP_WIN
                 val nextRa = p.effectiveRa + coinsEarned
                 val updated = p.copy(
                     highestUnlockedLevel = nextUnlocked,
@@ -4465,6 +4504,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         stopGameplayTimers()
         if (!_isEditorPlaytest.value) {
             _profile.update { it.copy(levelFails = it.levelFails + 1, winStreak = 0) }
+            // خسارة = +100 XP للباص. مع حساب سحابي يمنحها الخادم (مع حد للسرعة)؛ للضيف محلياً.
+            if (_currentUser.value != null) {
+                val lvlNo = state.level.number
+                viewModelScope.launch {
+                    repository.functionsClient.recordLevelDefeat(lvlNo).onSuccess { res ->
+                        jsonInt(res, "passXp")?.let { px -> _profile.update { it.copy(passXp = px) } }
+                    }
+                }
+            } else {
+                _profile.update { it.copy(passXp = it.passXp + RelicsPassCatalog.XP_LOSS) }
+            }
         }
         _activeLevel.value = state.copy(
             phase = BoardPhase.DEFEAT,

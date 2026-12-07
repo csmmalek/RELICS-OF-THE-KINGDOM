@@ -10,8 +10,11 @@ export const MAX_SAFE_BALANCE = 100_000_000;
 export const ECONOMY_SCHEMA_VERSION = 2;
 export const SEASON_01_ID = "season_01_save_the_king";
 export const PASS_TOTAL_TIERS = 50;
-export const PASS_XP_PER_TIER = 100;
-export const PASS_PREMIUM_PRICE_RS = 480;
+export const PASS_XP_PER_TIER = 1000;
+export const PASS_XP_WIN = 300;
+export const PASS_XP_LOSS = 100;
+export const PASS_XP_QUIT = 0;
+export const PASS_PREMIUM_PRICE_RS = 500;
 export const DAILY_TRADE_CAP = 5;
 
 export function isSevenDigitNumericCode(code: unknown): code is string {

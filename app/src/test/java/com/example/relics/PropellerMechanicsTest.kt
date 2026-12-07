@@ -41,13 +41,31 @@ class PropellerMechanicsTest {
     }
 
     @Test
-    fun squareInsideLongRunDoesNotSpawnPropeller() {
+    fun squareInsideFourRunKeepsRocket() {
         val b = calmBoard()
-        // صف من 4 + قطعتان تحتهما = مربع داخل مجموعة أكبر: يبقى سلوك الصفوف القديم.
+        // صف من 4 + قطعتان تحتهما: الصاروخ أقوى فيبقى، وتُضمّ قطعتا المربع للمسح.
         for (c in 1..4) b[2][c] = Match3Engine.newPiece(PieceType.BATTLE_AXE)
         for (c in 1..2) b[3][c] = Match3Engine.newPiece(PieceType.BATTLE_AXE)
         val res = Match3Engine.analyzeMatches(b, mask)
         assertTrue(res.clusters.none { it.spawnedSpecial == SpecialType.PROPELLER })
+        assertEquals(SpecialType.LIGHTNING_V, res.clusters.single().spawnedSpecial)
+        assertEquals(6, res.allMatchedKeys.size)
+    }
+
+    @Test
+    fun fivePieceSquarePlusOneSpawnsPropeller() {
+        val b = calmBoard()
+        // رقعة شطرنج حول الشكل كي لا تتشكل مطابقات إضافية.
+        for (r in 0 until 6) for (c in 0 until 6) {
+            b[r][c] = Match3Engine.newPiece(if ((r + c) % 2 == 0) PieceType.GOLDEN_CROWN else PieceType.BATTLE_AXE)
+        }
+        // مربع 2×2 + قطعة خامسة تكمّل صفاً من 3 (شكل P): ٥ قطع تنتج مروحة وتُمسح كلها.
+        for (r in 2..3) for (c in 1..2) b[r][c] = Match3Engine.newPiece(PieceType.ROYAL_SHIELD)
+        b[2][3] = Match3Engine.newPiece(PieceType.ROYAL_SHIELD)
+        val res = Match3Engine.analyzeMatches(b, mask)
+        assertEquals(1, res.clusters.size)
+        assertEquals(SpecialType.PROPELLER, res.clusters[0].spawnedSpecial)
+        assertEquals(5, res.allMatchedKeys.size)
     }
 
     @Test
