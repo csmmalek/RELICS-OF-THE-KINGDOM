@@ -55,6 +55,10 @@ class PropellerMechanicsTest {
     @Test
     fun fivePieceSquarePlusOneSpawnsPropeller() {
         val b = calmBoard()
+        // رقعة شطرنج حول الشكل كي لا تتشكل مطابقات إضافية.
+        for (r in 0 until 6) for (c in 0 until 6) {
+            b[r][c] = Match3Engine.newPiece(if ((r + c) % 2 == 0) PieceType.GOLDEN_CROWN else PieceType.BATTLE_AXE)
+        }
         // مربع 2×2 + قطعة خامسة تكمّل صفاً من 3 (شكل P): ٥ قطع تنتج مروحة وتُمسح كلها.
         for (r in 2..3) for (c in 1..2) b[r][c] = Match3Engine.newPiece(PieceType.ROYAL_SHIELD)
         b[2][3] = Match3Engine.newPiece(PieceType.ROYAL_SHIELD)

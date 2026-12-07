@@ -45,11 +45,14 @@ class RelicsEconomyAndAlbumTest {
     fun relicsPassHas50TiersAndValidXpScaling() {
         assertEquals(50, RelicsPassCatalog.TOTAL_TIERS)
         assertEquals(50, RelicsPassCatalog.TIERS.size)
-        assertEquals(480, RelicsPassCatalog.PREMIUM_PRICE_RS)
+        assertEquals(500, RelicsPassCatalog.PREMIUM_PRICE_RS)
+        assertEquals(300, RelicsPassCatalog.XP_WIN)
+        assertEquals(100, RelicsPassCatalog.XP_LOSS)
+        assertEquals(0, RelicsPassCatalog.XP_QUIT)
         assertEquals(0, RelicsPassCatalog.currentTierForXp(0))
-        assertEquals(1, RelicsPassCatalog.currentTierForXp(100))
+        assertEquals(1, RelicsPassCatalog.currentTierForXp(1000))
         assertEquals(50, RelicsPassCatalog.currentTierForXp(99999))
-        assertEquals(0.5f, RelicsPassCatalog.tierProgressFraction(250), 0.001f)
+        assertEquals(0.5f, RelicsPassCatalog.tierProgressFraction(500), 0.001f)
         assertEquals(1f, RelicsPassCatalog.tierProgressFraction(5000), 0.001f)
     }
 
