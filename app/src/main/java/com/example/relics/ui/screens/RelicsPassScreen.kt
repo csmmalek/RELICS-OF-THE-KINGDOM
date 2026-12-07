@@ -44,9 +44,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import com.example.relics.data.PassTierSpec
 import com.example.relics.data.RelicsPassCatalog
 import com.example.relics.model.GameLanguage
+import com.example.relics.model.PackType
+import com.example.relics.model.PowerUpType
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalButton
 import com.example.relics.ui.components.RoyalButtonTone
@@ -155,11 +160,10 @@ fun RelicsPassScreen(vm: GameViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.WorkspacePremium,
+                            Image(
+                                painter = painterResource(R.drawable.ext_ic_medal),
                                 contentDescription = null,
-                                tint = RoyalColors.GoldBright,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Column {
@@ -280,7 +284,7 @@ fun RelicsPassScreen(vm: GameViewModel) {
 
 @Composable
 private fun PassCurrencyPill(text: String, accent: androidx.compose.ui.graphics.Color) {
-    val iconRes = if (text.endsWith("RS")) com.example.R.drawable.obj_hud_rs else com.example.R.drawable.obj_hud_coin
+    val iconRes = if (text.endsWith("RS")) R.drawable.ext_ic_rs else R.drawable.ext_ic_coin
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = RoyalColors.NavyCard,
@@ -291,8 +295,8 @@ private fun PassCurrencyPill(text: String, accent: androidx.compose.ui.graphics.
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(iconRes),
+            Image(
+                painter = painterResource(iconRes),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
@@ -303,6 +307,20 @@ private fun PassCurrencyPill(text: String, accent: androidx.compose.ui.graphics.
             )
         }
     }
+}
+
+private fun formatPowerUpDisplay(pu: PowerUpType, strings: com.example.relics.i18n.GameStrings): String = when (pu) {
+    PowerUpType.ROYAL_HAMMER -> strings.powerHammer
+    PowerUpType.SIEGE_BOMB -> strings.powerBomb
+    PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
+    PowerUpType.KINGS_SEAL -> strings.powerSeal
+}
+
+private fun formatPackDisplay(pack: PackType, isAr: Boolean): String = when (pack) {
+    PackType.BRONZE -> if (isAr) "حزمة برونزية" else "Bronze Pack"
+    PackType.SILVER -> if (isAr) "حزمة فضية" else "Silver Pack"
+    PackType.ROYAL -> if (isAr) "حزمة ملكية" else "Royal Pack"
+    PackType.LEGENDS -> if (isAr) "حزمة الأساطير" else "Legends Pack"
 }
 
 @Composable
@@ -352,8 +370,8 @@ private fun PassTierRowCard(
                 // Free Track
                 val freeRewardLabel = buildString {
                     append("+${spec.freeRa} RA")
-                    spec.freePowerUp?.let { append(" • +1 ${it.name}") }
-                    spec.freePack?.let { append(" • ${it.name} Pack") }
+                    spec.freePowerUp?.let { append(" • +1 ${formatPowerUpDisplay(it, strings)}") }
+                    spec.freePack?.let { append(" • ${formatPackDisplay(it, isAr)}") }
                 }
                 Row(
                     modifier = Modifier
@@ -382,9 +400,9 @@ private fun PassTierRowCard(
                 // Royal Track
                 val premRewardLabel = buildString {
                     append("+${spec.premiumRa} RA • +${spec.premiumRs} RS")
-                    append(" • +1 ${spec.premiumPowerUp.name}")
-                    spec.premiumPack?.let { append(" • ${it.name} Pack") }
-                    spec.premiumFrameId?.let { append(if (isAr) " • إطار $it" else " • Frame $it") }
+                    append(" • +1 ${formatPowerUpDisplay(spec.premiumPowerUp, strings)}")
+                    spec.premiumPack?.let { append(" • ${formatPackDisplay(it, isAr)}") }
+                    spec.premiumFrameId?.let { append(if (isAr) " • إطار مميز" else " • Royal Frame") }
                 }
                 Row(
                     modifier = Modifier

@@ -215,12 +215,12 @@ fun LevelMapScreen(vm: GameViewModel) {
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Image(
-                painter = painterResource(R.drawable.img_kingdom_map_bg),
+                painter = painterResource(R.drawable.ext_bg_fantasy_sky),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(0.18f)
+                    .alpha(0.24f)
             )
 
             // Procedural 2.5D Parallax Biome Backdrop
@@ -475,7 +475,7 @@ fun LevelMapScreen(vm: GameViewModel) {
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Image(
-                                                        painter = painterResource(R.drawable.kit_ic_chest),
+                                                        painter = painterResource(if (milestoneClaimed) R.drawable.ext_chest_opened else R.drawable.ext_chest_closed),
                                                         contentDescription = null,
                                                         contentScale = ContentScale.Fit,
                                                         modifier = Modifier.size(22.dp)
@@ -688,7 +688,7 @@ private fun LevelNodeCard(
             ) {
                 if (!isUnlocked) {
                     Image(
-                        painter = painterResource(R.drawable.kit_ic_lock),
+                        painter = painterResource(R.drawable.ext_ic_lock),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
@@ -752,11 +752,11 @@ private fun LevelNodeCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.img_king_royal),
+                        painter = painterResource(R.drawable.ext_char_royal_knight),
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                     )
                 }

@@ -267,7 +267,7 @@ fun RescueArenaCanvas(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.img_king_royal),
+                        painter = painterResource(R.drawable.ext_char_royal_knight),
                         contentDescription = strings.nightmareModeTitle,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

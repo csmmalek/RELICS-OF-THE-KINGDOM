@@ -1,0 +1,566 @@
+RELICS OF THE KINGDOM — GAMEPLAY & ROYAL PASS REDESIGN
+
+Completely redesign the existing gameplay screen and Royal Pass screen.
+
+Use Royal Match as the primary visual and interaction reference.
+
+Preserve all existing game mechanics, progression, inventory, rewards, backend connections and player data.
+
+Do not create static mockups. Implement real, functional Android screens.
+
+SCREEN 1 — GAMEPLAY
+
+Replace the current gameplay presentation.
+
+Board
+
+- Create a visually continuous, properly centered match-3 board.
+- Remove unintended empty gaps and disconnected board sections.
+- Preserve intentional level-defined holes and obstacles.
+- Automatically calculate board dimensions based on available screen space.
+- Use premium glossy 2.5D pieces.
+- Add realistic highlights, shadows, depth and reflections.
+- Implement smooth swapping, falling, bouncing, matching and destruction animations.
+
+HUD
+
+Redesign the top interface:
+
+- Pause button.
+- Current level and level objective.
+- Remaining moves.
+- Score.
+- Objective progress.
+- Special objective icons.
+
+Keep the HUD compact and readable.
+
+Power-ups
+
+Redesign the bottom booster bar:
+
+- Rainbow Light Ball.
+- Rocket.
+- TNT Bomb.
+- Royal Hammer.
+
+Each booster needs:
+
+- Original premium artwork.
+- Quantity badge.
+- Selection state.
+- Press animation.
+- Functional activation.
+- Clear disabled state.
+
+Layout
+
+- Eliminate unnecessary vertical empty space.
+- Maximize usable board size.
+- Keep boosters accessible.
+- Support different Android aspect ratios.
+- Prevent UI overlap with system navigation bars.
+
+SCREEN 2 — ROYAL PASS
+
+Completely replace the current database-like presentation.
+
+Header
+
+Display:
+
+- Royal Pass title.
+- Season name.
+- Current pass level.
+- XP progress bar.
+- Current currencies.
+- Back navigation.
+
+Progression
+
+Create a beautiful vertically scrolling reward track.
+
+Each milestone must display:
+
+- Level number.
+- Free reward.
+- Royal reward.
+- Reward artwork.
+- Locked, available or claimed state.
+
+Clearly distinguish free and premium rewards.
+
+Reward Artwork
+
+Use attractive 2.5D artwork for:
+
+- Gold.
+- Gems.
+- Card packs.
+- Treasure chests.
+- Boosters.
+- Exclusive profile frames.
+- Seasonal collectibles.
+
+Never display internal identifiers such as:
+LIGHTNING_SWORD
+BRONZE_Pack
+KING_SEAL
+
+Use localized display names and proper reward icons.
+
+Reward Interactions
+
+Implement:
+
+- Reward preview.
+- Claim button.
+- Animated reward opening.
+- Progress updates.
+- Premium unlock state.
+- Reward history.
+- Proper loading and error states.
+
+Gift System
+
+Redesign the player gift section:
+
+- Clean player ID input.
+- Gift amount information.
+- Validation.
+- Confirmation.
+- Success and failure feedback.
+
+Preserve all existing security and transaction validation.
+
+SHARED ART DIRECTION
+
+Both screens must use the same design system as the redesigned home screen.
+
+- Premium fantasy environment.
+- Glossy 2.5D artwork.
+- Rounded tactile buttons.
+- Golden decorative details.
+- Rich blue backgrounds.
+- Clear visual hierarchy.
+- Smooth transitions.
+- Arabic RTL as default.
+- English LTR support.
+
+TECHNICAL REQUIREMENTS
+
+Inspect the existing code before modifications.
+
+Preserve the existing game engine and data models.
+
+Keep gameplay logic independent from rendering.
+
+Do not introduce fake rewards or fake player statistics.
+
+Do not remove existing features.
+
+Optimize for Android devices with limited resources.
+
+Target 60 FPS on capable hardware and adaptive rendering on weaker devices.
+
+Test all screen interactions and compile the actual APK.
+
+FINAL ACCEPTANCE
+
+The gameplay screen must feel like a premium commercial match-3 game.
+
+The Royal Pass must feel like a polished seasonal reward system, not a database dashboard.
+
+All buttons, rewards, counters, progression and navigation must work with real project data.
+
+Deliver complete integrated source-code changes and a successfully built APK.
+
+
+. 
+ايضا اصلح شاشة الاكواد الكود ماقدر انشئة..  والبطائق. كامل يحتاج لها تقغيير..  اريدك ان تولد صور البطائق انت.. خليها حقيقيه وايضا اجعل القطع فقط 4 الي جبتبك هم الاخيره وبدون حركه وغير انت القطع القنبلة والكره الطائره والكرة الملونه والصاروخ مافي اي واقعيه والمراحل كلها متشابهه من حيث المهمه والعوائق
+
+
+.. 
+
+COMPLETE HOME SCREEN REDESIGN
+
+RELICS OF THE KINGDOM — PREMIUM HYBRID ROYAL MATCH STYLE
+
+You are a senior mobile game UI/UX engineer, 2.5D game artist, Android developer, and animation specialist.
+
+Your task is to completely redesign and replace the existing home screen of Relics of the Kingdom.
+
+The provided visual reference is the target art direction.
+
+The new interface must combine:
+
+- Royal Match-inspired simplicity and usability.
+- Premium colorful 2.5D fantasy artwork.
+- A cinematic royal kingdom environment.
+- Glossy, rounded, tactile buttons.
+- Beautiful animated characters and event cards.
+- Professional mobile-game navigation.
+
+This is a complete replacement of the current home screen, not a cosmetic update.
+
+1. INSPECT THE EXISTING PROJECT
+
+Repository:
+https://github.com/csmmalek/RELICS-OF-THE-KINGDOM
+
+Inspect the existing implementation before changing anything.
+
+Identify:
+
+- Current home screen composables.
+- Navigation architecture.
+- Player profile and progression.
+- Currency and inventory systems.
+- Level progression.
+- Event management.
+- Card collection.
+- Daily rewards.
+- Shop.
+- Tasks and achievements.
+- Firebase and GitHub data integration.
+
+Preserve all existing functional systems.
+
+Do not invent fake player data or replace real systems with static examples.
+
+Use the actual current player level, currencies, profile image, event state and progression.
+
+2. NEW VISUAL IDENTITY
+
+Replace the dark navy administrative-looking interface with a premium fantasy kingdom environment.
+
+Main characteristics:
+
+- Bright royal blue and sky-blue atmosphere.
+- Beautiful castle architecture.
+- Green landscapes and distant mountains.
+- Golden architectural details.
+- Colorful royal banners.
+- Soft sunlight.
+- Atmospheric depth.
+- Small floating particles.
+- Animated flags and environmental details.
+
+The background must feel like an actual game world.
+
+Use high-quality licensed artwork or original artwork created specifically for this project.
+
+Do not use generic gradients as a replacement for the environment.
+
+3. HOME SCREEN LAYOUT
+
+Design the screen using this hierarchy:
+
+A. TOP RESOURCE BAR
+
+A compact horizontal area containing:
+
+- Player portrait and level.
+- Coins.
+- Lives.
+- Stars.
+- Premium currency.
+- Settings button.
+
+Requirements:
+
+- Glossy rounded resource containers.
+- Small attractive icons.
+- Clear Arabic numerals.
+- Animated currency counter when rewards are received.
+- Functional plus buttons.
+- Proper spacing and responsive sizing.
+
+Do not make this area excessively tall.
+
+B. CENTRAL KINGDOM ENVIRONMENT
+
+This is the visual centerpiece.
+
+Create a beautiful royal castle environment with:
+
+- Large detailed castle.
+- Blue rooftops.
+- Golden towers and decorations.
+- Stone paths.
+- Gardens and fountains.
+- Flags and banners.
+- Environmental lighting.
+
+The king character must appear in the foreground.
+
+The king should have:
+
+- Idle breathing animation.
+- Blinking.
+- Subtle body movement.
+- Occasional hand gestures.
+- Responsive touch reaction.
+
+Keep the character consistent throughout the game.
+
+C. MAIN PLAY BUTTON
+
+The most important interactive element.
+
+Create a large premium green 2.5D button.
+
+Arabic label:
+"العب الآن"
+
+Display the actual current level below the label.
+
+Requirements:
+
+- Glossy surface.
+- Golden border.
+- Realistic depth.
+- Soft shadow.
+- Press-down animation.
+- Small bounce on release.
+- Subtle idle shine.
+- Clear click feedback.
+
+Tapping it must open the actual gameplay screen.
+
+Never hardcode the level number.
+
+D. SEASONAL EVENTS
+
+Replace the existing text-only event boxes with illustrated event cards.
+
+Each card must contain:
+
+- Event artwork.
+- Event title.
+- Countdown.
+- Progress indicator where appropriate.
+- Reward preview.
+- Entry button.
+- Event status.
+
+Use horizontal cards with attractive artwork.
+
+Cards should be visually distinct.
+
+Support dynamically loaded events from the existing event backend.
+
+Do not display expired events as active.
+
+E. COLLECTION AND REWARDS
+
+Provide attractive access to:
+
+- Card collection.
+- Treasure chests.
+- Daily rewards.
+- Seasonal albums.
+- Special collections.
+
+Use illustrated icons and reward artwork.
+
+Add small notification badges only when actual unread rewards or available actions exist.
+
+F. BOTTOM NAVIGATION
+
+Create a premium bottom navigation bar with five destinations:
+
+1. الرئيسية
+2. المهام
+3. البطاقات
+4. الإنجازات
+5. المتجر
+
+Requirements:
+
+- Custom glossy icons.
+- Clear selected state.
+- Small animated transitions.
+- Notification badges when appropriate.
+- Consistent spacing.
+- Proper Android navigation bar handling.
+
+The central home destination should be visually prominent.
+
+4. 2.5D BUTTON SYSTEM
+
+Build reusable button components.
+
+Every button must support:
+
+- Glossy highlights.
+- Multiple depth layers.
+- Soft shadows.
+- Golden or colored borders.
+- Press animation.
+- Release animation.
+- Disabled state.
+- Loading state.
+- Accessible touch area.
+
+Create reusable variants:
+
+- Primary green.
+- Golden reward.
+- Blue secondary.
+- Red action.
+- Purple magical.
+- Neutral utility.
+
+Do not create every button independently with inconsistent styling.
+
+5. ANIMATION SYSTEM
+
+Implement real animations, not static visual decorations.
+
+Background:
+
+- Gentle environmental movement.
+- Animated flags.
+- Floating particles.
+- Water animation if a fountain is used.
+- Subtle light movement.
+
+King:
+
+- Idle animation.
+- Blinking.
+- Gesture animation.
+- Touch reaction.
+
+Buttons:
+
+- Press and release.
+- Subtle shine.
+- Reward feedback.
+
+Event cards:
+
+- Gentle idle movement.
+- Reward glow.
+- Notification pulse.
+
+Navigation:
+
+- Smooth selection transition.
+- Icon scale and visual feedback.
+
+Use a centralized animation system and avoid excessive concurrent animations.
+
+6. RESPONSIVE DESIGN
+
+The interface must work correctly on:
+
+- 720p phones.
+- 1080p phones.
+- Tall Android screens.
+- Short screens.
+- Different aspect ratios.
+
+Use proper safe areas and account for Android system bars.
+
+Do not use fixed pixel positions for the entire layout.
+
+Use responsive constraints and scroll behavior where needed.
+
+Arabic is the default language with RTL layout.
+
+English must support LTR layout.
+
+Never bake Arabic text into background images.
+
+All interface text must remain editable and dynamically localized.
+
+7. PERFORMANCE
+
+Target 60 FPS on capable devices.
+
+Provide adaptive quality for weaker phones.
+
+Optimize:
+
+- Background artwork.
+- Texture loading.
+- Image caching.
+- Animation lifecycle.
+- Particle rendering.
+- Memory usage.
+- Recomposition.
+- Scroll performance.
+
+Stop unnecessary animations when the screen is not visible.
+
+Test on Redmi Note 8 Pro where possible.
+
+8. FUNCTIONAL INTEGRATION
+
+Every visible element must work.
+
+Connect:
+
+- Profile to actual player data.
+- Resources to inventory.
+- Play button to the existing game.
+- Events to event management.
+- Cards to collection.
+- Tasks to task progression.
+- Shop to purchasing systems.
+- Achievements to achievement data.
+- Settings to existing preferences.
+
+Preserve offline functionality.
+
+Use existing backend connections and data models.
+
+Do not create duplicate databases or duplicate navigation systems.
+
+9. REMOVE THE OLD HOME SCREEN
+
+Completely remove the old home screen presentation:
+
+- Oversized administrative panels.
+- Repeated gold-bordered rectangles.
+- Excessive text-heavy boxes.
+- Crowded resource indicators.
+- Unnecessary decorative containers.
+- Old oversized player information panel.
+
+Do not remove the underlying features.
+
+Reorganize those features into the new interface.
+
+10. IMPLEMENTATION AND VALIDATION
+
+Work in this order:
+
+1. Inspect the current source code.
+2. Map all existing home screen actions.
+3. Create the new responsive layout.
+4. Integrate actual game data.
+5. Implement visual components.
+6. Integrate the king and castle artwork.
+7. Implement animations.
+8. Integrate events and collections.
+9. Implement bottom navigation.
+10. Test all interactions.
+11. Compile the APK.
+12. Run the application on an actual Android device or emulator.
+
+Fix all build errors and runtime crashes.
+
+Do not leave mock data, placeholder artwork, unfinished buttons or TODO implementations.
+
+FINAL REQUIREMENT
+
+The final home screen must look and feel like a premium commercial mobile puzzle game.
+
+Royal Match is the primary reference for visual clarity, layout hierarchy, button quality and usability.
+
+Relics of the Kingdom must retain its own original royal identity.
+
+Deliver the complete integrated implementation, not a static mockup or screenshot.

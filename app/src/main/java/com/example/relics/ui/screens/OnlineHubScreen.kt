@@ -468,7 +468,7 @@ private fun LeaderboardTabContent(
                             ) {
                                 if (idx == 0) {
                                     Image(
-                                        painter = painterResource(R.drawable.kit_ic_trophy),
+                                        painter = painterResource(R.drawable.ext_ic_trophy),
                                         contentDescription = "#1",
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier.size(28.dp)
@@ -529,7 +529,7 @@ private fun LeaderboardTabContent(
                                 Column(horizontalAlignment = Alignment.End) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Image(
-                                            painter = painterResource(R.drawable.kit_ic_star),
+                                            painter = painterResource(R.drawable.ext_ic_star),
                                             contentDescription = null,
                                             contentScale = ContentScale.Fit,
                                             modifier = Modifier.size(16.dp)

@@ -70,11 +70,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.relics.data.AlbumDownloadPhase
 import com.example.relics.data.RelicsAlbumCatalog
 import com.example.relics.data.AlbumCardSpec
@@ -165,8 +167,8 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AlbumStatPill("$collectedTotal/72", RoyalColors.GoldBright)
-                        AlbumStatPill("${profile.relicShards} ✨", RoyalColors.Cyan)
+                        AlbumStatPill("$collectedTotal/72", RoyalColors.GoldBright, R.drawable.ext_card_back)
+                        AlbumStatPill("${profile.relicShards}", RoyalColors.Cyan, R.drawable.ext_ic_rs)
                     }
                 }
 
@@ -268,7 +270,11 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = RoyalColors.GoldBright, modifier = Modifier.size(28.dp))
+                            Image(
+                                painter = painterResource(R.drawable.ext_ic_trophy),
+                                contentDescription = null,
+                                modifier = Modifier.size(30.dp)
+                            )
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(strings.albumGrandRewardTitle, style = MaterialTheme.typography.titleSmall, color = RoyalColors.Cream)
@@ -388,18 +394,30 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
 }
 
 @Composable
-private fun AlbumStatPill(text: String, accent: Color) {
+private fun AlbumStatPill(text: String, accent: Color, iconRes: Int? = null) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = RoyalColors.NavyCard,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = accent,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (iconRes != null) {
+                Image(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = accent
+            )
+        }
     }
 }
 
@@ -600,7 +618,12 @@ private fun AlbumPacksTab(vm: GameViewModel) {
                             modifier = Modifier.size(68.dp)
                         )
                     } else {
-                        Icon(Icons.Filled.CollectionsBookmark, contentDescription = null, tint = RoyalColors.GoldBright, modifier = Modifier.size(56.dp))
+                        Image(
+                            painter = painterResource(R.drawable.ext_pack_smooth),
+                            contentDescription = if (isAr) pack.titleAr else pack.titleEn,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(62.dp)
+                        )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -869,7 +892,12 @@ fun AlbumCardArtworkLayered(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Icon(Icons.Filled.CollectionsBookmark, contentDescription = card.nameEn, tint = rarityColor, modifier = Modifier.size(36.dp))
+            Image(
+                painter = painterResource(R.drawable.ext_card_back),
+                contentDescription = card.nameEn,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(44.dp)
+            )
         }
 
         if (frameBmp != null) {

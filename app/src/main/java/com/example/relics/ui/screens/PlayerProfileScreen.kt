@@ -494,21 +494,21 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                             value = profile.totalStars.toString(),
                             icon = Icons.Filled.Star,
                             tint = RoyalColors.GoldBright,
-                            kitIconRes = R.drawable.kit_ic_star
+                            kitIconRes = R.drawable.ext_ic_star
                         ),
                         ProfileStatItem(
                             label = if (isAr) "أعلى مرحلة" else "Max Stage",
                             value = "#${profile.highestUnlockedLevel}",
                             icon = Icons.Filled.EmojiEvents,
                             tint = RoyalColors.Emerald,
-                            kitIconRes = R.drawable.kit_ic_crown
+                            kitIconRes = R.drawable.ext_ic_medal
                         ),
                         ProfileStatItem(
                             label = if (isAr) "المعارك" else "Wins",
                             value = profile.totalLevelsWon.toString(),
                             icon = Icons.Filled.MilitaryTech,
                             tint = RoyalColors.Cyan,
-                            kitIconRes = R.drawable.kit_ic_trophy
+                            kitIconRes = R.drawable.ext_ic_trophy
                         ),
                         ProfileStatItem(
                             label = strings.nightmareModeTitle,
@@ -801,7 +801,7 @@ fun PlayerProfileScreen(vm: GameViewModel) {
                                                                         .padding(4.dp)
                                                                 ) {
                                                                     Image(
-                                                                        painter = painterResource(R.drawable.kit_ic_lock),
+                                                                        painter = painterResource(R.drawable.ext_ic_lock),
                                                                         contentDescription = strings.locked,
                                                                         contentScale = ContentScale.Fit,
                                                                         modifier = Modifier.size(16.dp)
