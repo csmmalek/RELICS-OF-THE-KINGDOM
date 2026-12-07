@@ -3286,29 +3286,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun adminUpsertGiftCode(spec: GiftCodeSpec) {
-        if (!isDeveloper.value) return
-        viewModelScope.launch {
-            runCatching {
-                repository.adminUpsertGiftCode(
-                    spec.copy(createdBy = _currentUser.value?.email.orEmpty())
-                )
-                recordAudit("CLOUD", "UPSERT_GIFT_CODE", spec.code)
-                soundEngine.playSfx(SoundEffect.REWARD)
-                setOnlineBanner(strings.value.devSavedSuccess)
-            }.onFailure { setOnlineBanner(it.message ?: "Error") }
-        }
+    fun adminUpsertGiftCode(spec: GiftCodeSpec) = adminRpc("UPSERT_GIFT_CODE", spec.code) {
+        repository.functionsClient.adminUpsertGiftCode(spec)
     }
 
-    fun adminDeleteGiftCode(codeId: String) {
-        if (!isDeveloper.value) return
-        viewModelScope.launch {
-            runCatching {
-                repository.adminDeleteGiftCode(codeId)
-                recordAudit("CLOUD", "DELETE_GIFT_CODE", codeId)
-                soundEngine.playSfx(SoundEffect.UI_CLICK)
-            }.onFailure { setOnlineBanner(it.message ?: "Error") }
-        }
+    fun adminDeleteGiftCode(codeId: String) = adminRpc("DELETE_GIFT_CODE", codeId) {
+        repository.functionsClient.adminDeleteGiftCode(codeId)
     }
 
     fun adminResolveSupportReport(reportId: String, newStatus: String, adminReply: String) {

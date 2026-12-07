@@ -306,8 +306,12 @@ const MAX_SAFE_BALANCE = 100_000_000;
 const ECONOMY_SCHEMA_VERSION = 2;
 const SEASON_01_ID = "season_01_save_the_king";
 const PASS_TOTAL_TIERS = 50;
-const PASS_XP_PER_TIER = 100;
-const PASS_PREMIUM_PRICE_RS = 480;
+const PASS_XP_PER_TIER = 1000;
+const PASS_XP_WIN = 300;
+const PASS_XP_LOSS = 100;
+const DEFEAT_MIN_INTERVAL_MS = 20_000;
+const DEFEAT_MAX_PER_HOUR = 60;
+const PASS_PREMIUM_PRICE_RS = 500;
 const DAILY_TRADE_CAP = 5;
 
 function isSevenDigitNumericCode(code) {
@@ -896,7 +900,7 @@ async function handleRecordLevelVictory(uid, payload) {
     const baseLevelReward = 45 + Math.min(levelNumber, 300) * 2;
     const raEarned = Math.min(50_000, Math.floor((baseLevelReward + stars * 20) * (1 + relicBonusPct / 100) * globalMult));
     const xpEarned = 40 + stars * 15 + (nightmareScenario ? 35 : 0);
-    const passXpEarned = 25 + stars * 15;
+    const passXpEarned = PASS_XP_WIN;
 
     const curRa = clampNonNegativeInt(u.raBalance ?? u.coins ?? 0);
     const curRs = clampNonNegativeInt(u.rsBalance ?? 0);
@@ -1220,6 +1224,79 @@ async function handleClaimReward(uid, payload) {
       nameChangeCards: updates.nameChangeCards ?? clampNonNegativeInt(u.nameChangeCards ?? 0, 999), nameCardDelta,
     };
     tx.set(idempRef, { uid, action: `CLAIM_${rewardType}`, result, createdAt: FieldValue.serverTimestamp() });
+    return result;
+  });
+}
+
+async function handleRecordLevelDefeat(uid, payload) {
+  const levelNumber = assertPositiveInt(payload.levelNumber, "levelNumber", 2000);
+  return db.runTransaction(async (tx) => {
+    const userRef = db.collection("users").doc(uid);
+    const snap = await tx.get(userRef);
+    if (!snap.exists) throw new Error("USER_NOT_FOUND");
+    const u = snap.data();
+    if (u.accountStatus === "SUSPENDED") throw new Error("ACCOUNT_SUSPENDED");
+    const unlocked = clampNonNegativeInt(u.highestUnlockedLevel ?? 1, 2000) || 1;
+    if (levelNumber > unlocked) throw new Error("LEVEL_NOT_UNLOCKED");
+    const nowMs = Date.now();
+    const lastMs = clampNonNegativeInt(u.lastDefeatAtMs ?? 0, Number.MAX_SAFE_INTEGER);
+    if (nowMs - lastMs < DEFEAT_MIN_INTERVAL_MS) throw new Error("DEFEAT_TOO_FAST");
+    const win = u.defeatWindow || {};
+    let winStart = clampNonNegativeInt(win.startMs ?? 0, Number.MAX_SAFE_INTEGER);
+    let winCount = clampNonNegativeInt(win.count ?? 0, 100_000);
+    if (nowMs - winStart >= 3_600_000) { winStart = nowMs; winCount = 0; }
+    if (winCount >= DEFEAT_MAX_PER_HOUR) throw new Error("DEFEAT_RATE_LIMIT");
+    const passState = u.passState || {};
+    const nextPassXp = Math.min(50_000, clampNonNegativeInt(passState.xp ?? 0, 50_000) + PASS_XP_LOSS);
+    tx.update(userRef, {
+      "passState.xp": nextPassXp,
+      lastDefeatAtMs: nowMs,
+      defeatWindow: { startMs: winStart, count: winCount + 1 },
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return { passXp: nextPassXp, passXpEarned: PASS_XP_LOSS };
+  });
+}
+
+async function handleGiftPassPremium(uid, payload) {
+  const targetCode = typeof payload.targetPlayerCode === "string" ? payload.targetPlayerCode.trim() : "";
+  const idempotencyKey = typeof payload.idempotencyKey === "string" ? payload.idempotencyKey.trim() : "";
+  if (!isSevenDigitNumericCode(targetCode) || !idempotencyKey) throw new Error("INVALID_GIFT_ARGS");
+  return db.runTransaction(async (tx) => {
+    const idempRef = db.collection("idempotencyKeys").doc(`${uid}_giftpass_${idempotencyKey}`);
+    const idempSnap = await tx.get(idempRef);
+    if (idempSnap.exists) return (idempSnap.data() || {}).result ?? { alreadyProcessed: true };
+    const codeSnap = await tx.get(db.collection("playerCodes").doc(targetCode));
+    const targetUid = codeSnap.exists ? String((codeSnap.data() || {}).uid ?? "") : "";
+    if (!targetUid) throw new Error("TARGET_NOT_FOUND");
+    if (targetUid === uid) throw new Error("CANNOT_GIFT_SELF");
+    const payerRef = db.collection("users").doc(uid);
+    const targetRef = db.collection("users").doc(targetUid);
+    const [payerSnap, targetSnap] = await Promise.all([tx.get(payerRef), tx.get(targetRef)]);
+    if (!payerSnap.exists || !targetSnap.exists) throw new Error("TARGET_NOT_FOUND");
+    const payer = payerSnap.data();
+    const target = targetSnap.data();
+    if (payer.accountStatus === "SUSPENDED") throw new Error("ACCOUNT_SUSPENDED");
+    if (target.accountStatus === "SUSPENDED") throw new Error("TARGET_NOT_FOUND");
+    if ((target.passState || {}).premiumOwned === true) throw new Error("TARGET_ALREADY_OWNS_PASS");
+    const rs0 = clampNonNegativeInt(payer.rsBalance ?? 0);
+    if (rs0 < PASS_PREMIUM_PRICE_RS) throw new Error("INSUFFICIENT_RS");
+    const rs1 = rs0 - PASS_PREMIUM_PRICE_RS;
+    const ra = clampNonNegativeInt(payer.raBalance ?? payer.coins ?? 0);
+    tx.update(payerRef, { rsBalance: rs1, updatedAt: FieldValue.serverTimestamp() });
+    tx.update(targetRef, { "passState.premiumOwned": true, updatedAt: FieldValue.serverTimestamp() });
+    writeLedgerTx(tx, uid, makeTxId("giftpass", uid, idempotencyKey), {
+      type: "GIFT_PASS_SENT", currency: "RS", amount: -PASS_PREMIUM_PRICE_RS,
+      balanceAfterRa: ra, balanceAfterRs: rs1, reason: `Gifted Royal Pass to ${targetCode}`, metadata: { targetUid },
+    });
+    writeLedgerTx(tx, targetUid, makeTxId("giftpass_in", targetUid, `${uid}_${idempotencyKey}`), {
+      type: "GIFT_PASS_RECEIVED", currency: "ITEM", amount: 1,
+      balanceAfterRa: clampNonNegativeInt(target.raBalance ?? target.coins ?? 0),
+      balanceAfterRs: clampNonNegativeInt(target.rsBalance ?? 0),
+      reason: "Received Royal Pass gift", metadata: { fromUid: uid },
+    });
+    const result = { rsBalance: rs1, giftedTo: targetCode };
+    tx.set(idempRef, { uid, action: "GIFT_PASS", result, createdAt: FieldValue.serverTimestamp() });
     return result;
   });
 }
@@ -1584,6 +1661,47 @@ async function handleAdminAction(uid, token, payload) {
     });
   }
 
+  if (subAction === "UPSERT_GIFT_CODE") {
+    const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase().replace(/\s+/g, "") : "";
+    if (!/^[A-Z0-9_-]{3,24}$/.test(code)) throw new Error("BAD_GIFT_CODE");
+    const cl = (v, mx) => clampNonNegativeInt(typeof v === "number" ? v : 0, mx);
+    const rawPu = payload.rewardPowerUps && typeof payload.rewardPowerUps === "object" ? payload.rewardPowerUps : {};
+    const pu = {};
+    for (const [k, v] of Object.entries(rawPu)) {
+      if (!/^[A-Z_]{2,32}$/.test(k) || typeof v !== "number") throw new Error("BAD_POWERUP");
+      pu[k] = clampNonNegativeInt(v, 50);
+    }
+    const pack = typeof payload.rewardPackType === "string" ? payload.rewardPackType.trim().toUpperCase() : "";
+    if (pack && !["BRONZE", "SILVER", "ROYAL", "LEGENDS"].includes(pack)) throw new Error("BAD_PACK");
+    const frame = typeof payload.rewardFrameId === "string" ? payload.rewardFrameId.trim().slice(0, 50) : "";
+    if (frame && !FRAME_REQUIRED_SHARDS[frame]) throw new Error("FRAME_NOT_FOUND");
+    const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    const ref = db.collection("giftCodes").doc(code);
+    const existing = await ref.get();
+    const body = {
+      code, rewardCoins: cl(payload.rewardCoins, 500_000), rewardPowerUps: pu,
+      rewardNameChangeCards: cl(payload.rewardNameChangeCards, 20), rewardRs: cl(payload.rewardRs, 50_000),
+      rewardRelicShards: cl(payload.rewardRelicShards, 1000), rewardXp: cl(payload.rewardXp, 100_000),
+      rewardPassXp: cl(payload.rewardPassXp, 5000), rewardFrameId: frame, rewardPackType: pack,
+      maxUses: Math.max(1, cl(payload.maxUses, 1_000_000)), active: payload.active !== false,
+      expiresAtMs: cl(payload.expiresAtMs, Number.MAX_SAFE_INTEGER),
+      noteAr: str(payload.noteAr, 120), noteEn: str(payload.noteEn, 120), createdBy: String(actorEmail).slice(0, 80),
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    if (existing.exists) await ref.update(body);
+    else await ref.set({ ...body, usedCount: 0, createdAt: FieldValue.serverTimestamp() });
+    await db.collection("adminAuditLogs").add({ actorUid: uid, actorEmail, subAction, code, result: "OK", createdAt: FieldValue.serverTimestamp() });
+    return { code, created: !existing.exists };
+  }
+
+  if (subAction === "DELETE_GIFT_CODE") {
+    const code = typeof payload.code === "string" ? payload.code.trim().toUpperCase().replace(/\s+/g, "") : "";
+    if (!/^[A-Z0-9_-]{3,24}$/.test(code)) throw new Error("BAD_GIFT_CODE");
+    await db.commitWrites([{ delete: db.collection("giftCodes").doc(code).name }]);
+    await db.collection("adminAuditLogs").add({ actorUid: uid, actorEmail, subAction, code, result: "OK", createdAt: FieldValue.serverTimestamp() });
+    return { code, deleted: true };
+  }
+
   if (subAction === "BROADCAST_GIFT") {
     const broadcastId = typeof payload.broadcastId === "string" ? payload.broadcastId.trim() : "";
     if (!/^[a-zA-Z0-9_\-]{8,64}$/.test(broadcastId)) throw new Error("BAD_BROADCAST_ID");
@@ -1703,6 +1821,8 @@ async function dispatch(action, uid, decoded, payload) {
     case "craftAlbumCard": return handleCraftAlbumCard(uid, payload);
     case "proposeCardTrade": return handleProposeCardTrade(uid, payload);
     case "respondCardTrade": return handleRespondCardTrade(uid, payload);
+    case "recordLevelDefeat": return handleRecordLevelDefeat(uid, payload);
+    case "giftPassPremium": return handleGiftPassPremium(uid, payload);
     case "adminAction": return handleAdminAction(uid, decoded, payload);
     case "toggleEquipRelic": {
       const relicId = typeof payload.relicId === "string" ? payload.relicId.trim() : "";

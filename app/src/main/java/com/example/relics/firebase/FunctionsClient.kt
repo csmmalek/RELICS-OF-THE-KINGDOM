@@ -324,6 +324,38 @@ class FunctionsClient(private val context: Context) {
         }
     )
 
+    suspend fun adminUpsertGiftCode(spec: com.example.relics.model.GiftCodeSpec): Result<JsonObject> = callAction(
+        action = "adminAction",
+        payload = buildJsonObject {
+            put("subAction", JsonPrimitive("UPSERT_GIFT_CODE"))
+            put("code", JsonPrimitive(spec.code.trim().uppercase().replace(" ", "")))
+            put("rewardCoins", JsonPrimitive(spec.rewardCoins))
+            put("rewardRs", JsonPrimitive(spec.rewardRs))
+            put("rewardRelicShards", JsonPrimitive(spec.rewardRelicShards))
+            put("rewardXp", JsonPrimitive(spec.rewardXp))
+            put("rewardPassXp", JsonPrimitive(spec.rewardPassXp))
+            put("rewardNameChangeCards", JsonPrimitive(spec.rewardNameChangeCards))
+            put("rewardFrameId", JsonPrimitive(spec.rewardFrameId.trim()))
+            put("rewardPackType", JsonPrimitive(spec.rewardPackType.trim().uppercase()))
+            put("rewardPowerUps", buildJsonObject {
+                spec.rewardPowerUps.forEach { (k, v) -> put(k, JsonPrimitive(v)) }
+            })
+            put("maxUses", JsonPrimitive(spec.maxUses))
+            put("active", JsonPrimitive(spec.active))
+            put("expiresAtMs", JsonPrimitive(spec.expiresAtMs))
+            put("noteAr", JsonPrimitive(spec.noteAr))
+            put("noteEn", JsonPrimitive(spec.noteEn))
+        }
+    )
+
+    suspend fun adminDeleteGiftCode(code: String): Result<JsonObject> = callAction(
+        action = "adminAction",
+        payload = buildJsonObject {
+            put("subAction", JsonPrimitive("DELETE_GIFT_CODE"))
+            put("code", JsonPrimitive(code.trim().uppercase().replace(" ", "")))
+        }
+    )
+
     suspend fun recordLevelDefeat(levelNumber: Int): Result<JsonObject> = callAction(
         action = "recordLevelDefeat",
         payload = buildJsonObject { put("levelNumber", JsonPrimitive(levelNumber)) }

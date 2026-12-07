@@ -89,7 +89,7 @@ fun PieceArtwork(
     feverActive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val idleActive = !reduceMotion
+    val idleActive = !reduceMotion && (piece.special != SpecialType.NONE || isHinted || isSelected)
     val pulsePhase: Float
     val rotatePhase: Float
     val perTypePhase: Float
@@ -289,10 +289,11 @@ fun PieceArtwork(
             .fillMaxSize(0.92f)
             .graphicsLayer {
                 cameraDistance = 12f * density
-                rotationY = rotY3d
-                rotationX = rotX3d
-                rotationZ = rotZ3d
-                translationY = bobY * density
+                val plain = piece.special == SpecialType.NONE
+                rotationY = if (plain) 0f else rotY3d
+                rotationX = if (plain) 0f else rotX3d
+                rotationZ = if (plain) 0f else rotZ3d
+                translationY = if (plain) 0f else bobY * density
             }
 
         when (piece.special) {
@@ -304,9 +305,6 @@ fun PieceArtwork(
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize(0.96f)
-                            .graphicsLayer {
-                                rotationZ = if (reduceMotion) 0f else rotatePhase * 360f
-                            }
                     )
                     // Specular sheen highlight overlay
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -422,84 +420,14 @@ fun PieceArtwork(
                 }
             }
             SpecialType.NONE -> {
-                // حركة خاصة بكل قطعة: الدرع يتمايل ويلمع، التاج يقفز ويتلألأ، الورقة الخضراء تهتز كالهلام، الحمراء تنبض كالقلب.
-                val m = if (reduceMotion) 0f else 1f
-                val sway = when (piece.type) {
-                    PieceType.ROYAL_SHIELD -> s1 * 5f
-                    PieceType.ROYAL_BANNER -> c1 * 3f
-                    PieceType.GOLDEN_CROWN -> s1 * 2f
-                    else -> 0f
-                } * m
-                val sx = when (piece.type) {
-                    PieceType.ROYAL_BANNER -> 1f + 0.055f * s1 * m
-                    PieceType.ENERGY_FLAME -> 1f + 0.05f * maxOf(0f, sin(perTypePhase * 2f)) * m
-                    PieceType.GOLDEN_CROWN -> 1f - 0.02f * c1 * m
-                    else -> 1f
-                }
-                val sy = when (piece.type) {
-                    PieceType.ROYAL_BANNER -> 1f - 0.055f * s1 * m
-                    PieceType.ENERGY_FLAME -> 1f + 0.05f * maxOf(0f, sin(perTypePhase * 2f)) * m
-                    PieceType.GOLDEN_CROWN -> 1f + 0.03f * c1 * m
-                    else -> 1f
-                }
-                val hop = if (piece.type == PieceType.GOLDEN_CROWN) -kotlin.math.abs(s1) * 3f * m else 0f
+                // القطع العادية ثابتة تماماً: الصورة فقط بدون أي حركة.
                 Box(modifier = layerModifier, contentAlignment = Alignment.Center) {
                     Image(
                         painter = painterResource(pieceDrawableRes(piece.type)),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                rotationZ = sway
-                                scaleX = sx
-                                scaleY = sy
-                                translationY = hop * density
-                            }
+                        modifier = Modifier.fillMaxSize()
                     )
-                    if (!reduceMotion) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val w = size.width
-                            val h = size.height
-                            when (piece.type) {
-                                PieceType.ROYAL_SHIELD -> {
-                                    // شعاع لمعان يعبر الدرع قطرياً
-                                    val x = w * (-0.2f + 1.4f * ((perTypePhase / (2f * PI.toFloat())) % 1f))
-                                    drawLine(
-                                        brush = Brush.linearGradient(
-                                            listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
-                                            start = Offset(x - w * 0.12f, h * 0.2f),
-                                            end = Offset(x + w * 0.12f, h * 0.5f)
-                                        ),
-                                        start = Offset(x, h * 0.18f),
-                                        end = Offset(x - w * 0.18f, h * 0.78f),
-                                        strokeWidth = w * 0.10f
-                                    )
-                                }
-                                PieceType.GOLDEN_CROWN -> {
-                                    // نجمة تلألؤ تومض على حافة التاج
-                                    val a = maxOf(0f, sin(perTypePhase * 3f))
-                                    val c = Offset(w * 0.74f, h * 0.22f)
-                                    val r = w * (0.04f + 0.07f * a)
-                                    drawLine(Color.White.copy(alpha = a), Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = w * 0.02f)
-                                    drawLine(Color.White.copy(alpha = a), Offset(c.x, c.y - r), Offset(c.x, c.y + r), strokeWidth = w * 0.02f)
-                                }
-                                PieceType.ENERGY_FLAME -> {
-                                    val a = 0.10f + 0.16f * maxOf(0f, sin(perTypePhase * 2f))
-                                    drawCircle(
-                                        brush = Brush.radialGradient(
-                                            listOf(Color(0xFFFF6A5A).copy(alpha = a), Color.Transparent),
-                                            center = Offset(w / 2f, h / 2f),
-                                            radius = w * 0.55f
-                                        ),
-                                        radius = w * 0.55f,
-                                        center = Offset(w / 2f, h / 2f)
-                                    )
-                                }
-                                else -> Unit
-                            }
-                        }
-                    }
                 }
             }
         }
