@@ -88,7 +88,9 @@ class FunctionsClient(private val context: Context) {
                 put("payload", payload)
             }.toString()
 
-            val url = URL(resolveEndpoint())
+            val endpoint = resolveEndpoint()
+            if (endpoint.contains("REPLACE_ME")) throw IllegalStateException("RPC_URL_NOT_CONFIGURED")
+            val url = URL(endpoint)
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 10_000
@@ -105,9 +107,19 @@ class FunctionsClient(private val context: Context) {
             val status = conn.responseCode
             val stream = if (status in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
             val raw = BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
+            val contentType = conn.contentType.orEmpty()
             conn.disconnect()
 
-            val root = json.parseToJsonElement(raw).jsonObject
+            val looksJson = contentType.contains("json", ignoreCase = true)
+            if (!looksJson) {
+                // HTML error pages (proxy, captive portal, 5xx) must never reach the JSON parser
+                throw IllegalStateException("SERVER_ERROR_$status")
+            }
+            val root = try {
+                json.parseToJsonElement(raw).jsonObject
+            } catch (e: Exception) {
+                throw IllegalStateException("INVALID_SERVER_RESPONSE_$status")
+            }
             val ok = root["ok"]?.jsonPrimitive?.booleanOrNull == true
             if (!ok) {
                 val errCode = root["error"]?.jsonPrimitive?.content ?: "RPC_HTTP_$status"
@@ -385,7 +397,7 @@ class FunctionsClient(private val context: Context) {
     }
 
     companion object {
-        private const val PROD_RPC_URL = "https://us-central1-gen-lang-client-0408081149.cloudfunctions.net/relicsRpc"
+        private const val PROD_RPC_URL = "https://relics-rpc.REPLACE_ME.workers.dev"
         private const val EMULATOR_RPC_URL = "http://10.0.2.2:5001/gen-lang-client-0408081149/us-central1/relicsRpc"
 
         @Suppress("unused")
