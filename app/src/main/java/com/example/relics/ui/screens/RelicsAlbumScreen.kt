@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -921,8 +923,56 @@ fun PackOpenResultDialog(
             )
             Spacer(Modifier.height(10.dp))
 
-            if (openedBmp != null) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // 0 = chest shakes, 1 = burst, 2 = cards revealed one by one
+            var stage by remember { mutableIntStateOf(0) }
+            val shake = remember { androidx.compose.animation.core.Animatable(0f) }
+            val burst = remember { androidx.compose.animation.core.Animatable(0f) }
+            var revealed by remember { mutableIntStateOf(0) }
+            LaunchedEffect(result) {
+                stage = 0
+                revealed = 0
+                for (i in 0 until 6) {
+                    shake.animateTo(if (i % 2 == 0) 1f else -1f, androidx.compose.animation.core.tween(70))
+                }
+                shake.animateTo(0f, androidx.compose.animation.core.tween(60))
+                stage = 1
+                burst.snapTo(0f)
+                burst.animateTo(1f, androidx.compose.animation.core.tween(380))
+                stage = 2
+                for (i in 1..result.pulledCards.size) {
+                    kotlinx.coroutines.delay(260)
+                    revealed = i
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth().height(if (stage < 2) 150.dp else 72.dp), contentAlignment = Alignment.Center) {
+                if (stage < 2) {
+                    val b = burst.value
+                    androidx.compose.foundation.Canvas(modifier = Modifier.size(150.dp)) {
+                        if (b > 0f) {
+                            drawCircle(
+                                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                    listOf(RoyalColors.GoldBright.copy(alpha = (1f - b) * 0.9f), Color.Transparent)
+                                ),
+                                radius = size.minDimension * (0.3f + 0.7f * b)
+                            )
+                        }
+                    }
+                    Image(
+                        painter = androidx.compose.ui.res.painterResource(com.example.R.drawable.obj_chest_gold),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(110.dp)
+                            .graphicsLayer {
+                                rotationZ = shake.value * 8f
+                                val sc = 1f + 0.25f * burst.value
+                                scaleX = sc
+                                scaleY = sc
+                                alpha = 1f - burst.value * 0.6f
+                            }
+                    )
+                } else if (openedBmp != null) {
                     Image(
                         bitmap = openedBmp,
                         contentDescription = null,
@@ -930,10 +980,10 @@ fun PackOpenResultDialog(
                         modifier = Modifier.size(72.dp)
                     )
                 }
-                Spacer(Modifier.height(8.dp))
             }
+            Spacer(Modifier.height(8.dp))
 
-            if (result.totalShardsAwarded > 0) {
+            if (stage >= 2 && result.totalShardsAwarded > 0) {
                 Text(
                     text = if (isAr) "تم تحويل المكررات إلى +${result.totalShardsAwarded} شظية آثار!"
                     else "Duplicates converted to +${result.totalShardsAwarded} Relic Shards!",
@@ -947,9 +997,23 @@ fun PackOpenResultDialog(
                 modifier = Modifier.fillMaxWidth().height(280.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(result.pulledCards, key = { "${it.cardId}_${it.isNew}_${it.shardsAwarded}" }) { pulled ->
+                itemsIndexed(result.pulledCards, key = { i, it -> "${i}_${it.cardId}_${it.isNew}_${it.shardsAwarded}" }) { index, pulled ->
+                    if (index >= revealed) return@itemsIndexed
+                    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 320f))
+                    }
                     val spec = RelicsAlbumCatalog.CARDS_BY_ID[pulled.cardId]
                     val rarityColor = rarityAccentColor(pulled.rarity)
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            val v = appear.value
+                            scaleX = 0.6f + 0.4f * v
+                            scaleY = 0.6f + 0.4f * v
+                            alpha = v.coerceIn(0f, 1f)
+                            rotationY = (1f - v) * 70f
+                        }
+                    ) {
                     RoyalPanel(
                         borderColor = rarityColor,
                         containerColor = RoyalColors.NavyCard,
@@ -989,6 +1053,7 @@ fun PackOpenResultDialog(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }
