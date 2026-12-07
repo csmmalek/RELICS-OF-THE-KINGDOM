@@ -152,6 +152,7 @@ object Match3Engine {
         horizontalRuns.forEach { run -> run.forEach { runKeys.add(coordKey(it.row, it.col)) } }
         verticalRuns.forEach { run -> run.forEach { runKeys.add(coordKey(it.row, it.col)) } }
         val squareClusters = mutableListOf<MatchCluster>()
+        val overlapSquares = mutableListOf<List<GridCoord>>()
         val squareUsed = hashSetOf<String>()
         for (r in 0 until rows - 1) {
             for (c in 0 until cols - 1) {
@@ -162,7 +163,13 @@ object Match3Engine {
                 val t = pcs[0]!!.type
                 if (pcs.any { it!!.type != t }) continue
                 val keys = quad.map { coordKey(it.row, it.col) }
-                if (keys.any { it in runKeys || it in squareUsed }) continue
+                if (keys.any { it in squareUsed }) continue
+                if (keys.any { it in runKeys }) {
+                    // مربع 2×2 متداخل مع صف/عمود (شكل P من ٥ قطع…): يُضمّ للمجموعة ويصنع مروحة إن لم تصنع خاصة أقوى.
+                    overlapSquares.add(quad)
+                    squareUsed.addAll(keys)
+                    continue
+                }
                 squareUsed.addAll(keys)
                 val spawn = quad.firstOrNull { coordKey(it.row, it.col) in preferredSpawnKeys } ?: quad[2]
                 squareClusters.add(MatchCluster(quad, keys.toSet(), t, SpecialType.PROPELLER, spawn))
@@ -266,6 +273,20 @@ object Match3Engine {
             )
         }
 
+        for (quad in overlapSquares) {
+            val qKeys = quad.map { coordKey(it.row, it.col) }.toSet()
+            val qType = board[quad[0].row][quad[0].col]!!.type
+            val idx = clusters.indexOfFirst { it.pieceType == qType && it.cellKeys.any { k -> k in qKeys } }
+            if (idx < 0) continue
+            val c = clusters[idx]
+            val mergedKeys = linkedSetOf<String>().apply { addAll(c.cellKeys); addAll(qKeys) }
+            val mergedCells = c.cells + quad.filter { coordKey(it.row, it.col) !in c.cellKeys }
+            clusters[idx] = c.copy(
+                cells = mergedCells,
+                cellKeys = mergedKeys,
+                spawnedSpecial = if (c.spawnedSpecial == SpecialType.NONE) SpecialType.PROPELLER else c.spawnedSpecial
+            )
+        }
         clusters.addAll(squareClusters)
         val allMatchedKeys = linkedSetOf<String>()
         clusters.forEach { allMatchedKeys.addAll(it.cellKeys) }
