@@ -388,6 +388,14 @@ interface GameStrings {
     val relicsPassPremiumTrack: String
     val relicsPassUnlockPremium: (Int) -> String
     val relicsPassPremiumActive: String
+    val relicsPassGiftTitle: String
+    val relicsPassGiftHint: String
+    val relicsPassGiftSent: String
+    val relicsPassGiftNotEnoughRs: String
+    val relicsPassGiftTargetNotFound: String
+    val relicsPassGiftAlreadyOwned: String
+    val relicsPassGiftSelf: String
+    val relicsPassGiftAction: (Int) -> String
     val relicsAlbumTitle: String
     val relicsAlbumSubtitle: String
     val albumDownloadGateTitle: String
@@ -1021,6 +1029,14 @@ object StringsProvider {
         override val relicsPassPremiumTrack = "المسار الملكي RS"
         override val relicsPassUnlockPremium: (Int) -> String = { price -> "ترقية التذكرة الملكية ($price RS)" }
         override val relicsPassPremiumActive = "التذكرة الملكية مفعّلة!"
+        override val relicsPassGiftTitle = "أهدِ التذكرة الملكية للاعب آخر"
+        override val relicsPassGiftHint = "رمز اللاعب (٧ أرقام)"
+        override val relicsPassGiftSent = "تم إهداء التذكرة الملكية بنجاح!"
+        override val relicsPassGiftNotEnoughRs = "رصيد RS غير كافٍ"
+        override val relicsPassGiftTargetNotFound = "لا يوجد لاعب بهذا الرمز"
+        override val relicsPassGiftAlreadyOwned = "اللاعب يملك التذكرة الملكية بالفعل"
+        override val relicsPassGiftSelf = "لا يمكنك إهداء التذكرة لنفسك"
+        override val relicsPassGiftAction: (Int) -> String = { price -> "إهداء ($price RS)" }
         override val relicsAlbumTitle = "ألبوم الآثار — إنقاذ الملك"
         override val relicsAlbumSubtitle = "١٢ مجموعة • ٧٢ بطاقة قابلة للجمع والتبديل"
         override val albumDownloadGateTitle = "تنزيل حزمة صور الحدث"
@@ -1565,6 +1581,14 @@ object StringsProvider {
         override val relicsPassPremiumTrack = "Royal Pass (RS)"
         override val relicsPassUnlockPremium: (Int) -> String = { price -> "Unlock Royal Pass ($price RS)" }
         override val relicsPassPremiumActive = "Royal Pass Active!"
+        override val relicsPassGiftTitle = "Gift the Royal Pass to another player"
+        override val relicsPassGiftHint = "Player code (7 digits)"
+        override val relicsPassGiftSent = "Royal Pass gifted!"
+        override val relicsPassGiftNotEnoughRs = "Not enough RS"
+        override val relicsPassGiftTargetNotFound = "No player with this code"
+        override val relicsPassGiftAlreadyOwned = "That player already owns the Royal Pass"
+        override val relicsPassGiftSelf = "You can't gift the pass to yourself"
+        override val relicsPassGiftAction: (Int) -> String = { price -> "Gift ($price RS)" }
         override val relicsAlbumTitle = "Relics Album — Save the King"
         override val relicsAlbumSubtitle = "12 Sets • 72 Collectible Cards"
         override val albumDownloadGateTitle = "Downloading Event Artwork Pack"

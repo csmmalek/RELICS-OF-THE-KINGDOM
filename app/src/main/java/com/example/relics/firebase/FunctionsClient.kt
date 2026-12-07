@@ -312,6 +312,20 @@ class FunctionsClient(private val context: Context) {
         }
     )
 
+    suspend fun recordLevelDefeat(levelNumber: Int): Result<JsonObject> = callAction(
+        action = "recordLevelDefeat",
+        payload = buildJsonObject { put("levelNumber", JsonPrimitive(levelNumber)) }
+    )
+
+    suspend fun giftPassPremium(targetPlayerCode: String, idempotencyKey: String): Result<JsonObject> = callAction(
+        action = "giftPassPremium",
+        idempotencyKey = idempotencyKey,
+        payload = buildJsonObject {
+            put("targetPlayerCode", JsonPrimitive(targetPlayerCode.trim()))
+            put("idempotencyKey", JsonPrimitive(idempotencyKey))
+        }
+    )
+
     suspend fun adminSeedSeason01All(): Result<JsonObject> = callAction(
         action = "adminAction",
         payload = buildJsonObject {

@@ -220,6 +220,35 @@ fun RelicsPassScreen(vm: GameViewModel) {
                             testTag = "pass_unlock_premium_button"
                         )
                     }
+                
+
+                    Spacer(Modifier.height(10.dp))
+                    var giftCode by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+                    var giftMsg by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                    Text(
+                        text = strings.relicsPassGiftTitle,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = RoyalColors.GoldBright
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = giftCode,
+                        onValueChange = { giftCode = it.filter(Char::isDigit).take(7) },
+                        label = { Text(strings.relicsPassGiftHint) },
+                        singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().testTag("pass_gift_code_input")
+                    )
+                    RoyalButton(
+                        text = strings.relicsPassGiftAction(RelicsPassCatalog.PREMIUM_PRICE_RS),
+                        onClick = { vm.giftPassPremium(giftCode) { _, msg -> giftMsg = msg } },
+                        enabled = giftCode.length == 7 && profile.rsBalance >= RelicsPassCatalog.PREMIUM_PRICE_RS && !isPending,
+                        modifier = Modifier.fillMaxWidth(),
+                        tone = RoyalButtonTone.GOLD,
+                        testTag = "pass_gift_button"
+                    )
+                    giftMsg?.let {
+                        Text(text = it, style = MaterialTheme.typography.labelMedium, color = RoyalColors.CreamMuted)
+                    }
                 }
 
                 // 50 Tiers List
