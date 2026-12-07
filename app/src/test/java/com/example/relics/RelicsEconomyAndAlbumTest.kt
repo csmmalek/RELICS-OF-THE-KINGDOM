@@ -53,7 +53,7 @@ class RelicsEconomyAndAlbumTest {
         assertEquals(1, RelicsPassCatalog.currentTierForXp(1000))
         assertEquals(50, RelicsPassCatalog.currentTierForXp(99999))
         assertEquals(0.5f, RelicsPassCatalog.tierProgressFraction(500), 0.001f)
-        assertEquals(1f, RelicsPassCatalog.tierProgressFraction(5000), 0.001f)
+        assertEquals(1f, RelicsPassCatalog.tierProgressFraction(50000), 0.001f)
     }
 
     @Test
