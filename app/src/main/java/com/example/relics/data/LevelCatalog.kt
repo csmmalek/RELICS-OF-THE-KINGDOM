@@ -72,7 +72,7 @@ object LevelCatalog {
             initialObstacles = emptyMap(), moves = 20, timeLimitSeconds = null,
             nightmareScenario = null, starThresholds = Triple(1100, 1900, 2800),
             goals = listOf(
-                LevelGoal(pieceType = PieceType.MAGIC_POTION, targetCount = 14),
+                LevelGoal(pieceType = PieceType.ENERGY_FLAME, targetCount = 14),
                 LevelGoal(pieceType = PieceType.ROYAL_BANNER, targetCount = 14)
             ),
             coinReward = 75
@@ -90,7 +90,7 @@ object LevelCatalog {
             nightmareScenario = null, starThresholds = Triple(1400, 2300, 3400),
             goals = listOf(
                 LevelGoal(obstacleKind = ObstacleGoalKind.CHEST, targetCount = 2),
-                LevelGoal(pieceType = PieceType.BATTLE_AXE, targetCount = 15)
+                LevelGoal(pieceType = PieceType.ROYAL_BANNER, targetCount = 15)
             ),
             coinReward = 90
         ),
@@ -187,7 +187,7 @@ object LevelCatalog {
             goals = listOf(
                 LevelGoal(obstacleKind = ObstacleGoalKind.CHEST, targetCount = 1),
                 LevelGoal(obstacleKind = ObstacleGoalKind.SEAL, targetCount = 4),
-                LevelGoal(pieceType = PieceType.MAGIC_POTION, targetCount = 16)
+                LevelGoal(pieceType = PieceType.ENERGY_FLAME, targetCount = 16)
             ),
             coinReward = 135
         ),
@@ -283,7 +283,7 @@ object LevelCatalog {
             goals = listOf(
                 LevelGoal(obstacleKind = ObstacleGoalKind.ICE, targetCount = 4),
                 LevelGoal(obstacleKind = ObstacleGoalKind.SEAL, targetCount = 2),
-                LevelGoal(pieceType = PieceType.MAGIC_POTION, targetCount = 20)
+                LevelGoal(pieceType = PieceType.ENERGY_FLAME, targetCount = 20)
             ),
             coinReward = 185
         ),
@@ -378,7 +378,7 @@ object LevelCatalog {
             starThresholds = Triple(4200, 6600, 9100),
             goals = listOf(
                 LevelGoal(obstacleKind = ObstacleGoalKind.ICE, targetCount = 5),
-                LevelGoal(pieceType = PieceType.BATTLE_AXE, targetCount = 24)
+                LevelGoal(pieceType = PieceType.ROYAL_BANNER, targetCount = 24)
             ),
             coinReward = 210
         ),
@@ -501,7 +501,7 @@ object LevelCatalog {
             goals = listOf(
                 LevelGoal(obstacleKind = ObstacleGoalKind.CHEST, targetCount = 2),
                 LevelGoal(obstacleKind = ObstacleGoalKind.MONSTER, targetCount = 2),
-                LevelGoal(pieceType = PieceType.MAGIC_POTION, targetCount = 24)
+                LevelGoal(pieceType = PieceType.ENERGY_FLAME, targetCount = 24)
             ),
             coinReward = 265
         ),
@@ -548,7 +548,7 @@ object LevelCatalog {
             nightmareScenario = NightmareScenario.POISONOUS_TRAP,
             starThresholds = Triple(5800, 9000, 12200),
             goals = listOf(
-                LevelGoal(pieceType = PieceType.MAGIC_POTION, targetCount = 22),
+                LevelGoal(pieceType = PieceType.ENERGY_FLAME, targetCount = 22),
                 LevelGoal(obstacleKind = ObstacleGoalKind.CRATE, targetCount = 2)
             ),
             coinReward = 290
@@ -648,7 +648,7 @@ object LevelCatalog {
             goals = listOf(
                 LevelGoal(obstacleKind = ObstacleGoalKind.CRATE, targetCount = 4),
                 LevelGoal(obstacleKind = ObstacleGoalKind.MONSTER, targetCount = 2),
-                LevelGoal(pieceType = PieceType.BATTLE_AXE, targetCount = 30)
+                LevelGoal(pieceType = PieceType.ROYAL_BANNER, targetCount = 30)
             ),
             coinReward = 305
         ),
@@ -860,6 +860,8 @@ object LevelCatalog {
         val isBossStage = n in BOSS_LEVELS
         val isTreasureRush = nightmareScenario == null && !isBossStage && n % 10 == 0
         val hasPortalsForced = n % 10 == 0 || n % 13 == 0
+        // نمط المرحلة: يغيّر نوع المهمة والعوائق كي لا تتشابه المراحل (-1 = مراحل خاصة: كوابيس/زعماء/كنوز)
+        val archetype = if (nightmareScenario == null && !isBossStage && !isTreasureRush) (n * 5 + chapter * 2) % 6 else -1
 
         var spec = buildShapeSpec(n)
         if (isTreasureRush && spec.portals.isEmpty()) {
@@ -963,18 +965,27 @@ object LevelCatalog {
                 placeObs(ObstacleType.ICE, 4)
                 placeObs(ObstacleType.CRATE_1, 4)
             }
+            archetype == 0 -> Unit // مرحلة جمع قطع فقط: لوحة مفتوحة بلا عوائق
             else -> {
                 val theme = n % 7
                 val primaryQty = min(10, 4 + n / 35)
                 val secondaryQty = min(6, 2 + n / 50)
-                when (theme) {
-                    0 -> { placeObs(ObstacleType.ICE, primaryQty); placeObs(ObstacleType.MAGICAL_SEAL, secondaryQty) }
-                    1 -> { placeObs(ObstacleType.CRATE_2, primaryQty); placeObs(ObstacleType.ROYAL_LOCK, secondaryQty) }
-                    2 -> { placeObs(ObstacleType.MONSTER_BLOCKER, min(6, primaryQty)); placeObs(ObstacleType.ICE, secondaryQty) }
-                    3 -> { placeObs(ObstacleType.ROYAL_LOCK, primaryQty); placeObs(ObstacleType.CRATE_1, secondaryQty) }
-                    4 -> { placeObs(ObstacleType.MAGICAL_SEAL, min(6, primaryQty)); placeObs(ObstacleType.MOVING_HAZARD, 2) }
-                    5 -> { placeObs(ObstacleType.STONE_BARRIER, min(4, secondaryQty)); placeObs(ObstacleType.ICE, primaryQty) }
-                    else -> { placeObs(ObstacleType.WATER_CELL, min(6, primaryQty)); placeObs(ObstacleType.CRATE_2, secondaryQty) }
+                fun themePlace(t: Int, primary: Int, secondary: Int) {
+                    when (t) {
+                        0 -> { placeObs(ObstacleType.ICE, primary); placeObs(ObstacleType.MAGICAL_SEAL, secondary) }
+                        1 -> { placeObs(ObstacleType.CRATE_2, primary); placeObs(ObstacleType.ROYAL_LOCK, secondary) }
+                        2 -> { placeObs(ObstacleType.MONSTER_BLOCKER, min(6, primary)); placeObs(ObstacleType.ICE, secondary) }
+                        3 -> { placeObs(ObstacleType.ROYAL_LOCK, primary); placeObs(ObstacleType.CRATE_1, secondary) }
+                        4 -> { placeObs(ObstacleType.MAGICAL_SEAL, min(6, primary)); placeObs(ObstacleType.MOVING_HAZARD, 2) }
+                        5 -> { placeObs(ObstacleType.STONE_BARRIER, min(4, secondary)); placeObs(ObstacleType.ICE, primary) }
+                        else -> { placeObs(ObstacleType.WATER_CELL, min(6, primary)); placeObs(ObstacleType.CRATE_2, secondary) }
+                    }
+                }
+                when (archetype) {
+                    1 -> themePlace(theme, primaryQty + 2, 0)                       // عوائق كثيفة من نوع واحد
+                    3 -> themePlace(theme, max(3, primaryQty - 2), 0)               // عائق خفيف + جمع قطع
+                    4 -> { themePlace(theme, max(3, primaryQty - 1), max(2, secondaryQty)); themePlace((theme + 3) % 7, 2, 0) } // ثلاثة أنواع
+                    else -> themePlace(theme, primaryQty, secondaryQty)
                 }
             }
         }
@@ -987,20 +998,31 @@ object LevelCatalog {
             ObstacleGoalKind.MONSTER, ObstacleGoalKind.FIRE, ObstacleGoalKind.WATER, ObstacleGoalKind.STONE,
             ObstacleGoalKind.SEAL, ObstacleGoalKind.LOCK, ObstacleGoalKind.CRATE, ObstacleGoalKind.ICE
         )
+        val obstacleGoalCap = when (archetype) { 4 -> 3; 0 -> 0; else -> 2 }
         for (kind in orderedKinds) {
             val count = placedCounts[kind] ?: 0
-            if (count > 0 && goals.size < 2) {
+            if (count > 0 && goals.size < obstacleGoalCap) {
                 goals.add(LevelGoal(obstacleKind = kind, targetCount = count))
             }
         }
 
         val pieceGoalTarget = min(55, 24 + n / 6 + if (isBossStage) 10 else 0)
         val p1 = PieceType.ALL[(n + chapter) % PieceType.ALL.size]
-        val p2 = PieceType.ALL[(n + chapter + 3) % PieceType.ALL.size]
-        goals.add(LevelGoal(pieceType = p1, targetCount = pieceGoalTarget))
-        if (goals.size < 2) {
-            goals.add(LevelGoal(pieceType = p2, targetCount = max(18, pieceGoalTarget - 6)))
+        val p2 = PieceType.ALL[(n + chapter + 1) % PieceType.ALL.size]
+        when (archetype) {
+            0 -> {
+                goals.add(LevelGoal(pieceType = p1, targetCount = pieceGoalTarget))
+                goals.add(LevelGoal(pieceType = p2, targetCount = max(18, pieceGoalTarget - 6)))
+            }
+            1, 4 -> Unit // الهدف عوائق فقط
+            else -> {
+                goals.add(LevelGoal(pieceType = p1, targetCount = pieceGoalTarget))
+                if (goals.size < 2) {
+                    goals.add(LevelGoal(pieceType = p2, targetCount = max(18, pieceGoalTarget - 6)))
+                }
+            }
         }
+        if (goals.isEmpty()) goals.add(LevelGoal(pieceType = p1, targetCount = pieceGoalTarget))
 
         val hasStones = (placedCounts[ObstacleGoalKind.STONE] ?: 0) > 0
         val startingSpecials = when {

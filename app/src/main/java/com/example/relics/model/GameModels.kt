@@ -24,7 +24,8 @@ enum class PieceType {
     ENERGY_FLAME;
 
     companion object {
-        val ALL: List<PieceType> = entries.toList()
+        /** القطع الفعالة في اللعب: 4 ألوان فقط. البقية تبقى في التعداد لتوافق الحفظ القديم. */
+        val ALL: List<PieceType> = listOf(ROYAL_SHIELD, GOLDEN_CROWN, ROYAL_BANNER, ENERGY_FLAME)
         fun safeParse(raw: String?): PieceType? = entries.firstOrNull { it.name == raw }
     }
 }

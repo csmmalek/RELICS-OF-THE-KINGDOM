@@ -16,17 +16,17 @@ import kotlin.math.max
 object MetaCatalog {
     val RELIC_CATALOG: List<KingdomRelicDefinition> = listOf(
         KingdomRelicDefinition("relic_crown_regent", PieceType.GOLDEN_CROWN, 1, RelicBuffType.SCORE_BOOST_PERCENT, 10, 120),
-        KingdomRelicDefinition("relic_frost_chalice", PieceType.MAGIC_POTION, 4, RelicBuffType.EXTRA_MOVES, 1, 160),
+        KingdomRelicDefinition("relic_frost_chalice", PieceType.ENERGY_FLAME, 4, RelicBuffType.EXTRA_MOVES, 1, 160),
         KingdomRelicDefinition("relic_golden_compass", PieceType.ROYAL_SHIELD, 8, RelicBuffType.COIN_BOOST_PERCENT, 20, 170),
-        KingdomRelicDefinition("relic_storm_blade", PieceType.BATTLE_AXE, 12, RelicBuffType.STARTING_SPECIAL, 1, 210),
+        KingdomRelicDefinition("relic_storm_blade", PieceType.ROYAL_BANNER, 12, RelicBuffType.STARTING_SPECIAL, 1, 210),
         KingdomRelicDefinition("relic_emerald_scepter", PieceType.ROYAL_BANNER, 16, RelicBuffType.SCORE_BOOST_PERCENT, 20, 230),
         KingdomRelicDefinition("relic_iron_bastion", PieceType.ROYAL_SHIELD, 20, RelicBuffType.EXTRA_MOVES, 2, 260),
-        KingdomRelicDefinition("relic_astral_orb", PieceType.MAGIC_POTION, 24, RelicBuffType.COIN_BOOST_PERCENT, 35, 290),
+        KingdomRelicDefinition("relic_astral_orb", PieceType.ENERGY_FLAME, 24, RelicBuffType.COIN_BOOST_PERCENT, 35, 290),
         KingdomRelicDefinition("relic_sun_diadem", PieceType.ENERGY_FLAME, 28, RelicBuffType.STARTING_SPECIAL, 2, 340),
         KingdomRelicDefinition("relic_ruby_gauntlet", PieceType.ENERGY_FLAME, 45, RelicBuffType.SCORE_BOOST_PERCENT, 35, 420),
         KingdomRelicDefinition("relic_sapphire_aegis", PieceType.ROYAL_SHIELD, 80, RelicBuffType.EXTRA_MOVES, 3, 520),
         KingdomRelicDefinition("relic_galaxy_crown", PieceType.GOLDEN_CROWN, 125, RelicBuffType.COIN_BOOST_PERCENT, 55, 640),
-        KingdomRelicDefinition("relic_emperor_seal", PieceType.MAGIC_POTION, 175, RelicBuffType.STARTING_SPECIAL, 3, 820)
+        KingdomRelicDefinition("relic_emperor_seal", PieceType.ENERGY_FLAME, 175, RelicBuffType.STARTING_SPECIAL, 3, 820)
     )
 
     fun relicValueAtLevel(relic: KingdomRelicDefinition, level: Int): Int {

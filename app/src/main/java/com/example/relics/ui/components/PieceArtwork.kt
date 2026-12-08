@@ -202,9 +202,10 @@ fun PieceArtwork(
             .fillMaxSize(0.92f)
             .graphicsLayer {
                 cameraDistance = 12f * density
-                rotationY = rotY3d
-                rotationX = rotX3d
-                translationY = bobY * density
+                val plain = piece.special == SpecialType.NONE
+                rotationY = if (plain) 0f else rotY3d
+                rotationX = if (plain) 0f else rotX3d
+                translationY = if (plain) 0f else bobY * density
             }
 
         when (piece.special) {
@@ -214,7 +215,7 @@ fun PieceArtwork(
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = layerModifier.graphicsLayer {
-                        rotationZ = if (reduceMotion) 0f else rotatePhase * 360f
+                        rotationZ = 0f
                     }
                 )
             }
