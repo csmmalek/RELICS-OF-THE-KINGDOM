@@ -3,6 +3,25 @@ package com.example.relics.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import com.example.relics.ui.components.powerUpDrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,65 +97,96 @@ fun RelicsPassScreen(vm: GameViewModel) {
     } else {
         profile.passXp.coerceAtLeast(0) % RelicsPassCatalog.XP_PER_TIER
     }
+    val listState = rememberLazyListState()
+    LaunchedEffect(Unit) {
+        listState.scrollToItem((currentTier - 1).coerceIn(0, RelicsPassCatalog.TOTAL_TIERS - 1))
+    }
+    var showGift by remember { mutableStateOf(false) }
 
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
-        reduceMotion = settings.reduceMotion
+        reduceMotion = settings.reduceMotion,
+        sceneRes = R.drawable.bg_scene_1
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.widthIn(max = 860.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Header
+                // ── Header ──
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        RoyalCircleIconButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = strings.backButton,
-                            onClick = { vm.navigateToMainMenuDirect() },
-                            testTag = "pass_back_button"
+                    Image(
+                        painter = painterResource(R.drawable.ui_ic_left),
+                        contentDescription = strings.backButton,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable { vm.navigateToMainMenuDirect() }
+                            .testTag("pass_back_button")
+                    )
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (isAr) "الممر الملكي" else "Royal Pass",
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = RoyalColors.GoldBright,
+                            maxLines = 1
                         )
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = strings.relicsPassTitle,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = RoyalColors.GoldBright,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = strings.relicsPassSubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = RoyalColors.CreamMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            text = if (isAr) "✦ مغامرات أسطورية ✦" else "✦ Legendary Adventures ✦",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = RoyalColors.Cream,
+                            maxLines = 1
+                        )
                     }
+                    Image(
+                        painter = painterResource(R.drawable.ui_ic_info),
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp).clip(CircleShape)
+                    )
+                }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PassCurrencyPill(text = "${profile.effectiveRa} RA", accent = RoyalColors.GoldBright)
-                        PassCurrencyPill(text = "${profile.rsBalance} RS", accent = RoyalColors.Amethyst)
+                // ── Season row + balances ──
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.obj_crown_gold),
+                        contentDescription = null,
+                        modifier = Modifier.size(46.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isAr) "الموسم 1" else "Season 1",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = RoyalColors.Cream
+                        )
+                        Text(
+                            text = if (isAr) "إنقاذ الملك" else "Save the King",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = RoyalColors.Cyan
+                        )
                     }
+                    PassCurrencyPill(text = "${profile.effectiveRa}", iconRes = R.drawable.ui_coin, accent = RoyalColors.GoldBright)
+                    PassCurrencyPill(text = "${profile.rsBalance}", iconRes = R.drawable.ext_ic_rs, accent = RoyalColors.Amethyst)
                 }
 
                 if (!onlineBanner.isNullOrBlank()) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = RoyalColors.NavyElevated.copy(alpha = 0.92f),
+                        color = RoyalColors.NavyElevated.copy(alpha = 0.95f),
                         border = BorderStroke(1.dp, RoyalColors.Gold.copy(alpha = 0.7f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -149,300 +199,455 @@ fun RelicsPassScreen(vm: GameViewModel) {
                     }
                 }
 
-                // Summary & Unlock Royal Pass Card
-                RoyalPanel(
-                    borderColor = if (profile.passPremiumOwned) RoyalColors.GoldBright else RoyalColors.Amethyst,
-                    containerColor = RoyalColors.NavyCard
-                ) {
+                // ── Progress ──
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = painterResource(R.drawable.ext_ic_medal),
-                                contentDescription = null,
-                                modifier = Modifier.size(30.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = if (isAr) "المستوى الحالي: $currentTier / ${RelicsPassCatalog.TOTAL_TIERS}" else "Current Tier: $currentTier / ${RelicsPassCatalog.TOTAL_TIERS}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = RoyalColors.Cream
-                                )
-                                Text(
-                                    text = "Pass XP: $xpInTier / ${RelicsPassCatalog.XP_PER_TIER}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = RoyalColors.Cyan
-                                )
-                            }
-                        }
+                        Text(
+                            text = if (isAr) "تقدّم الموسم — المستوى $currentTier / ${RelicsPassCatalog.TOTAL_TIERS}"
+                            else "Season progress — Tier $currentTier / ${RelicsPassCatalog.TOTAL_TIERS}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = RoyalColors.Cream
+                        )
+                        Text(
+                            text = "$xpInTier / ${RelicsPassCatalog.XP_PER_TIER} XP",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = RoyalColors.GoldBright
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    PassProgressBar(fraction = fraction)
+                }
 
-                        if (profile.passPremiumOwned) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = RoyalColors.Emerald.copy(alpha = 0.22f),
-                                border = BorderStroke(1.dp, RoyalColors.Emerald)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = RoyalColors.Emerald, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        text = strings.relicsPassPremiumActive,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = RoyalColors.Emerald
-                                    )
-                                }
-                            }
+                // ── Track ──
+                Surface(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xCC140A33),
+                    border = BorderStroke(1.2.dp, RoyalColors.Amethyst.copy(alpha = 0.55f))
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        contentPadding = PaddingValues(8.dp)
+                    ) {
+                        items(RelicsPassCatalog.TIERS, key = { it.tier }) { spec ->
+                            PassTierRow(
+                                spec = spec,
+                                unlocked = currentTier >= spec.tier,
+                                isCurrent = currentTier == spec.tier,
+                                premiumOwned = profile.passPremiumOwned,
+                                freeClaimed = spec.tier in profile.passClaimedFreeTiers,
+                                premiumClaimed = spec.tier in profile.passClaimedPremiumTiers,
+                                isPending = isPending,
+                                isAr = isAr,
+                                strings = strings,
+                                reduceMotion = settings.reduceMotion,
+                                onClaimFree = { vm.claimPassTier(spec.tier, premium = false) },
+                                onClaimPremium = { vm.claimPassTier(spec.tier, premium = true) }
+                            )
                         }
                     }
+                }
 
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { fraction },
+                // ── Upgrade + gift ──
+                if (profile.passPremiumOwned) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(6.dp)),
-                        color = RoyalColors.GoldBright,
-                        trackColor = RoyalColors.NavyDeep
-                    )
-
-                    if (!profile.passPremiumOwned) {
-                        Spacer(Modifier.height(10.dp))
-                        RoyalButton(
-                            text = strings.relicsPassUnlockPremium(RelicsPassCatalog.PREMIUM_PRICE_RS),
-                            onClick = { vm.unlockPremiumPass() },
-                            enabled = profile.rsBalance >= RelicsPassCatalog.PREMIUM_PRICE_RS && !isPending,
-                            modifier = Modifier.fillMaxWidth(),
-                            tone = RoyalButtonTone.AMETHYST,
-                            icon = Icons.Filled.AutoAwesome,
-                            testTag = "pass_unlock_premium_button"
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(RoyalColors.Emerald.copy(alpha = 0.22f))
+                            .border(1.dp, RoyalColors.Emerald, RoundedCornerShape(16.dp))
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(painter = painterResource(R.drawable.ui_ic_check), contentDescription = null, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = strings.relicsPassPremiumActive,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = RoyalColors.Emerald
                         )
                     }
-                
-
-                    Spacer(Modifier.height(10.dp))
-                    var giftCode by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
-                    var giftMsg by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
-                    Text(
-                        text = strings.relicsPassGiftTitle,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = RoyalColors.GoldBright
-                    )
-                    androidx.compose.material3.OutlinedTextField(
-                        value = giftCode,
-                        onValueChange = { giftCode = it.filter(Char::isDigit).take(7) },
-                        label = { Text(strings.relicsPassGiftHint) },
-                        singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().testTag("pass_gift_code_input")
-                    )
+                } else {
                     RoyalButton(
-                        text = strings.relicsPassGiftAction(RelicsPassCatalog.PREMIUM_PRICE_RS),
-                        onClick = { vm.giftPassPremium(giftCode) { _, msg -> giftMsg = msg } },
-                        enabled = giftCode.length == 7 && profile.rsBalance >= RelicsPassCatalog.PREMIUM_PRICE_RS && !isPending,
+                        text = strings.relicsPassUnlockPremium(RelicsPassCatalog.PREMIUM_PRICE_RS),
+                        onClick = { vm.unlockPremiumPass() },
+                        enabled = profile.rsBalance >= RelicsPassCatalog.PREMIUM_PRICE_RS && !isPending,
                         modifier = Modifier.fillMaxWidth(),
                         tone = RoyalButtonTone.GOLD,
-                        testTag = "pass_gift_button"
+                        kitIconRes = R.drawable.ext_ic_rs,
+                        testTag = "pass_unlock_premium_button"
                     )
-                    giftMsg?.let {
-                        Text(text = it, style = MaterialTheme.typography.labelMedium, color = RoyalColors.CreamMuted)
-                    }
                 }
-
-                // 50 Tiers List
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 12.dp)
-                ) {
-                    items(RelicsPassCatalog.TIERS, key = { it.tier }) { spec ->
-                        PassTierRowCard(
-                            spec = spec,
-                            unlocked = currentTier >= spec.tier,
-                            premiumOwned = profile.passPremiumOwned,
-                            freeClaimed = spec.tier in profile.passClaimedFreeTiers,
-                            premiumClaimed = spec.tier in profile.passClaimedPremiumTiers,
-                            isPending = isPending,
-                            isAr = isAr,
-                            strings = strings,
-                            onClaimFree = { vm.claimPassTier(spec.tier, premium = false) },
-                            onClaimPremium = { vm.claimPassTier(spec.tier, premium = true) }
-                        )
-                    }
-                }
+                RoyalButton(
+                    text = strings.relicsPassGiftTitle,
+                    onClick = { showGift = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = RoyalButtonTone.AMETHYST,
+                    icon = Icons.Filled.AutoAwesome,
+                    testTag = "pass_gift_open_button"
+                )
             }
         }
+    }
+
+    if (showGift) {
+        PassGiftDialog(
+            strings = strings,
+            isAr = isAr,
+            rsBalance = profile.rsBalance,
+            isPending = isPending,
+            onDismiss = { showGift = false },
+            onConfirm = { code, done -> vm.giftPassPremium(code) { ok, msg -> done(ok, msg) } }
+        )
     }
 }
 
 @Composable
-private fun PassCurrencyPill(text: String, accent: androidx.compose.ui.graphics.Color) {
-    val iconRes = if (text.endsWith("RS")) R.drawable.ext_ic_rs else R.drawable.ext_ic_coin
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = RoyalColors.NavyCard,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.65f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Image(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = accent
-            )
+private fun PassGiftDialog(
+    strings: com.example.relics.i18n.GameStrings,
+    isAr: Boolean,
+    rsBalance: Int,
+    isPending: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String, (Boolean, String) -> Unit) -> Unit
+) {
+    var code by remember { mutableStateOf("") }
+    var confirming by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var success by remember { mutableStateOf(false) }
+    val price = RelicsPassCatalog.PREMIUM_PRICE_RS
+    val valid = code.length == 7
+    val enough = rsBalance >= price
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = RoyalColors.NavyCard,
+        title = {
+            Text(strings.relicsPassGiftTitle, color = RoyalColors.GoldBright, fontWeight = FontWeight.ExtraBold)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (result != null) {
+                    Text(
+                        text = result.orEmpty(),
+                        color = if (success) RoyalColors.Emerald else RoyalColors.Cream,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else if (confirming) {
+                    Text(
+                        text = if (isAr) "سيتم خصم $price RS وإهداء التذكرة الملكية للاعب رقم $code. هذه العملية لا يمكن التراجع عنها."
+                        else "$price RS will be spent to gift the Royal Pass to player #$code. This cannot be undone.",
+                        color = RoyalColors.Cream,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it.filter(Char::isDigit).take(7) },
+                        label = { Text(strings.relicsPassGiftHint) },
+                        singleLine = true,
+                        isError = code.isNotEmpty() && !valid,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("pass_gift_code_input")
+                    )
+                    if (!enough) {
+                        Text(strings.relicsPassGiftNotEnoughRs, color = RoyalColors.Crimson, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (result == null) {
+                androidx.compose.material3.TextButton(
+                    enabled = valid && enough && !isPending,
+                    onClick = {
+                        if (!confirming) confirming = true else {
+                            onConfirm(code) { ok, msg -> success = ok; result = msg }
+                        }
+                    },
+                    modifier = Modifier.testTag("pass_gift_button")
+                ) {
+                    Text(
+                        if (confirming) (if (isAr) "تأكيد الإهداء" else "Confirm gift") else strings.relicsPassGiftAction(price),
+                        color = RoyalColors.GoldBright, fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                if (confirming && result == null) confirming = false else onDismiss()
+            }) {
+                Text(if (result != null) (if (isAr) "إغلاق" else "Close") else (if (isAr) "رجوع" else "Back"), color = RoyalColors.CreamMuted)
+            }
         }
+    )
+}
+
+@Composable
+private fun PassProgressBar(fraction: Float) {
+    val f = fraction.coerceIn(0f, 1f)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(18.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF1B0F40))
+            .border(1.2.dp, RoyalColors.Gold.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+            .padding(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(f)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(8.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF7A2CFF), Color(0xFFC25BFF), Color(0xFFFFD45A))))
+        )
     }
 }
 
-private fun formatPowerUpDisplay(pu: PowerUpType, strings: com.example.relics.i18n.GameStrings): String = when (pu) {
+@Composable
+private fun PassCurrencyPill(text: String, @DrawableRes iconRes: Int, accent: Color) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xCC140A33))
+            .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Image(painter = painterResource(iconRes), contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = accent,
+            maxLines = 1
+        )
+    }
+}
+
+private fun powerUpName(pu: PowerUpType, strings: com.example.relics.i18n.GameStrings): String = when (pu) {
     PowerUpType.ROYAL_HAMMER -> strings.powerHammer
     PowerUpType.SIEGE_BOMB -> strings.powerBomb
     PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
     PowerUpType.KINGS_SEAL -> strings.powerSeal
 }
 
-private fun formatPackDisplay(pack: PackType, isAr: Boolean): String = when (pack) {
+private fun packName(pack: PackType, isAr: Boolean): String = when (pack) {
     PackType.BRONZE -> if (isAr) "حزمة برونزية" else "Bronze Pack"
     PackType.SILVER -> if (isAr) "حزمة فضية" else "Silver Pack"
     PackType.ROYAL -> if (isAr) "حزمة ملكية" else "Royal Pack"
     PackType.LEGENDS -> if (isAr) "حزمة الأساطير" else "Legends Pack"
 }
 
+@DrawableRes
+private fun packArt(pack: PackType): Int = when (pack) {
+    PackType.BRONZE -> R.drawable.obj_chest_wood
+    PackType.SILVER -> R.drawable.obj_chest_blue
+    PackType.ROYAL -> R.drawable.obj_chest_purple
+    PackType.LEGENDS -> R.drawable.obj_chest_gold
+}
+
+private data class PassReward(@DrawableRes val art: Int, val label: String)
+
+private enum class CellState { LOCKED_TIER, LOCKED_PREMIUM, CLAIMABLE, CLAIMED }
+
 @Composable
-private fun PassTierRowCard(
+private fun PassTierRow(
     spec: PassTierSpec,
     unlocked: Boolean,
+    isCurrent: Boolean,
     premiumOwned: Boolean,
     freeClaimed: Boolean,
     premiumClaimed: Boolean,
     isPending: Boolean,
     isAr: Boolean,
     strings: com.example.relics.i18n.GameStrings,
+    reduceMotion: Boolean,
     onClaimFree: () -> Unit,
     onClaimPremium: () -> Unit
 ) {
-    RoyalPanel(
-        borderColor = if (unlocked) RoyalColors.Gold.copy(alpha = 0.7f) else RoyalColors.Slate.copy(alpha = 0.45f),
-        containerColor = RoyalColors.NavyCard,
-        contentPadding = PaddingValues(12.dp)
+    val freeRewards = buildList {
+        add(PassReward(R.drawable.ui_coin, "x${spec.freeRa}"))
+        spec.freePowerUp?.let { add(PassReward(powerUpDrawableRes(it), powerUpName(it, strings))) }
+        spec.freePack?.let { add(PassReward(packArt(it), packName(it, isAr))) }
+    }
+    val premiumRewards = buildList {
+        add(PassReward(R.drawable.ui_coin, "x${spec.premiumRa}"))
+        add(PassReward(R.drawable.ext_ic_rs, "x${spec.premiumRs}"))
+        add(PassReward(powerUpDrawableRes(spec.premiumPowerUp), powerUpName(spec.premiumPowerUp, strings)))
+        spec.premiumPack?.let { add(PassReward(packArt(it), packName(it, isAr))) }
+        spec.premiumFrameId?.let { add(PassReward(R.drawable.obj_crown_royal, if (isAr) "إطار ملكي" else "Royal Frame")) }
+    }
+    val freeState = when {
+        freeClaimed -> CellState.CLAIMED
+        unlocked -> CellState.CLAIMABLE
+        else -> CellState.LOCKED_TIER
+    }
+    val premState = when {
+        premiumClaimed -> CellState.CLAIMED
+        !premiumOwned -> CellState.LOCKED_PREMIUM
+        unlocked -> CellState.CLAIMABLE
+        else -> CellState.LOCKED_TIER
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().height(86.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        // Tier badge
+        Box(
+            modifier = Modifier
+                .width(46.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    if (unlocked) Brush.verticalGradient(listOf(Color(0xFFFFD45A), Color(0xFFD08A10)))
+                    else Brush.verticalGradient(listOf(Color(0xFF2A1A5E), Color(0xFF170C3A)))
+                )
+                .border(
+                    if (isCurrent) 2.5.dp else 1.4.dp,
+                    if (isCurrent) Color.White else RoyalColors.Gold.copy(alpha = 0.75f),
+                    RoundedCornerShape(14.dp)
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            // Tier Badge
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (unlocked) RoyalColors.Gold else RoyalColors.NavyDeep,
-                border = BorderStroke(1.2.dp, if (unlocked) RoyalColors.GoldBright else RoyalColors.CreamMuted.copy(alpha = 0.35f)),
-                modifier = Modifier.size(54.dp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painter = painterResource(R.drawable.obj_crown_gold), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    text = "${spec.tier}",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = if (unlocked) RoyalColors.NavyDeep else RoyalColors.Cream
+                )
+            }
+        }
+        PassRewardCell(
+            title = strings.relicsPassFreeTrack,
+            rewards = freeRewards,
+            state = freeState,
+            premium = false,
+            enabled = !isPending,
+            isAr = isAr,
+            strings = strings,
+            reduceMotion = reduceMotion,
+            onClick = onClaimFree,
+            testTag = "pass_claim_free_${spec.tier}",
+            modifier = Modifier.weight(1f)
+        )
+        PassRewardCell(
+            title = strings.relicsPassPremiumTrack,
+            rewards = premiumRewards,
+            state = premState,
+            premium = true,
+            enabled = !isPending,
+            isAr = isAr,
+            strings = strings,
+            reduceMotion = reduceMotion,
+            onClick = onClaimPremium,
+            testTag = "pass_claim_prem_${spec.tier}",
+            modifier = Modifier.weight(1.35f)
+        )
+    }
+}
+
+@Composable
+private fun PassRewardCell(
+    title: String,
+    rewards: List<PassReward>,
+    state: CellState,
+    premium: Boolean,
+    enabled: Boolean,
+    isAr: Boolean,
+    strings: com.example.relics.i18n.GameStrings,
+    reduceMotion: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    val claimable = state == CellState.CLAIMABLE
+    val pulse = if (claimable && !reduceMotion) {
+        val t = rememberInfiniteTransition(label = "claimPulse")
+        val v by t.animateFloat(0.45f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "a")
+        v
+    } else 1f
+    val borderColor = when {
+        claimable -> RoyalColors.GoldBright.copy(alpha = pulse)
+        premium -> RoyalColors.Gold.copy(alpha = 0.55f)
+        else -> RoyalColors.Amethyst.copy(alpha = 0.5f)
+    }
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(shape)
+            .background(
+                if (premium) Brush.verticalGradient(listOf(Color(0xFF3A2410), Color(0xFF241408)))
+                else Brush.verticalGradient(listOf(Color(0xFF2B1A66), Color(0xFF1A0F40)))
+            )
+            .border(if (claimable) 2.dp else 1.2.dp, borderColor, shape)
+            .clickable(enabled = claimable && enabled, onClick = onClick)
+            .testTag(testTag)
+            .padding(horizontal = 6.dp, vertical = 5.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (premium) RoyalColors.GoldBright else RoyalColors.Cyan,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().alpha(if (state == CellState.CLAIMED) 0.45f else 1f),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "#${spec.tier}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = if (unlocked) RoyalColors.NavyDeep else RoyalColors.CreamMuted
-                    )
+                rewards.forEach { r ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                        Image(painter = painterResource(r.art), contentDescription = r.label, modifier = Modifier.size(28.dp))
+                        Text(
+                            text = r.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                            color = RoyalColors.Cream,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Free Track
-                val freeRewardLabel = buildString {
-                    append("+${spec.freeRa} RA")
-                    spec.freePowerUp?.let { append(" • +1 ${formatPowerUpDisplay(it, strings)}") }
-                    spec.freePack?.let { append(" • ${formatPackDisplay(it, isAr)}") }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(RoyalColors.NavyDeep.copy(alpha = 0.7f))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(strings.relicsPassFreeTrack, style = MaterialTheme.typography.labelSmall, color = RoyalColors.Cyan)
-                        Text(freeRewardLabel, style = MaterialTheme.typography.labelLarge, color = RoyalColors.Cream, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    RoyalButton(
-                        text = if (freeClaimed) strings.claimed else if (unlocked) strings.claim else strings.locked,
-                        onClick = onClaimFree,
-                        enabled = unlocked && !freeClaimed && !isPending,
-                        tone = if (unlocked && !freeClaimed) RoyalButtonTone.EMERALD else RoyalButtonTone.NAVY,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        testTag = "pass_claim_free_${spec.tier}"
-                    )
-                }
-
-                // Royal Track
-                val premRewardLabel = buildString {
-                    append("+${spec.premiumRa} RA • +${spec.premiumRs} RS")
-                    append(" • +1 ${formatPowerUpDisplay(spec.premiumPowerUp, strings)}")
-                    spec.premiumPack?.let { append(" • ${formatPackDisplay(it, isAr)}") }
-                    spec.premiumFrameId?.let { append(if (isAr) " • إطار مميز" else " • Royal Frame") }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(RoyalColors.Amethyst.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (premiumOwned) Icons.Filled.Stars else Icons.Filled.Lock,
-                                contentDescription = null,
-                                tint = RoyalColors.GoldBright,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(strings.relicsPassPremiumTrack, style = MaterialTheme.typography.labelSmall, color = RoyalColors.GoldBright)
-                        }
-                        Text(premRewardLabel, style = MaterialTheme.typography.labelLarge, color = RoyalColors.Cream, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    val canClaimPrem = premiumOwned && unlocked && !premiumClaimed && !isPending
-                    RoyalButton(
-                        text = when {
-                            premiumClaimed -> strings.claimed
-                            !premiumOwned -> "RS"
-                            unlocked -> strings.claim
-                            else -> strings.locked
-                        },
-                        onClick = onClaimPremium,
-                        enabled = canClaimPrem,
-                        tone = if (canClaimPrem) RoyalButtonTone.GOLD else RoyalButtonTone.NAVY,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        testTag = "pass_claim_prem_${spec.tier}"
-                    )
-                }
-            }
+            Text(
+                text = when (state) {
+                    CellState.CLAIMED -> strings.claimed
+                    CellState.CLAIMABLE -> strings.claim
+                    CellState.LOCKED_PREMIUM -> if (isAr) "ملكي 🔒" else "Premium 🔒"
+                    CellState.LOCKED_TIER -> strings.locked
+                },
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = when (state) {
+                    CellState.CLAIMABLE -> RoyalColors.GoldBright
+                    CellState.CLAIMED -> RoyalColors.Emerald
+                    else -> RoyalColors.CreamMuted
+                },
+                maxLines = 1
+            )
+        }
+        if (state == CellState.CLAIMED) {
+            Image(
+                painter = painterResource(R.drawable.ui_ic_check),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.TopEnd).size(22.dp)
+            )
         }
     }
 }
