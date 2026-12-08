@@ -135,7 +135,8 @@ fun MainMenuScreen(vm: GameViewModel) {
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
         reduceMotion = settings.reduceMotion,
-        sceneRes = com.example.R.drawable.bg_home
+        sceneRes = com.example.R.drawable.bg_home,
+        cloudBgIndex = 1
     ) {
         Column(
             modifier = Modifier

@@ -171,10 +171,18 @@ fun GameplayScreen(vm: GameViewModel) {
         feverGlowAlpha = if (state.feverActive) 0.8f else 0.45f
     }
 
+    val bgContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(level.number) {
+        // تنزيل مسبق للخلفية التالية قبل الوصول لها بـ 3 مراحل
+        com.example.relics.data.CloudBackgrounds.prefetch(
+            bgContext, com.example.relics.data.CloudBackgrounds.indexForLevel(level.number + 3)
+        )
+    }
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
         reduceMotion = settings.reduceMotion,
-        sceneRes = com.example.relics.ui.components.levelSceneRes(level.number)
+        sceneRes = com.example.relics.ui.components.levelSceneRes(level.number),
+        cloudBgIndex = com.example.relics.data.CloudBackgrounds.indexForLevel(level.number)
     ) {
         Column(
             modifier = Modifier
