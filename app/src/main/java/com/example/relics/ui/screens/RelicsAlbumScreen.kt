@@ -5,6 +5,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -258,37 +262,78 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
                     return@RoyalAnimatedBackground
                 }
 
-                // Grand Reward Banner
-                RoyalPanel(
-                    borderColor = if (collectedTotal == 72) RoyalColors.GoldBright else RoyalColors.Amethyst.copy(alpha = 0.65f),
-                    containerColor = RoyalColors.NavyCard,
-                    contentPadding = PaddingValues(12.dp)
+                // Grand Prize header (Kingdom Collection style)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF8A1646), Color(0xFF5A0C30))))
+                        .border(
+                            2.dp,
+                            if (collectedTotal == 72) RoyalColors.GoldBright else RoyalColors.Gold.copy(alpha = 0.8f),
+                            RoundedCornerShape(20.dp)
+                        )
+                        .padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Image(
-                                painter = painterResource(R.drawable.ext_ic_trophy),
-                                contentDescription = null,
-                                modifier = Modifier.size(30.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(strings.albumGrandRewardTitle, style = MaterialTheme.typography.titleSmall, color = RoyalColors.Cream)
-                                Text("+5000 RA • +250 RS", style = MaterialTheme.typography.labelMedium, color = RoyalColors.GoldBright)
-                            }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Image(painter = painterResource(R.drawable.ui_coin), contentDescription = null, modifier = Modifier.size(34.dp))
+                            Text("5000", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
                         }
-                        Spacer(Modifier.width(8.dp))
+                        Image(painter = painterResource(R.drawable.obj_crown_gold), contentDescription = null, modifier = Modifier.size(52.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Image(painter = painterResource(R.drawable.ui_cash), contentDescription = null, modifier = Modifier.size(38.dp))
+                            Text("250 RS", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+                        }
+                    }
+                    Text(
+                        text = strings.albumGrandRewardTitle,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = RoyalColors.GoldBright
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFF14204F))
+                                .border(1.5.dp, RoyalColors.Gold, RoundedCornerShape(12.dp))
+                                .padding(2.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((collectedTotal / 72f).coerceIn(0.04f, 1f))
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Brush.horizontalGradient(listOf(Color(0xFF2BD66B), Color(0xFF9BEA4A))))
+                            )
+                            Text(
+                                text = "$collectedTotal/72",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White
+                            )
+                        }
                         val canClaimGrand = collectedTotal == RelicsAlbumCatalog.CARDS.size && !profile.albumGrandRewardClaimed && !isPending
                         RoyalButton(
                             text = if (profile.albumGrandRewardClaimed) strings.claimed else strings.claim,
                             onClick = { vm.claimAlbumGrandReward() },
                             enabled = canClaimGrand,
                             tone = if (canClaimGrand) RoyalButtonTone.GOLD else RoyalButtonTone.NAVY,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             testTag = "album_claim_grand_button"
                         )
                     }
@@ -362,15 +407,46 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp),
+                        .height(300.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    AlbumCardArtworkLayered(
-                        card = card,
-                        ownedCount = ownedCount,
-                        getBitmap = { vm.getCachedAlbumBitmap(it) },
-                        modifier = Modifier.width(160.dp).aspectRatio(768f / 1075f)
-                    )
+                    val frameRes = when (card.rarity) {
+                        CardRarity.COMMON -> null
+                        CardRarity.RARE -> R.drawable.ui_frame_violet
+                        CardRarity.EPIC -> R.drawable.ui_frame_crystal
+                        else -> R.drawable.ui_frame_pink
+                    }
+                    if (frameRes == null) {
+                        AlbumCardArtworkLayered(
+                            card = card,
+                            ownedCount = ownedCount,
+                            getBitmap = { vm.getCachedAlbumBitmap(it) },
+                            modifier = Modifier.width(160.dp).aspectRatio(768f / 1075f)
+                        )
+                    } else {
+                        // نافذة الإطار (نسب مقاسة من الصورة): violet / crystal / pink
+                        val win = when (card.rarity) {
+                            CardRarity.RARE -> floatArrayOf(0.201f, 0.797f, 0.163f, 0.836f, 552f / 827f)
+                            CardRarity.EPIC -> floatArrayOf(0.241f, 0.757f, 0.172f, 0.829f, 552f / 690f)
+                            else -> floatArrayOf(0.279f, 0.732f, 0.203f, 0.797f, 552f / 690f)
+                        }
+                        BoxWithConstraints(modifier = Modifier.fillMaxHeight().aspectRatio(win[4])) {
+                            AlbumCardArtworkLayered(
+                                card = card,
+                                ownedCount = ownedCount,
+                                getBitmap = { vm.getCachedAlbumBitmap(it) },
+                                modifier = Modifier
+                                    .offset(x = maxWidth * win[0], y = maxHeight * win[2])
+                                    .size(width = maxWidth * (win[1] - win[0]), height = maxHeight * (win[3] - win[2]))
+                            )
+                            Image(
+                                painter = painterResource(frameRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -443,52 +519,69 @@ private fun AlbumSetsTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
-        item {
+        items(RelicsAlbumCatalog.SETS.chunked(3), key = { row -> "setrow_" + row.first().setId }) { rowSets ->
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                RelicsAlbumCatalog.SETS.forEach { set ->
+                rowSets.forEach { set ->
                     val active = set.setId == currentSet.setId
                     val setBitmap = vm.getCachedAlbumBitmap(set.iconAssetPath)
                     val setCount = RelicsAlbumCatalog.cardsForSet(set.setId).count { (profile.albumCardCounts[it.cardId] ?: 0) > 0 }
-                    Surface(
-                        onClick = { onSelectSet(set.setId) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (active) RoyalColors.Gold else RoyalColors.NavyCard,
-                        border = BorderStroke(1.3.dp, if (active) RoyalColors.GoldBright else RoyalColors.Gold.copy(alpha = 0.4f)),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("album_set_chip_${set.setId}")
+                    val tint = SET_TILE_COLORS[(set.order - 1) % SET_TILE_COLORS.size]
+                    val tileShape = androidx.compose.foundation.shape.CutCornerShape(22.dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(tileShape)
+                            .background(Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0.55f))))
+                            .border(if (active) 3.dp else 1.6.dp, if (active) Color.White else RoyalColors.Gold, tileShape)
+                            .clickable { onSelectSet(set.setId) }
+                            .padding(horizontal = 6.dp, vertical = 8.dp)
+                            .testTag("album_set_chip_${set.setId}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        if (setBitmap != null) {
+                            Image(bitmap = setBitmap, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(46.dp))
+                        } else {
+                            Image(painter = painterResource(R.drawable.ext_card_back), contentDescription = null, modifier = Modifier.size(46.dp))
+                        }
+                        Text(
+                            text = if (isAr) set.titleAr else set.titleEn,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White,
+                            maxLines = 2,
+                            minLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(16.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xCC0B1437))
+                                .border(1.dp, RoyalColors.Gold.copy(alpha = 0.8f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            if (setBitmap != null) {
-                                Image(
-                                    bitmap = setBitmap,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                            }
-                            Column {
-                                Text(
-                                    text = if (isAr) set.titleAr else set.titleEn,
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = if (active) RoyalColors.NavyDeep else RoyalColors.Cream
-                                )
-                                Text(
-                                    text = "$setCount/6",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (active) RoyalColors.NavyDeep else RoyalColors.GoldBright
-                                )
-                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(setCount / 6f)
+                                    .fillMaxHeight()
+                                    .background(Color(0xFF3DDC6B))
+                            )
+                            Text(
+                                "$setCount/6",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White
+                            )
                         }
                     }
                 }
+                repeat(3 - rowSets.size) { Spacer(Modifier.weight(1f)) }
             }
         }
 
@@ -1106,3 +1199,8 @@ fun rarityAccentColor(rarity: CardRarity): Color = when (rarity) {
     CardRarity.LEGENDARY -> RoyalColors.GoldBright
     CardRarity.ROYAL -> RoyalColors.Crimson
 }
+
+private val SET_TILE_COLORS = listOf(
+    Color(0xFF2B6BE0), Color(0xFFC21E6B), Color(0xFF7B2CD6),
+    Color(0xFFD1264B), Color(0xFF1E9A52), Color(0xFF283A8C)
+)
