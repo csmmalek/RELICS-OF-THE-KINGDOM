@@ -134,7 +134,8 @@ fun MainMenuScreen(vm: GameViewModel) {
 
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
-        reduceMotion = settings.reduceMotion
+        reduceMotion = settings.reduceMotion,
+        sceneRes = com.example.R.drawable.bg_home
     ) {
         Column(
             modifier = Modifier

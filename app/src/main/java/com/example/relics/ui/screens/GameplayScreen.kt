@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -172,7 +173,8 @@ fun GameplayScreen(vm: GameViewModel) {
 
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
-        reduceMotion = settings.reduceMotion
+        reduceMotion = settings.reduceMotion,
+        sceneRes = com.example.relics.ui.components.levelSceneRes(level.number)
     ) {
         Column(
             modifier = Modifier
@@ -362,7 +364,7 @@ fun GameplayScreen(vm: GameViewModel) {
 
                 // Combo Fever + Nightmare Banner
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -374,6 +376,7 @@ fun GameplayScreen(vm: GameViewModel) {
                     )
                     Text(
                         text = if (state.feverActive) strings.feverCallout else strings.comboMeterLabel,
+                        maxLines = 1,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = if (state.feverActive) RoyalColors.GoldBright else RoyalColors.Cyan
                     )
@@ -432,57 +435,6 @@ fun GameplayScreen(vm: GameViewModel) {
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                                 color = if (done) RoyalColors.Emerald else RoyalColors.Cream
                             )
-                        }
-                    }
-                }
-
-                // Active targeting or Callout Banner
-                AnimatedVisibility(
-                    visible = state.activePowerUp != null || !state.bannerCallout.isNullOrBlank(),
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    val activePu = state.activePowerUp
-                    val isTargeting = activePu != null
-                    val label = if (activePu != null) {
-                        val puName = when (activePu) {
-                            PowerUpType.ROYAL_HAMMER -> strings.powerHammer
-                            PowerUpType.SIEGE_BOMB -> strings.powerBomb
-                            PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
-                            PowerUpType.KINGS_SEAL -> strings.powerSeal
-                        }
-                        strings.targetingPrompt(puName)
-                    } else {
-                        state.bannerCallout.orEmpty()
-                    }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isTargeting) RoyalColors.Amber.copy(alpha = 0.25f) else RoyalColors.Amethyst.copy(alpha = 0.34f),
-                        border = BorderStroke(1.2.dp, if (isTargeting) RoyalColors.Amber else RoyalColors.GoldBright)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = RoyalColors.Cream,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (activePu != null) {
-                                Text(
-                                    text = strings.cancelTargeting,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = RoyalColors.GoldBright,
-                                    modifier = Modifier
-                                        .clickable { vm.togglePowerUpSelection(activePu) }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                        .testTag("cancel_targeting_button")
-                                )
-                            }
                         }
                     }
                 }
@@ -733,6 +685,60 @@ fun GameplayScreen(vm: GameViewModel) {
                                 contentScale = ContentScale.FillBounds,
                                 modifier = Modifier.fillMaxSize()
                             )
+                        }
+                    }
+                    // Targeting / callout banner: overlay فوق اللوحة بدون تحريك التخطيط
+                    androidx.compose.animation.AnimatedVisibility(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                            .zIndex(10f),
+                        visible = state.activePowerUp != null || !state.bannerCallout.isNullOrBlank(),
+                        enter = fadeIn() + androidx.compose.animation.slideInVertically { -it / 2 },
+                        exit = fadeOut() + androidx.compose.animation.slideOutVertically { -it / 2 }
+                    ) {
+                        val activePu = state.activePowerUp
+                        val isTargeting = activePu != null
+                        val label = if (activePu != null) {
+                            val puName = when (activePu) {
+                                PowerUpType.ROYAL_HAMMER -> strings.powerHammer
+                                PowerUpType.SIEGE_BOMB -> strings.powerBomb
+                                PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
+                                PowerUpType.KINGS_SEAL -> strings.powerSeal
+                            }
+                            strings.targetingPrompt(puName)
+                        } else {
+                            state.bannerCallout.orEmpty()
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isTargeting) Color(0xEE4A3208) else Color(0xEE3A1B6E),
+                            border = BorderStroke(1.2.dp, if (isTargeting) RoyalColors.Amber else RoyalColors.GoldBright)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = RoyalColors.Cream,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (activePu != null) {
+                                    Text(
+                                        text = strings.cancelTargeting,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = RoyalColors.GoldBright,
+                                        modifier = Modifier
+                                            .clickable { vm.togglePowerUpSelection(activePu) }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                            .testTag("cancel_targeting_button")
+                                    )
+                                }
+                            }
                         }
                     }
                 }

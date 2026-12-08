@@ -66,6 +66,7 @@ fun RoyalAnimatedBackground(
     graphicsQuality: GraphicsQuality,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
+    @androidx.annotation.DrawableRes sceneRes: Int? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -81,7 +82,15 @@ fun RoyalAnimatedBackground(
                 )
             )
     ) {
-        if (graphicsQuality != GraphicsQuality.LOW) {
+        if (sceneRes != null) {
+            Image(
+                painter = painterResource(sceneRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        if (sceneRes == null && graphicsQuality != GraphicsQuality.LOW) {
             Image(
                 painter = painterResource(R.drawable.ext_bg_royal_pattern),
                 contentDescription = null,
@@ -97,8 +106,8 @@ fun RoyalAnimatedBackground(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF150A30).copy(alpha = 0.25f),
-                            Color(0xFF0B1437).copy(alpha = 0.52f)
+                            Color(0xFF150A30).copy(alpha = if (sceneRes != null) 0.10f else 0.25f),
+                            Color(0xFF0B1437).copy(alpha = if (sceneRes != null) 0.38f else 0.52f)
                         )
                     )
                 )
@@ -719,4 +728,16 @@ private fun DrawScope.drawLightningColBeam(
     }
     drawPath(bolt, color = Color(0xFF9DF8FF).copy(alpha = alpha * 0.9f), style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
     drawPath(bolt, color = Color.White.copy(alpha = alpha), style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+}
+
+
+/** خلفية اللعب: تتبدّل كل 10 مراحل بين 6 مشاهد. */
+@androidx.annotation.DrawableRes
+fun levelSceneRes(levelNumber: Int): Int = when (((levelNumber - 1).coerceAtLeast(0) / 10) % 6) {
+    0 -> R.drawable.bg_scene_0
+    1 -> R.drawable.bg_scene_1
+    2 -> R.drawable.bg_scene_2
+    3 -> R.drawable.bg_scene_3
+    4 -> R.drawable.bg_scene_4
+    else -> R.drawable.bg_scene_5
 }
