@@ -96,9 +96,9 @@ import com.example.relics.ui.components.RoyalPanel
 import com.example.relics.ui.theme.RoyalColors
 import com.example.relics.viewmodel.GameViewModel
 
-private val PurplePanelBorder = Color(0xFF8A4FFF)
-private val PurpleCardContainer = Color(0xFF1D0E3D)
-private val PurpleDeepCard = Color(0xFF13072B)
+private val PurplePanelBorder = RoyalColors.Gold.copy(alpha = 0.82f)
+private val PurpleCardContainer = RoyalColors.NavyCard
+private val PurpleDeepCard = RoyalColors.NavyDeep
 
 @Composable
 fun StudioStagesAndGithubTab(
@@ -794,7 +794,7 @@ private fun StudioCloudConfigPanel(
         Slider(
             value = guestMax.toFloat(),
             onValueChange = { guestMax = it.toInt().coerceIn(1, 200) },
-            valueRange = 1f..30f,
+            valueRange = 1f..200f,
             colors = SliderDefaults.colors(thumbColor = RoyalColors.Gold, activeTrackColor = RoyalColors.Gold)
         )
         Text(strings.devCoinMultLabel(coinMult), style = MaterialTheme.typography.labelLarge, color = RoyalColors.GoldBright)

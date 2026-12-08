@@ -30,7 +30,14 @@ enum class SoundEffect(val rawResId: Int) {
     CRATE_BREAK(R.raw.sfx_crate_break),
     VICTORY(R.raw.sfx_victory),
     DEFEAT(R.raw.sfx_defeat),
-    REWARD(R.raw.sfx_reward)
+    REWARD(R.raw.sfx_reward),
+    GOAL_FLY(R.raw.ext_sfx_goal_fly),
+    GOAL_COLLECT(R.raw.ext_sfx_goal_collect),
+    GOAL_DONE(R.raw.ext_sfx_goal_done),
+    COMBO_2(R.raw.ext_sfx_combo_2),
+    COMBO_3(R.raw.ext_sfx_combo_3),
+    COMBO_4(R.raw.ext_sfx_combo_4),
+    FEVER_BURST(R.raw.ext_sfx_fever_burst)
 }
 
 class SoundEngine(private val context: Context) {
@@ -117,11 +124,15 @@ class SoundEngine(private val context: Context) {
     }
 
     fun playCombo(comboWave: Int) {
-        val basePitch = (0.95f + comboWave * 0.09f).coerceAtMost(1.55f)
+        val basePitch = (0.98f + (comboWave - 1) * 0.05f).coerceAtMost(1.30f)
         when {
-            comboWave >= 3 -> playSfx(SoundEffect.CASCADE_COMBO, basePitch)
-            comboWave == 2 -> playSfx(SoundEffect.MATCH_4, basePitch)
-            else -> playSfx(SoundEffect.MATCH_3, basePitch)
+            comboWave >= 4 -> {
+                playSfx(SoundEffect.COMBO_4, basePitch)
+                playSfx(SoundEffect.CASCADE_COMBO, basePitch)
+            }
+            comboWave == 3 -> playSfx(SoundEffect.COMBO_3, basePitch)
+            comboWave == 2 -> playSfx(SoundEffect.COMBO_2, basePitch)
+            else -> playSfx(SoundEffect.MATCH_3, 1f)
         }
     }
 

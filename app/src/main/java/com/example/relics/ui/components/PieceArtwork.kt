@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,8 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -241,24 +245,39 @@ fun PieceArtwork(
                 )
             }
             SpecialType.PROPELLER -> {
-                // Unresolved Asset Gap: No dedicated CC0/CC-BY golden winged propeller sprite available;
-                // pairing piece sprite with verified CC-BY crystal wand emblem until bespoke sprite is supplied.
                 Box(modifier = layerModifier, contentAlignment = Alignment.Center) {
+                    // Spinning golden 4-blade rotor aura behind gem
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cx = size.width * 0.5f
+                        val cy = size.height * 0.5f
+                        val bladeW = size.width * 0.22f
+                        val bladeH = size.height * 0.42f
+                        val spinDeg = if (reduceMotion) 18f else rotatePhase * 360f
+                        rotate(degrees = spinDeg, pivot = Offset(cx, cy)) {
+                            for (b in 0 until 4) {
+                                rotate(degrees = b * 90f, pivot = Offset(cx, cy)) {
+                                    drawOval(
+                                        color = RoyalColors.GoldBright.copy(alpha = 0.92f),
+                                        topLeft = Offset(cx - bladeW * 0.5f, cy - bladeH * 1.05f),
+                                        size = Size(bladeW, bladeH)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     Image(
                         painter = painterResource(pieceDrawableRes(piece.type)),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(0.76f)
+                        modifier = Modifier.fillMaxSize(0.72f)
                     )
                     Image(
-                        painter = painterResource(R.drawable.ext_ic_wand),
+                        painter = painterResource(R.drawable.ext_ic_medal),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .fillMaxSize(0.74f)
-                            .graphicsLayer {
-                                rotationZ = if (reduceMotion) 20f else rotatePhase * 360f
-                            }
+                            .align(Alignment.BottomEnd)
+                            .fillMaxSize(0.42f)
                     )
                 }
             }

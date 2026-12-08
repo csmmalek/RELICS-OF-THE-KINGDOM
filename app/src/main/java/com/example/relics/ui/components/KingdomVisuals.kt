@@ -41,11 +41,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -374,6 +378,23 @@ fun BoardVfxOverlay(
     val pool = remember { RecycledParticlePool(120) }
     var frameNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
+    val context = LocalContext.current
+    val fxSprites = remember(context) {
+        val res = context.resources
+        mapOf(
+            "exp0" to ImageBitmap.imageResource(res, R.drawable.ext_fx_explosion_0),
+            "exp1" to ImageBitmap.imageResource(res, R.drawable.ext_fx_explosion_1),
+            "exp2" to ImageBitmap.imageResource(res, R.drawable.ext_fx_explosion_2),
+            "flash0" to ImageBitmap.imageResource(res, R.drawable.ext_fx_flash_0),
+            "flash1" to ImageBitmap.imageResource(res, R.drawable.ext_fx_flash_1),
+            "flash2" to ImageBitmap.imageResource(res, R.drawable.ext_fx_flash_2),
+            "ice0" to ImageBitmap.imageResource(res, R.drawable.ext_fx_ice_burst_0),
+            "ice1" to ImageBitmap.imageResource(res, R.drawable.ext_fx_ice_burst_1),
+            "ice2" to ImageBitmap.imageResource(res, R.drawable.ext_fx_ice_burst_2),
+            "puff" to ImageBitmap.imageResource(res, R.drawable.ext_fx_puff)
+        )
+    }
+
     LaunchedEffect(vfxEvents, graphicsQuality, reduceMotion) {
         if (vfxEvents.isEmpty()) return@LaunchedEffect
         if (!reduceMotion) {
@@ -393,6 +414,17 @@ fun BoardVfxOverlay(
         val cellW = size.width / cols
         val cellH = size.height / rows
 
+        fun DrawScope.drawCenteredSprite(key: String, cx: Float, cy: Float, diameter: Float, alpha: Float) {
+            val bmp = fxSprites[key] ?: return
+            val d = diameter.toInt().coerceAtLeast(4)
+            drawImage(
+                image = bmp,
+                dstOffset = IntOffset((cx - d / 2f).toInt(), (cy - d / 2f).toInt()),
+                dstSize = IntSize(d, d),
+                alpha = alpha.coerceIn(0f, 1f)
+            )
+        }
+
         vfxEvents.forEach { ev ->
             val elapsed = (frameNowMs - ev.createdAtMs).coerceAtLeast(0L)
             if (elapsed > 800L) return@forEach
@@ -405,17 +437,76 @@ fun BoardVfxOverlay(
             when (ev.kind) {
                 VfxKind.LIGHTNING_ROW -> {
                     drawLightningRowBeam(cy = cy, width = size.width, cellH = cellH, alpha = alpha, color = Color(0xFF2CD8FF))
+                    val fKey = if (progress < 0.35f) "flash0" else if (progress < 0.7f) "flash1" else "flash2"
+                    drawCenteredSprite(fKey, cx, cy, cellW * (1.8f + progress * 1.1f), alpha * 0.85f)
                 }
                 VfxKind.LIGHTNING_COL -> {
                     drawLightningColBeam(cx = cx, height = size.height, cellW = cellW, alpha = alpha, color = Color(0xFF2CD8FF))
+                    val fKey = if (progress < 0.35f) "flash0" else if (progress < 0.7f) "flash1" else "flash2"
+                    drawCenteredSprite(fKey, cx, cy, cellW * (1.8f + progress * 1.1f), alpha * 0.85f)
                 }
                 VfxKind.ARCANE_CROSS -> {
                     drawLightningRowBeam(cy = cy, width = size.width, cellH = cellH * 1.15f, alpha = alpha, color = Color(0xFFCF5EFF))
                     drawLightningColBeam(cx = cx, height = size.height, cellW = cellW * 1.15f, alpha = alpha, color = RoyalColors.GoldBright)
                     drawPurpleVortex(cx = cx, cy = cy, maxR = cellW * 1.5f, progress = progress, alpha = alpha)
+                    val fKey = if (progress < 0.35f) "flash1" else "flash2"
+                    drawCenteredSprite(fKey, cx, cy, cellW * (2.1f + progress * 1.3f), alpha * 0.9f)
+                }
+                VfxKind.PROPELLER_FLIGHT -> {
+                    val tx = ((ev.targetCol ?: ev.col) + 0.5f) * cellW
+                    val ty = ((ev.targetRow ?: ev.row) + 0.5f) * cellH
+                    val ft = (elapsed / 460f).coerceIn(0f, 1f)
+                    val eased = ft * ft * (3f - 2f * ft)
+                    val midX = (cx + tx) * 0.5f + (if (cy > ty) cellW * 1.35f else -cellW * 1.35f)
+                    val midY = kotlin.math.min(cy, ty) - cellH * 1.4f
+                    val inv = 1f - eased
+                    val fx = inv * inv * cx + 2f * inv * eased * midX + eased * eased * tx
+                    val fy = inv * inv * cy + 2f * inv * eased * midY + eased * eased * ty
+
+                    // Sparkling trail & glowing golden 4-blade propeller rotor
+                    for (trailIdx in 1..4) {
+                        val tt = (eased - trailIdx * 0.08f).coerceAtLeast(0f)
+                        val tinv = 1f - tt
+                        val trx = tinv * tinv * cx + 2f * tinv * tt * midX + tt * tt * tx
+                        val tryPos = tinv * tinv * cy + 2f * tinv * tt * midY + tt * tt * ty
+                        drawCircle(
+                            color = RoyalColors.GoldBright.copy(alpha = (1f - trailIdx * 0.2f) * (1f - ft * 0.5f) * 0.7f),
+                            radius = (cellW * 0.20f * (1f - trailIdx * 0.16f)).coerceAtLeast(2f),
+                            center = Offset(trx, tryPos)
+                        )
+                    }
+                    val fAlpha = if (ft < 0.92f) 1f else (1f - (ft - 0.92f) / 0.08f).coerceIn(0f, 1f)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(RoyalColors.GoldBright.copy(alpha = fAlpha * 0.75f), Color.Transparent),
+                            center = Offset(fx, fy),
+                            radius = cellW * 0.78f
+                        ),
+                        radius = cellW * 0.78f,
+                        center = Offset(fx, fy)
+                    )
+                    rotate(degrees = ft * 1080f, pivot = Offset(fx, fy)) {
+                        for (b in 0 until 4) {
+                            rotate(degrees = b * 90f, pivot = Offset(fx, fy)) {
+                                drawOval(
+                                    color = RoyalColors.GoldBright.copy(alpha = fAlpha),
+                                    topLeft = Offset(fx - cellW * 0.12f, fy - cellH * 0.56f),
+                                    size = Size(cellW * 0.24f, cellH * 0.44f)
+                                )
+                            }
+                        }
+                    }
+                    drawCircle(color = RoyalColors.Cyan.copy(alpha = fAlpha), radius = cellW * 0.19f, center = Offset(fx, fy))
+                    drawCircle(color = Color.White.copy(alpha = fAlpha), radius = cellW * 0.09f, center = Offset(fx, fy))
                 }
                 VfxKind.BOMB_BLAST -> {
                     drawFireballBlast(cx = cx, cy = cy, cellW = cellW, progress = progress, alpha = alpha)
+                    val eKey = when {
+                        progress < 0.30f -> "exp0"
+                        progress < 0.65f -> "exp1"
+                        else -> "exp2"
+                    }
+                    drawCenteredSprite(eKey, cx, cy, cellW * (2.6f + progress * 1.8f), alpha * 0.95f)
                 }
                 VfxKind.SEAL_SURGE -> {
                     drawPurpleVortex(cx = cx, cy = cy, maxR = cellW * 2.2f, progress = progress, alpha = alpha)
@@ -428,9 +519,16 @@ fun BoardVfxOverlay(
                             style = Stroke(width = cellW * 0.11f * alpha)
                         )
                     }
+                    drawCenteredSprite(if (progress < 0.5f) "flash1" else "flash2", cx, cy, cellW * (2.5f + progress * 1.4f), alpha * 0.85f)
                 }
                 VfxKind.ICE_SHATTER -> {
                     drawIceCrystalBurst(cx = cx, cy = cy, cellW = cellW, progress = progress, alpha = alpha)
+                    val iKey = when {
+                        progress < 0.32f -> "ice0"
+                        progress < 0.66f -> "ice1"
+                        else -> "ice2"
+                    }
+                    drawCenteredSprite(iKey, cx, cy, cellW * (1.7f + progress * 0.9f), alpha * 0.92f)
                 }
                 VfxKind.CRATE_BREAK -> {
                     drawCircle(
@@ -442,6 +540,7 @@ fun BoardVfxOverlay(
                         radius = cellW * (0.4f + progress * 1.15f),
                         center = Offset(cx, cy)
                     )
+                    drawCenteredSprite("puff", cx, cy, cellW * (1.45f + progress * 1.1f), alpha * 0.8f)
                     drawCircle(
                         color = Color(0xFFFFD86B).copy(alpha = alpha * 0.85f),
                         radius = cellW * (0.28f + progress * 0.95f),
@@ -462,6 +561,9 @@ fun BoardVfxOverlay(
                 }
                 else -> {
                     drawStarburstFlash(cx = cx, cy = cy, maxR = cellW * (0.32f + progress * 0.85f), color = accent, alpha = alpha)
+                    if (progress < 0.55f) {
+                        drawCenteredSprite("flash0", cx, cy, cellW * (1.25f + progress * 0.8f), alpha * 0.52f)
+                    }
                 }
             }
 

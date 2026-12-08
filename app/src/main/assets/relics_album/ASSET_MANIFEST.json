@@ -1,13 +1,13 @@
 {
   "seasonId": "season_01_save_the_king",
-  "version": 1,
+  "version": 2,
   "totalAssets": 115,
   "assets": [
     {
       "path": "relics_album/album/cards/set_01/set_01_c01.png",
       "relativePath": "album/cards/set_01/set_01_c01.png",
-      "bytes": 133007,
-      "sha256": "475d2d2a202a8d044c6a55a71c03b0eca075e772d7afad377c92498247532311",
+      "bytes": 1286953,
+      "sha256": "8b746e122803d5482959d0570e393cd628accfeca535e916de467a24baea1b63",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -15,8 +15,8 @@
     {
       "path": "relics_album/album/cards/set_01/set_01_c02.png",
       "relativePath": "album/cards/set_01/set_01_c02.png",
-      "bytes": 111038,
-      "sha256": "40086911df89409e2ec8df0f1f1fe863c839d7f879c13a2bc970d08f27bd7e14",
+      "bytes": 1484218,
+      "sha256": "c74757a88635c939750a5b6cce5c2ccf54b76778cc5d3e8216e6ac370a9dbc00",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -24,8 +24,8 @@
     {
       "path": "relics_album/album/cards/set_01/set_01_c03.png",
       "relativePath": "album/cards/set_01/set_01_c03.png",
-      "bytes": 127006,
-      "sha256": "58b0b35e94496a84bac768fb3d5c72568649f11cd7876a8c69d5525cce604f70",
+      "bytes": 1452012,
+      "sha256": "94773e9c293f7ad355ef21b8ee978f2b1295edee8a6cdc7a5438c7cd485e2b5e",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -33,8 +33,8 @@
     {
       "path": "relics_album/album/cards/set_01/set_01_c04.png",
       "relativePath": "album/cards/set_01/set_01_c04.png",
-      "bytes": 131157,
-      "sha256": "21ee6b90a23f21589a1efec2cdbf55c5ff79a57bc50d5ca21508d98bc3115592",
+      "bytes": 1250798,
+      "sha256": "c91effd9f13edd9d31104f995d4a99352369b7c2a731bedd950db4b9fd934234",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -42,8 +42,8 @@
     {
       "path": "relics_album/album/cards/set_01/set_01_c05.png",
       "relativePath": "album/cards/set_01/set_01_c05.png",
-      "bytes": 148923,
-      "sha256": "bd37683602c9f684cfbb51b3a4fc60e5f6b117683b408068e474625a8e6d813d",
+      "bytes": 1413171,
+      "sha256": "e2e89f88a040c51ae769e28ad77e901402c336c8ad96889101e55e7522e50abf",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -51,8 +51,8 @@
     {
       "path": "relics_album/album/cards/set_01/set_01_c06.png",
       "relativePath": "album/cards/set_01/set_01_c06.png",
-      "bytes": 155197,
-      "sha256": "ad311d49a36dbe4bc03a3064af233680199bc7ff44c3aec74299188e885ffb4d",
+      "bytes": 1476619,
+      "sha256": "a55de59d65bac105612984b42d674f06274ba8ead6faced9e71c105fc423db72",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -60,8 +60,8 @@
     {
       "path": "relics_album/album/cards/set_02/set_02_c01.png",
       "relativePath": "album/cards/set_02/set_02_c01.png",
-      "bytes": 107303,
-      "sha256": "3977aa3f4eb02a93585a652ce53a18fb1ca73f4462c9147ac5ead43514177312",
+      "bytes": 1415632,
+      "sha256": "c1b0bc8cff92e71e1400b4c234120341e80789961e3090e1712b1999a5636339",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -69,8 +69,8 @@
     {
       "path": "relics_album/album/cards/set_02/set_02_c02.png",
       "relativePath": "album/cards/set_02/set_02_c02.png",
-      "bytes": 107794,
-      "sha256": "fe5f48ce475021f042969dd0418553af80dc1635e904eff5fb5b2fc94cb263ed",
+      "bytes": 1385441,
+      "sha256": "e0e790aeed29c0fe59db97b5d786a6b122a311bbb80a8ec38f8643752a49c70b",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -78,8 +78,8 @@
     {
       "path": "relics_album/album/cards/set_02/set_02_c03.png",
       "relativePath": "album/cards/set_02/set_02_c03.png",
-      "bytes": 128442,
-      "sha256": "aa3454d320c9609991dba9f11d472023e8254d4514b9a0ebfaa21d13d94b48dc",
+      "bytes": 1519835,
+      "sha256": "6deb605e6cde913e3644207e6806b05ac24307fac86a7b71f9b2cdd06df421c4",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -87,8 +87,8 @@
     {
       "path": "relics_album/album/cards/set_02/set_02_c04.png",
       "relativePath": "album/cards/set_02/set_02_c04.png",
-      "bytes": 126951,
-      "sha256": "e1d054df5984e5d91eff0a6c8ac72ce8736a98bb49284d853aeb7f56dc1bff45",
+      "bytes": 1432732,
+      "sha256": "bbd9b033e559dc402f573b34fc3577e58ec6be86124807ec59e53a425a125209",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -96,8 +96,8 @@
     {
       "path": "relics_album/album/cards/set_02/set_02_c05.png",
       "relativePath": "album/cards/set_02/set_02_c05.png",
-      "bytes": 131608,
-      "sha256": "37a1c9499ed06f127d6b2e5b2397c8ce1893eebd81e0a201a5557d026bf96c92",
+      "bytes": 1513945,
+      "sha256": "6200a4596d7b1de82e43d6c54bba2ef42dd79fefa097383fbdce34e55634a58d",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -105,8 +105,8 @@
     {
       "path": "relics_album/album/cards/set_02/set_02_c06.png",
       "relativePath": "album/cards/set_02/set_02_c06.png",
-      "bytes": 127821,
-      "sha256": "d57ab17b996a8f2ae5fa1142d522e5aff69d956c7d2a3757f83c4430d81f0a69",
+      "bytes": 1454665,
+      "sha256": "9eb76151016c27ea8a759a6a12d40ffa7fadc025c86d2abcd33e0a071a886846",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -114,8 +114,8 @@
     {
       "path": "relics_album/album/cards/set_03/set_03_c01.png",
       "relativePath": "album/cards/set_03/set_03_c01.png",
-      "bytes": 127003,
-      "sha256": "52ea0ec8352a19752b4c26abc33313119e832781d844ea8e4666ab6f5b1c34d1",
+      "bytes": 1285436,
+      "sha256": "8b958006c9261b90343c2db74142192ce6f43468356bf73ff51c9808409a6e3f",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -123,8 +123,8 @@
     {
       "path": "relics_album/album/cards/set_03/set_03_c02.png",
       "relativePath": "album/cards/set_03/set_03_c02.png",
-      "bytes": 125696,
-      "sha256": "525f3d0733110f21be04f7e63f44f50be135e275c9311c74e6199986e06c7d43",
+      "bytes": 1250235,
+      "sha256": "71e0c1dafa14ddb63485af6dbd22fbf17e7dd941a579e92b0fbfd8ae6ee29d3c",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -132,8 +132,8 @@
     {
       "path": "relics_album/album/cards/set_03/set_03_c03.png",
       "relativePath": "album/cards/set_03/set_03_c03.png",
-      "bytes": 127854,
-      "sha256": "5a761dcb62d576a754ca5b75cff2dbe1f0d0187ef659fa599cf79ec75abd1d02",
+      "bytes": 1511484,
+      "sha256": "372ba0740348565b068e69b1a4cfeb7de05ca8c583379cd93394d1460c806dce",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -141,8 +141,8 @@
     {
       "path": "relics_album/album/cards/set_03/set_03_c04.png",
       "relativePath": "album/cards/set_03/set_03_c04.png",
-      "bytes": 134209,
-      "sha256": "5db448fe19f89555a0eca38e02185291c33c736f46a411732777042cb3a5abed",
+      "bytes": 1334197,
+      "sha256": "f83441ef889f25ed5b87e45767b82ea383a653f341fee556d918c88851affa08",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -150,8 +150,8 @@
     {
       "path": "relics_album/album/cards/set_03/set_03_c05.png",
       "relativePath": "album/cards/set_03/set_03_c05.png",
-      "bytes": 124387,
-      "sha256": "c30ebdc98b5c2359fa6baa4c7229d66803bccc40604222f17a19fb6934c22d0a",
+      "bytes": 1676438,
+      "sha256": "bf76d210c9c3b26e2fa7ff493bca3a58a642cc0fa3c56f14b184e5241633be03",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -159,8 +159,8 @@
     {
       "path": "relics_album/album/cards/set_03/set_03_c06.png",
       "relativePath": "album/cards/set_03/set_03_c06.png",
-      "bytes": 103314,
-      "sha256": "04d5226336a7234152acb572163b5915d3a1cf3fd8adfa5908343801a28ffab1",
+      "bytes": 1487153,
+      "sha256": "7f979cde724a6814ee981c269e1e822cb7e09598bcb92147f9f98d75236183ed",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -168,8 +168,8 @@
     {
       "path": "relics_album/album/cards/set_04/set_04_c01.png",
       "relativePath": "album/cards/set_04/set_04_c01.png",
-      "bytes": 102911,
-      "sha256": "9ce6832d0023f63e291555c80feeb03cf28c5ed8a73be1dfc16b38f998322faf",
+      "bytes": 1450110,
+      "sha256": "b2fc3f6bfdef9bac64facea5f1c3c73bb6d95a3ef6b1b1d68081999a62c92321",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -177,8 +177,8 @@
     {
       "path": "relics_album/album/cards/set_04/set_04_c02.png",
       "relativePath": "album/cards/set_04/set_04_c02.png",
-      "bytes": 128416,
-      "sha256": "bcedf17492fdf110278b9db8011b0abbb9a6e5fb97e77ea341920abcf283e35d",
+      "bytes": 1339321,
+      "sha256": "e34c644df25129175697725002ccd957de841a60a37f53afef0adf32f6aacef7",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -186,8 +186,8 @@
     {
       "path": "relics_album/album/cards/set_04/set_04_c03.png",
       "relativePath": "album/cards/set_04/set_04_c03.png",
-      "bytes": 122208,
-      "sha256": "4bc216a769a7d974167a70771174eb40582f2892df1a37d80da4de39cdd9547f",
+      "bytes": 1601385,
+      "sha256": "d9ddce204b947797424ad85834e640d6986428e1d8e71b1b5ff62c80e9614d93",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -195,8 +195,8 @@
     {
       "path": "relics_album/album/cards/set_04/set_04_c04.png",
       "relativePath": "album/cards/set_04/set_04_c04.png",
-      "bytes": 101900,
-      "sha256": "dcf04a66858f323af1b5b901c7998fd76e602acc317de44fb9810fd1e1cd1fa3",
+      "bytes": 1228201,
+      "sha256": "1418a4973ea704a2015eecb5434562077d912e7d5d374b61738c007f5c440804",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -204,8 +204,8 @@
     {
       "path": "relics_album/album/cards/set_04/set_04_c05.png",
       "relativePath": "album/cards/set_04/set_04_c05.png",
-      "bytes": 128090,
-      "sha256": "12009922904e8ab74375d444d990b9030d39f5305bc4a48488faa447e02dce17",
+      "bytes": 1405022,
+      "sha256": "c09a66822b32be12be8e9448b7c773738acbfb96aabdfd20e4731897186ea87d",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -213,8 +213,8 @@
     {
       "path": "relics_album/album/cards/set_04/set_04_c06.png",
       "relativePath": "album/cards/set_04/set_04_c06.png",
-      "bytes": 134185,
-      "sha256": "a703eb1956275cce125fa055f22644bc463098ff4f2dcea6946b025affa3836f",
+      "bytes": 1483258,
+      "sha256": "dbf37a7c7098edfd7b51cc66ccceb749fdafb71578f759c48d20a8f78ba80249",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -222,8 +222,8 @@
     {
       "path": "relics_album/album/cards/set_05/set_05_c01.png",
       "relativePath": "album/cards/set_05/set_05_c01.png",
-      "bytes": 114383,
-      "sha256": "70e0f8fcf94d670cf4922875c0a6d0fa19b7fc1a5b1e281403130c1a5bf07d2f",
+      "bytes": 1367977,
+      "sha256": "80dc2c146299b7a2a38b2516174e005b24a9e1d1e3ca6c4cc76154569a546f62",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -231,8 +231,8 @@
     {
       "path": "relics_album/album/cards/set_05/set_05_c02.png",
       "relativePath": "album/cards/set_05/set_05_c02.png",
-      "bytes": 114777,
-      "sha256": "41e638ded486ed4f7532a5d341fd72e9fcdab7cb45e5c709e908febcd5ddebb4",
+      "bytes": 1229480,
+      "sha256": "dadb0131c3233f37dc1a8fc3c5e8eedc0742c85604f59b931c079c9ffeacf38d",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -240,8 +240,8 @@
     {
       "path": "relics_album/album/cards/set_05/set_05_c03.png",
       "relativePath": "album/cards/set_05/set_05_c03.png",
-      "bytes": 113036,
-      "sha256": "4e3501af0b1d97901c1fdc952accdd03f9a4da3277152f8e8187550bf55416fa",
+      "bytes": 1503637,
+      "sha256": "b76fbc2029ae505c9c4dfda4f29634ae231cc47988ddc92bef9dfb29b1a7819a",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -249,8 +249,8 @@
     {
       "path": "relics_album/album/cards/set_05/set_05_c04.png",
       "relativePath": "album/cards/set_05/set_05_c04.png",
-      "bytes": 115150,
-      "sha256": "2664a80ab9ca90c4bc4218e45fecdeebdadf66909d60ad2ec060668a457cf042",
+      "bytes": 1272202,
+      "sha256": "15ce19876166bd45007039d9b5300deff71d5fce508ff34f81c6f1359f3d1884",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -258,8 +258,8 @@
     {
       "path": "relics_album/album/cards/set_05/set_05_c05.png",
       "relativePath": "album/cards/set_05/set_05_c05.png",
-      "bytes": 113608,
-      "sha256": "53a0ae9fbd2cdb099312435307e3b91aca8590614f65dccabb52ae5eaf89d2e4",
+      "bytes": 1482732,
+      "sha256": "224aa56feef9ae139701f694bf872031ef29fe66f423cde5bb8ae81cff10b44b",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -267,8 +267,8 @@
     {
       "path": "relics_album/album/cards/set_05/set_05_c06.png",
       "relativePath": "album/cards/set_05/set_05_c06.png",
-      "bytes": 80512,
-      "sha256": "a38642e48c79431144239704954ec4bc42e0adeb70d932e6aadabd1d66b93738",
+      "bytes": 1475692,
+      "sha256": "8016c0d3214e138290d84ccd3779f5bea62c2d87e3c94c8a513749e71858b73e",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -276,8 +276,8 @@
     {
       "path": "relics_album/album/cards/set_06/set_06_c01.png",
       "relativePath": "album/cards/set_06/set_06_c01.png",
-      "bytes": 104735,
-      "sha256": "eaa756320b379cb6c4f5e63e6726be971e225ce461f1e07cec85cd4c321a10b2",
+      "bytes": 1366249,
+      "sha256": "7f7cbc186232dbda864bb895becddb282acbd6d85ffc903485a3a4d98fab1131",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -285,8 +285,8 @@
     {
       "path": "relics_album/album/cards/set_06/set_06_c02.png",
       "relativePath": "album/cards/set_06/set_06_c02.png",
-      "bytes": 132361,
-      "sha256": "02dfd8eb625d36613571ab5d0ad068eab67b79e3fcabfc921cbf4f37b7674e0e",
+      "bytes": 1171466,
+      "sha256": "e857c1cad8dfca0754438864ecc0162a57c33ac67cc9aa61c424ab2cb63e27b9",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -294,8 +294,8 @@
     {
       "path": "relics_album/album/cards/set_06/set_06_c03.png",
       "relativePath": "album/cards/set_06/set_06_c03.png",
-      "bytes": 90197,
-      "sha256": "629665f670068c932edf7587f9bf0d9a4a3a1a6dc75e85be65599b362f84b342",
+      "bytes": 1730923,
+      "sha256": "c4c67ea6f60e4d25a3b956eebe1762c71223b55d0c8e8a3e517a037d29aac884",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -303,8 +303,8 @@
     {
       "path": "relics_album/album/cards/set_06/set_06_c04.png",
       "relativePath": "album/cards/set_06/set_06_c04.png",
-      "bytes": 125466,
-      "sha256": "f3bac44e695aae9e677a790e346e9c8080b9d6d19e54b853c9860ff4c03487d1",
+      "bytes": 1277724,
+      "sha256": "f34a55fd6bb9d5efc69945c027c7b038ac9d1fd8b1deb51d49af118439abd6b2",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -312,8 +312,8 @@
     {
       "path": "relics_album/album/cards/set_06/set_06_c05.png",
       "relativePath": "album/cards/set_06/set_06_c05.png",
-      "bytes": 85977,
-      "sha256": "07903043654a60f2ddcfb1239e53a21ad720dc518fe1d53e842fbf86a542747e",
+      "bytes": 1520915,
+      "sha256": "9789d5c5cf8040eac588ab91042a6f4623320f8072bba60e67f34bf823be9b82",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -321,8 +321,8 @@
     {
       "path": "relics_album/album/cards/set_06/set_06_c06.png",
       "relativePath": "album/cards/set_06/set_06_c06.png",
-      "bytes": 110447,
-      "sha256": "d8a04b1aa5cd5f7a30ad0e4674108b6b906403c9fbbcc12eef9de66fc5f5a687",
+      "bytes": 1587242,
+      "sha256": "87382bbea851f227c0bd5eb57fdcd5ae6510e16ddbf9ce60fc94022ebc38ea39",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -330,8 +330,8 @@
     {
       "path": "relics_album/album/cards/set_07/set_07_c01.png",
       "relativePath": "album/cards/set_07/set_07_c01.png",
-      "bytes": 135021,
-      "sha256": "e2e95f25f7bc8a5756c9905437545b8bd6f8ff25ab1a85511404be5ac8c9d145",
+      "bytes": 1296835,
+      "sha256": "ef040b35d01bf83bab532cba325bc8a74f02899db89b32856e3150dc5bc718e3",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -339,8 +339,8 @@
     {
       "path": "relics_album/album/cards/set_07/set_07_c02.png",
       "relativePath": "album/cards/set_07/set_07_c02.png",
-      "bytes": 112597,
-      "sha256": "bf0c774fc6938f2c7b8d685ac8e86eda925c440c39270ea5ec086e67e5d0e763",
+      "bytes": 1312226,
+      "sha256": "23d166453c004c1cf16a4fc17d5b2f10bff00c014748d6a09bdc1a849522b7ef",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -348,8 +348,8 @@
     {
       "path": "relics_album/album/cards/set_07/set_07_c03.png",
       "relativePath": "album/cards/set_07/set_07_c03.png",
-      "bytes": 139026,
-      "sha256": "86ca62f735fe5375c9731fa5972d45f8b0f46aadcc19841fb0992f421efb96f2",
+      "bytes": 1624441,
+      "sha256": "d963bbbca87b52ebbd9298376a8b92b5eca14441ba9f6f00ca31fc4c88e10fdb",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -357,8 +357,8 @@
     {
       "path": "relics_album/album/cards/set_07/set_07_c04.png",
       "relativePath": "album/cards/set_07/set_07_c04.png",
-      "bytes": 139209,
-      "sha256": "0a989d072ca4cb81db8b084c71eba29e74950c13dcf170a1d2e594ca93ea0c60",
+      "bytes": 1140027,
+      "sha256": "6028a762b073a20fc6139f97d6b9ec34c963cf02548ca29f8bdb582a09ddea8e",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -366,8 +366,8 @@
     {
       "path": "relics_album/album/cards/set_07/set_07_c05.png",
       "relativePath": "album/cards/set_07/set_07_c05.png",
-      "bytes": 135976,
-      "sha256": "479f8c8253d3a98f0ff6a589235d232444553b80d8822478be17c033e9fb35b4",
+      "bytes": 1523815,
+      "sha256": "2d00459198200f2de408b1f60b193c3c8f562551d24c037c4681c75530c37462",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -375,8 +375,8 @@
     {
       "path": "relics_album/album/cards/set_07/set_07_c06.png",
       "relativePath": "album/cards/set_07/set_07_c06.png",
-      "bytes": 136449,
-      "sha256": "f5683ac5e95d40462da690d3e818af9806083119aeb2f795149469ae353821d2",
+      "bytes": 1538010,
+      "sha256": "d974a999f276b48c8143916fd06d4746b6219edad17d27ffae56a38382fa42e2",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -384,8 +384,8 @@
     {
       "path": "relics_album/album/cards/set_08/set_08_c01.png",
       "relativePath": "album/cards/set_08/set_08_c01.png",
-      "bytes": 110310,
-      "sha256": "853025986b79c403acf5cc110846821bba7d4b9e623320fba3dd235bc6719a04",
+      "bytes": 1231194,
+      "sha256": "792293647136e0785aad3225fb19dac7d1ed15f6efabcb13c7baba119dcce032",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -393,8 +393,8 @@
     {
       "path": "relics_album/album/cards/set_08/set_08_c02.png",
       "relativePath": "album/cards/set_08/set_08_c02.png",
-      "bytes": 109517,
-      "sha256": "fd772aae3d472b54ee8d4d4d7f7b50bee8f9e0dd8e6f72154e4b7ae8dcd27db6",
+      "bytes": 1310373,
+      "sha256": "2c8994dc50c607481c59fb93cb6196988d8d6b2b8dbe31df9f992c9839a8e19f",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -402,8 +402,8 @@
     {
       "path": "relics_album/album/cards/set_08/set_08_c03.png",
       "relativePath": "album/cards/set_08/set_08_c03.png",
-      "bytes": 114008,
-      "sha256": "4f9fce6368b87ca1e7a3cef6e49957d599e480f42870a3594d3b7de9d82a5f87",
+      "bytes": 1464251,
+      "sha256": "4be67ae1b0bf8d189c502484059261f45802b84c100468a4ebc3d5d8ddfa4620",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -411,8 +411,8 @@
     {
       "path": "relics_album/album/cards/set_08/set_08_c04.png",
       "relativePath": "album/cards/set_08/set_08_c04.png",
-      "bytes": 118751,
-      "sha256": "faa280226042ea62763500b2e498ce907976f6db0c620c2f4bcd520eb87a1aad",
+      "bytes": 1510586,
+      "sha256": "03c52f401a78680cabab5e59e3e6b6447032256d15910352b3f9623100b6c7db",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -420,8 +420,8 @@
     {
       "path": "relics_album/album/cards/set_08/set_08_c05.png",
       "relativePath": "album/cards/set_08/set_08_c05.png",
-      "bytes": 100179,
-      "sha256": "f9ef1e5133b369c06fc4dbfaf08dbb2b47f48279c8c825a27f49208e35c81117",
+      "bytes": 1591479,
+      "sha256": "1d7f5f2f81c7cb96d4f57bbe0734ac7598d3cccdac77e5c73a33484aba9e1274",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -429,8 +429,8 @@
     {
       "path": "relics_album/album/cards/set_08/set_08_c06.png",
       "relativePath": "album/cards/set_08/set_08_c06.png",
-      "bytes": 108605,
-      "sha256": "62f79626cdf02bb04ab1a71dd964d9480152a4ab8cd7e1550acfd961ca786668",
+      "bytes": 1603181,
+      "sha256": "e495bb1b24b38234efc510dd92812b08704fde261cbb1f67d23a69a25e0597e8",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -438,8 +438,8 @@
     {
       "path": "relics_album/album/cards/set_09/set_09_c01.png",
       "relativePath": "album/cards/set_09/set_09_c01.png",
-      "bytes": 107602,
-      "sha256": "609db14694a274ac4a0c848c6a2457c8fb0be3d8bc6a22caab833a5b290bb2d7",
+      "bytes": 1118523,
+      "sha256": "9793863044e8553979f5059bbcb847b006bfeca4b4c5c2420c3b7dcf29e95cf1",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -447,8 +447,8 @@
     {
       "path": "relics_album/album/cards/set_09/set_09_c02.png",
       "relativePath": "album/cards/set_09/set_09_c02.png",
-      "bytes": 112524,
-      "sha256": "2873120a9269aab42bd4ba71058608d2efd66a81357a8344897f51ccf35f7507",
+      "bytes": 1137226,
+      "sha256": "1465ad9e7fce784d1ccdf730074f5801aa39965bc1302ba262576675e6f9e671",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -456,8 +456,8 @@
     {
       "path": "relics_album/album/cards/set_09/set_09_c03.png",
       "relativePath": "album/cards/set_09/set_09_c03.png",
-      "bytes": 91447,
-      "sha256": "bc9b564c85c29eb77ca049a0685b1b80638a6db4201b2da4d1a3dc2ced675b52",
+      "bytes": 1411547,
+      "sha256": "66d9de11e0c3782f42a3862025e1cc9a041d931e9591e4aeecd2101a16ad57bc",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -465,8 +465,8 @@
     {
       "path": "relics_album/album/cards/set_09/set_09_c04.png",
       "relativePath": "album/cards/set_09/set_09_c04.png",
-      "bytes": 110780,
-      "sha256": "3b8f2093872624c43fca2922fa4f48202589211536b4fb565b0cf6fb64cb69ed",
+      "bytes": 1337481,
+      "sha256": "2987ca73c62cfb6a15c65a59c30ab3175d097bc945839e75ba5ed79420a63b3b",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -474,8 +474,8 @@
     {
       "path": "relics_album/album/cards/set_09/set_09_c05.png",
       "relativePath": "album/cards/set_09/set_09_c05.png",
-      "bytes": 106111,
-      "sha256": "6ba6dc061bc275e2fac6b66a47b866b4154c0462a87c5d2f525c48714bb0ef5f",
+      "bytes": 1318796,
+      "sha256": "a22820724b1fbb8c5d97cc64487e24778668ea0cba154f477e62b86105d0cadd",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -483,8 +483,8 @@
     {
       "path": "relics_album/album/cards/set_09/set_09_c06.png",
       "relativePath": "album/cards/set_09/set_09_c06.png",
-      "bytes": 109617,
-      "sha256": "099ce4d1303175e6d18903e359e625c5a44e0258e19df203886b2692f696662f",
+      "bytes": 1322843,
+      "sha256": "5e9a798ec7f4afe8ceee833b3dfbadc56e0a94183d163d0e16a3cd6fec141507",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -492,8 +492,8 @@
     {
       "path": "relics_album/album/cards/set_10/set_10_c01.png",
       "relativePath": "album/cards/set_10/set_10_c01.png",
-      "bytes": 129960,
-      "sha256": "7b86fea74ae828f085458214bffdf5e55f911dbebf5a84f4418ef24d04b2ca67",
+      "bytes": 1415774,
+      "sha256": "1407df89149ad7dfd3cb40ad37fc5178e11c6aeb7a1af593602835c4fc689115",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -501,8 +501,8 @@
     {
       "path": "relics_album/album/cards/set_10/set_10_c02.png",
       "relativePath": "album/cards/set_10/set_10_c02.png",
-      "bytes": 125026,
-      "sha256": "d7d277569d5283db666d40449ef2e3b2de533a75c97d05df90c5d61ff6605b75",
+      "bytes": 1308671,
+      "sha256": "bf58452714337cf8aaa10ecd5024fd456a28b3f8f74ec4a045678b2eadccc5ec",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -510,8 +510,8 @@
     {
       "path": "relics_album/album/cards/set_10/set_10_c03.png",
       "relativePath": "album/cards/set_10/set_10_c03.png",
-      "bytes": 146660,
-      "sha256": "9a11655d93a177576790aa60ca72915c08b55319f5da779dafb0e9963f810330",
+      "bytes": 1528638,
+      "sha256": "92937433f4b1122665f31d5f0bd21be0fc96d575c821c807ccd3f406422c75e2",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -519,8 +519,8 @@
     {
       "path": "relics_album/album/cards/set_10/set_10_c04.png",
       "relativePath": "album/cards/set_10/set_10_c04.png",
-      "bytes": 137086,
-      "sha256": "0e6ce09db9e6a6c289cecc64408a4a39a24fcb543ad143d82d2c5fcc2222ee08",
+      "bytes": 1336526,
+      "sha256": "a872810d14401de0e479020f84c7798838b77255114c466c4febaa5b5ae41235",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -528,8 +528,8 @@
     {
       "path": "relics_album/album/cards/set_10/set_10_c05.png",
       "relativePath": "album/cards/set_10/set_10_c05.png",
-      "bytes": 105006,
-      "sha256": "18ab5724538dae5af43c384ebfa5071ddd61b92fcf3222b3c41066a971fce321",
+      "bytes": 1466713,
+      "sha256": "10f6567fa05cb2380cb11418789df7243457de803bfdd9f97f90f4b9472115cb",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -537,8 +537,8 @@
     {
       "path": "relics_album/album/cards/set_10/set_10_c06.png",
       "relativePath": "album/cards/set_10/set_10_c06.png",
-      "bytes": 127434,
-      "sha256": "d4400da408637320ee3dedf736a1413a1bbd4498a22d321c9b36ee309c01e12e",
+      "bytes": 1485841,
+      "sha256": "6ec20d2c82773e822a5f2ffb0a10f74b216adaeeed4b1c772f6264d04f8e9d7f",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -546,8 +546,8 @@
     {
       "path": "relics_album/album/cards/set_11/set_11_c01.png",
       "relativePath": "album/cards/set_11/set_11_c01.png",
-      "bytes": 123488,
-      "sha256": "2012221464fac45f5d657c1d77700b0122668a939579ea164d8ebb77e6f30f55",
+      "bytes": 1207467,
+      "sha256": "8f8749e696f5c07031c8e3d215b264a95c2ab27fb1e3f5a80e013645196dc314",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -555,8 +555,8 @@
     {
       "path": "relics_album/album/cards/set_11/set_11_c02.png",
       "relativePath": "album/cards/set_11/set_11_c02.png",
-      "bytes": 123917,
-      "sha256": "bfa0ee6d0ce241bb99289388ffd09694717bf8aade64af2138a594581fc044b1",
+      "bytes": 1286753,
+      "sha256": "f10e13ca5bdc0eee04905d8391d6100c71f7d011c4fe762ced0d834f59e25214",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -564,8 +564,8 @@
     {
       "path": "relics_album/album/cards/set_11/set_11_c03.png",
       "relativePath": "album/cards/set_11/set_11_c03.png",
-      "bytes": 120786,
-      "sha256": "2c660862a46e152c820f2d7a4c918a91f1a4ef0bbe7e46499b8949670818afbe",
+      "bytes": 1518654,
+      "sha256": "6df304e6837779ebbc32b5cd8c8e71fb4528b1effe3925b37124fc049a8235a9",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -573,8 +573,8 @@
     {
       "path": "relics_album/album/cards/set_11/set_11_c04.png",
       "relativePath": "album/cards/set_11/set_11_c04.png",
-      "bytes": 100304,
-      "sha256": "2247154e06796448a21a79476ef4d3e341134d70943a7f35eb0adfbe0cd2dd95",
+      "bytes": 1399023,
+      "sha256": "f680db8af44275c3f47e4d3f0ea14f9df16f86134cd9a852effcaae2761719ad",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -582,8 +582,8 @@
     {
       "path": "relics_album/album/cards/set_11/set_11_c05.png",
       "relativePath": "album/cards/set_11/set_11_c05.png",
-      "bytes": 124977,
-      "sha256": "4a14e3cdf2697b31607e8e91b9ec7ee7612a4911e2beaf0a473c250217b21090",
+      "bytes": 1489132,
+      "sha256": "d59f923fde3f589685daf9e10f9c459c0e2f587aee6e7549418c1b1a83b5dca2",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -591,8 +591,8 @@
     {
       "path": "relics_album/album/cards/set_11/set_11_c06.png",
       "relativePath": "album/cards/set_11/set_11_c06.png",
-      "bytes": 102324,
-      "sha256": "7d5be15d1df64e7258784cde5b0469c48cc653b34100315b45963c393f674e7e",
+      "bytes": 1576434,
+      "sha256": "6aca221f28dd9bb94d052fc0f67b2b8b1734fd7845e68056faef51645a4a5da0",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -600,8 +600,8 @@
     {
       "path": "relics_album/album/cards/set_12/set_12_c01.png",
       "relativePath": "album/cards/set_12/set_12_c01.png",
-      "bytes": 141587,
-      "sha256": "feb63e986c36701211fc7cc8f28119ee5752cf929b84ea60f09bcc31e153de6e",
+      "bytes": 1153979,
+      "sha256": "e3bb4bb11fab2c5a1daf7d88d50f0459f09e63350d583cafc6a63aed06e84973",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -609,8 +609,8 @@
     {
       "path": "relics_album/album/cards/set_12/set_12_c02.png",
       "relativePath": "album/cards/set_12/set_12_c02.png",
-      "bytes": 138552,
-      "sha256": "f56f00f308c6790cbfffeb560b742e28da384f22039ca8aafa561e277451d78f",
+      "bytes": 799371,
+      "sha256": "50b857ed7584dab20cf67c36dc89d2a3a1ff87b7fc6b1b1423035a34a7d1a24c",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -618,8 +618,8 @@
     {
       "path": "relics_album/album/cards/set_12/set_12_c03.png",
       "relativePath": "album/cards/set_12/set_12_c03.png",
-      "bytes": 132724,
-      "sha256": "db540b785b0c16477e41f6b3f6e38b11b9bcde8a6812aad5008c697465084889",
+      "bytes": 1132700,
+      "sha256": "619d043344ff575e526b9f297f9b16af9929be5faaa8d239e8566e21e7c2e4d4",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -627,8 +627,8 @@
     {
       "path": "relics_album/album/cards/set_12/set_12_c04.png",
       "relativePath": "album/cards/set_12/set_12_c04.png",
-      "bytes": 106993,
-      "sha256": "e7f2cce4dd81dbee13bc6e96f9e3cbb02786a4f28273ebee0442a308b9ef36ae",
+      "bytes": 870559,
+      "sha256": "e1ea9a2ecc546f149fd2e4c34481cfd2d2abc3bedb42057b712c4f02af2a34ce",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -636,8 +636,8 @@
     {
       "path": "relics_album/album/cards/set_12/set_12_c05.png",
       "relativePath": "album/cards/set_12/set_12_c05.png",
-      "bytes": 140961,
-      "sha256": "cc5ad81a79755def7d96f7b263867f6e328259b6a5d584df804f5de042e04f48",
+      "bytes": 1495990,
+      "sha256": "490a68fba63203ee12d6783086b78f7b69d1330224bdcb63c1edbf438f8a146d",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"
@@ -645,8 +645,8 @@
     {
       "path": "relics_album/album/cards/set_12/set_12_c06.png",
       "relativePath": "album/cards/set_12/set_12_c06.png",
-      "bytes": 107072,
-      "sha256": "928d147c0c95d5116dfea95774a5370833958ebcb801a374bfda3c8cab3f07d2",
+      "bytes": 1421180,
+      "sha256": "1d9c26503cfe5c69336bef1ddc551f4be8173bc0af97ea50a55f8b47ef8b154c",
       "author": "Relics of the Kingdom Original Studio Generator",
       "license": "CC0-1.0",
       "sourceUrl": "local://procedural-studio-pipeline/relics-album-season-01"

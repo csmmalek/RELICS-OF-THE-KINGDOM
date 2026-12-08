@@ -11,6 +11,7 @@ import com.example.relics.model.LevelPackManifest
 import com.example.relics.model.LevelValidationResult
 import com.example.relics.model.ObstacleGoalKind
 import com.example.relics.model.ObstacleType
+import com.example.relics.model.PieceType
 import com.example.relics.model.PublishedLevelPackRecord
 import com.example.relics.model.StagedLevelPack
 import com.example.relics.model.compareSemver
@@ -60,7 +61,18 @@ object LevelValidator {
             timeLimitSeconds = spec.timeLimitSeconds,
             nightmareScenario = spec.nightmareScenario,
             starThresholds = Triple(s1, s2, s3),
-            goals = spec.goals.ifEmpty { listOf(LevelGoal(obstacleKind = ObstacleGoalKind.SCORE, targetCount = s1)) },
+            goals = spec.goals
+                .map { g ->
+                    g.pieceType?.let { pt ->
+                        val activeType = when (pt) {
+                            PieceType.BATTLE_AXE -> PieceType.ROYAL_BANNER
+                            PieceType.MAGIC_POTION -> PieceType.ENERGY_FLAME
+                            else -> pt
+                        }
+                        g.copy(pieceType = activeType)
+                    } ?: g
+                }
+                .ifEmpty { listOf(LevelGoal(obstacleKind = ObstacleGoalKind.SCORE, targetCount = s1)) },
             coinReward = spec.coinReward.coerceIn(10, 50_000),
             startingSpecials = spec.startingSpecials.coerceIn(0, 8),
             isTreasureRush = spec.isTreasureRush,

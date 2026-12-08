@@ -38,6 +38,31 @@ All new and replacement visual assets in `app/src/main/res/drawable-nodpi/ext_*`
    - URL: https://opengameart.org/content/playing-card-pack
    - Files: `ext_card_back.png`, `ext_pack_smooth.png`, `ext_ic_rarity_emerald.png`, `ext_emblem_arcane.png`
 
+7. **Smoke Particle Assets** — by **Kenney**
+   - License: CC0 1.0 Universal
+   - URL: https://opengameart.org/content/smoke-particle-assets
+   - Files: `ext_fx_explosion_0.png`, `ext_fx_explosion_1.png`, `ext_fx_explosion_2.png`, `ext_fx_flash_0.png`, `ext_fx_flash_1.png`, `ext_fx_flash_2.png`, `ext_fx_puff.png`
+
+8. **2D Spell Effects** — by **Mikodrak**
+   - License: CC0 1.0 Universal
+   - URL: https://opengameart.org/content/2d-spell-effects
+   - Files: `ext_fx_ice_burst_0.png`, `ext_fx_ice_burst_1.png`, `ext_fx_ice_burst_2.png`
+
+9. **Puzzle Game Art** — by **Kenney**
+   - License: CC0 1.0 Universal
+   - URL: https://opengameart.org/content/puzzle-game-art
+   - Files: `ext_fx_selector.png`
+
+10. **Interface Sounds** — by **Kenney**
+    - License: CC0 1.0 Universal
+    - URL: https://opengameart.org/content/interface-sounds
+    - Files: `ext_sfx_goal_fly.wav`, `ext_sfx_goal_collect.wav`, `ext_sfx_goal_done.wav`
+
+11. **Level up, power up, Coin get (13 Sounds)** — by **Wobbleboxx**
+    - License: CC0 1.0 Universal
+    - URL: https://opengameart.org/content/level-up-power-up-coin-get-13-sounds
+    - Files: `ext_sfx_combo_2.wav`, `ext_sfx_combo_3.wav`, `ext_sfx_combo_4.wav`, `ext_sfx_fever_burst.wav`
+
 ---
 
 ## CC-BY 3.0 Attribution Sources
@@ -66,6 +91,11 @@ All new and replacement visual assets in `app/src/main/res/drawable-nodpi/ext_*`
     - License: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
     - URL: https://opengameart.org/content/landscape
     - Files: `ext_bg_fantasy_sky.png`
+
+12. **Ribbon** — by **AustinJeong**
+    - License: CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+    - URL: https://opengameart.org/content/ribbon
+    - Files: `ext_combo_ribbon.png`
 
 ---
 

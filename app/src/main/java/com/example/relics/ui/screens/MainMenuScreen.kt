@@ -587,51 +587,18 @@ private fun RoyalCourtyardHeroCard(
     levelBadge: String,
     reduceMotion: Boolean
 ) {
-    val driftPhase: Float
-    if (reduceMotion) {
-        driftPhase = 0.3f
-    } else {
-        val transition = rememberInfiniteTransition(label = "courtyard_drift")
-        val anim by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
-            label = "sparkleDrift"
-        )
-        driftPhase = anim
-    }
-
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = RoyalColors.RoyalPurpleDeep,
+        color = RoyalColors.NavyCard,
         border = BorderStroke(2.2.dp, RoyalColors.GoldBright.copy(alpha = 0.85f)),
         tonalElevation = 8.dp
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(202.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().height(206.dp)) {
             Image(
-                painter = painterResource(R.drawable.ext_bg_royal_hall),
+                painter = painterResource(R.drawable.hero_royal_courtyard),
                 contentDescription = gameTitle,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
-            )
-            // Drifting CC0 cloud accents in upper courtyard arch
-            Image(
-                painter = painterResource(R.drawable.ext_bg_cloud_1),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = (12f + driftPhase * 34f).dp, top = 12.dp)
-                    .size(width = 76.dp, height = 42.dp)
-            )
-            Image(
-                painter = painterResource(R.drawable.ext_bg_cloud_1),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(end = (10f + driftPhase * 24f).dp, top = 22.dp)
-                    .size(width = 58.dp, height = 32.dp)
             )
             Box(
                 modifier = Modifier
@@ -639,8 +606,8 @@ private fun RoyalCourtyardHeroCard(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                RoyalColors.RoyalPurpleDeep.copy(alpha = 0.08f),
-                                RoyalColors.RoyalPurpleDeep.copy(alpha = 0.56f),
+                                RoyalColors.NavyDeep.copy(alpha = 0.08f),
+                                RoyalColors.NavyDeep.copy(alpha = 0.42f),
                                 RoyalColors.NavyDeep.copy(alpha = 0.94f)
                             )
                         )

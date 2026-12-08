@@ -1,0 +1,738 @@
+MASTER IMPLEMENTATION PROMPT — RELICS OF THE KINGDOM
+
+Complete Match-3 Mechanics, Power-Up Combinations, Animation, UI/UX, Audio & Asset Integration
+
+You are the senior game designer, gameplay engineer, animation director, UI/UX designer, and audio designer responsible for upgrading Relics of the Kingdom.
+
+Your reference for gameplay behavior and interaction quality is Royal Match. Study its mechanics carefully, but create an original visual identity for Relics of the Kingdom. Do not copy its copyrighted artwork, characters, branding, or exact UI assets.
+
+Your task is to inspect the existing repository first, understand its architecture, and implement a coherent, production-quality Match-3 experience.
+
+---
+
+1. NON-NEGOTIABLE RULES
+
+1. Never create random animations just to make the board look busy.
+2. Every animation must correspond to a real gameplay event.
+3. Every game piece must have a defined purpose, state, activation rule, and effect.
+4. Every combination of two power-ups must have a specific, documented result.
+5. Every sound must correspond to an actual event.
+6. Every button, tab, icon, panel, and menu must perform its intended action.
+7. No decorative button may appear interactive if it does nothing.
+8. Never use placeholder images, placeholder sounds, generic emoji icons, or unfinished assets.
+9. Do not generate images, textures, icons, 3D models, sound effects, or music.
+10. If an asset is missing, search the internet for a real, legally usable asset, download it, verify its license, and integrate it.
+11. Do not invent asset URLs or claim an asset was downloaded when it was not.
+12. Preserve existing accounts, authentication, Cloudflare Workers, APIs, databases, game progression, and online services unless a specific change is explicitly required and authorized.
+13. Inspect the existing Match-3 engine before changing it. Avoid replacing working systems unnecessarily.
+14. Keep gameplay logic separate from visual effects, UI, audio, and network services.
+15. Do not silently remove existing functionality.
+
+2. BOARD AND BASIC MATCHING SYSTEM
+
+Implement a polished Match-3 board with:
+
+- A configurable grid supporting different level dimensions.
+- Multiple distinct colored game pieces.
+- Smooth swapping animations.
+- Valid and invalid move detection.
+- Automatic matching of 3 or more identical adjacent pieces.
+- Horizontal and vertical matching.
+- Detection of L-shaped, T-shaped, square, and straight-line patterns.
+- Gravity: pieces above empty cells fall naturally.
+- New pieces enter from the top.
+- Cascading matches are processed correctly.
+- Multiple cascades can happen in sequence.
+- Every move is counted accurately.
+- Invalid swaps return smoothly to their original positions.
+- No pieces may overlap, teleport, disappear incorrectly, or become visually disconnected from the board state.
+
+The board must always remain synchronized with the actual gameplay state.
+
+3. SPECIAL PIECES AND EXACT CREATION RULES
+
+Implement the following four primary power-ups.
+
+A. ROCKET
+
+Creation:
+
+- Match exactly four same-colored pieces in a straight line.
+- Horizontal and vertical patterns must create different rocket orientations.
+
+Behavior:
+
+- Horizontal Rocket clears its entire row.
+- Vertical Rocket clears its entire column.
+- It must visibly travel or activate in the direction it clears.
+- Every affected cell must receive the correct clearing effect.
+- Obstacles must react according to their own damage rules.
+
+Animation:
+
+1. Brief activation glow.
+2. Rocket ignition.
+3. Rocket travels along its row or column.
+4. A continuous directional trail appears.
+5. Affected cells react in sequence.
+6. Cleared pieces disappear.
+7. Gravity begins after the clearing operation is resolved.
+
+B. TNT
+
+Creation:
+
+- Match five same-colored pieces in an L or T pattern.
+
+Behavior:
+
+- Explodes within a two-tile radius.
+- Affects nearby pieces and eligible obstacles.
+- The explosion must have a visible center and expanding radius.
+- Each affected obstacle receives the appropriate damage.
+
+Animation:
+
+1. Fuse ignition.
+2. Short anticipation shake.
+3. Expanding explosion.
+4. Shockwave and debris.
+5. Affected pieces disappear.
+6. Gravity and cascades begin.
+
+C. PROPELLER
+
+Creation:
+
+- Match four same-colored pieces in a 2×2 square.
+
+Behavior:
+
+- Clears neighboring tiles during takeoff.
+- Flies toward a valid game target.
+- Clears the selected target when it arrives.
+- Its target must be selected using a documented target-priority algorithm.
+- If its original target disappears during flight, recalculate the target safely.
+- Never fly toward an invalid or already-cleared target.
+
+The target selection must be logically controlled and reproducible. Do not choose targets randomly merely to create visual variety.
+
+Animation:
+
+1. Propeller forms.
+2. Blades spin up.
+3. It lifts off.
+4. Nearby cells receive takeoff effects.
+5. It travels along a smooth curved path.
+6. It reaches its target.
+7. Target impact animation plays.
+8. Board resolution begins.
+
+D. LIGHT BALL
+
+Creation:
+
+- Match five same-colored pieces in a straight line.
+
+Behavior:
+
+- When swapped with a normal colored piece, clear every piece of that color across the board.
+- Handle obstacles and multi-layer targets using their defined damage rules.
+- Do not incorrectly remove objects that are immune to color clearing.
+
+Animation:
+
+1. Ball glows.
+2. The selected color is highlighted across the board.
+3. Connected visual energy links appear.
+4. Matching colored pieces activate in a coordinated sequence.
+5. Pieces disappear.
+6. Gravity and cascades begin.
+
+4. COMPLETE POWER-UP COMBINATION SYSTEM
+
+These combinations are essential. Do not implement them as ordinary individual activations.
+
+A combination must be detected when two adjacent power-ups are swapped together or otherwise activated through a valid combination action.
+
+Combination Matrix
+
+Rocket + Rocket
+
+- Clear the entire row and column through the combination position.
+- Produce a cross-shaped clearing effect.
+- Both directions must be synchronized.
+
+Rocket + TNT
+
+- Clear three rows and three columns around the activation position.
+- Produce a large cross-shaped blast.
+- Use a wider central clearing effect than a single Rocket.
+
+TNT + TNT
+
+- Create a significantly larger explosion.
+- Clear within a four-tile radius.
+- Show a larger shockwave and stronger impact feedback.
+
+Propeller + Propeller
+
+- Create three Propellers.
+- Each Propeller selects a valid target.
+- Each clears neighboring cells during takeoff.
+- The three targets must be selected safely and without duplicate invalid targets.
+
+Propeller + Rocket
+
+- The Propeller carries the Rocket to a target tile.
+- The Rocket activates at the destination.
+- The Propeller also clears neighboring cells during takeoff.
+
+Propeller + TNT
+
+- The Propeller carries TNT to a target tile.
+- TNT explodes at the destination.
+- The Propeller also clears neighboring cells during takeoff.
+
+Light Ball + Rocket
+
+- Transform all pieces of the most common available color into Rockets.
+- Activate the resulting Rockets.
+- Handle all resulting row and column effects correctly.
+
+Light Ball + TNT
+
+- Transform all pieces of the most common available color into TNT.
+- Activate the resulting TNT pieces.
+- Resolve overlapping explosions safely.
+
+Light Ball + Propeller
+
+- Transform all pieces of the most common available color into Propellers.
+- Activate the resulting Propellers.
+- Resolve their target selection and movement safely.
+
+Light Ball + Light Ball
+
+- Clear all normal match pieces across the board.
+- Remove one damage layer from every eligible game element.
+- Preserve any remaining layers.
+- This must feel like a major board-wide ultimate effect.
+
+Important:
+The combinations above define the gameplay outcomes. Do not replace them with generic explosions or random effects.
+
+Combination Priority
+
+When two adjacent power-ups are moved together:
+
+1. Detect the combination before individual activation.
+2. Identify both power-up types.
+3. Select the exact combination rule.
+4. Execute the combined effect.
+5. Prevent both pieces from activating separately.
+6. Resolve all affected cells.
+7. Process chained activations in a controlled order.
+8. Recalculate gravity and cascades.
+9. Update objectives and move counts correctly.
+
+Create a central, testable PowerUpCombinationResolver rather than scattering combination logic throughout animation code.
+
+5. OBSTACLES AND LEVEL OBJECTIVES
+
+Inspect the current game and its existing obstacle types.
+
+For every obstacle, document:
+
+- Name and visual identity.
+- Number of damage layers.
+- What normal matches can damage it.
+- What Rockets can damage.
+- What TNT can damage.
+- What Propellers can target.
+- What Light Ball combinations can affect.
+- Its destruction animation.
+- Its sound effect.
+- Its objective counter behavior.
+
+Do not invent unsupported obstacle behavior. If an obstacle has no defined rule, inspect its current implementation and establish a consistent rule without breaking existing levels.
+
+Implement:
+
+- Accurate objective counters.
+- Layer-by-layer damage feedback.
+- Clear completion effects.
+- Correct win and loss conditions.
+- No objective counter may increase or decrease incorrectly.
+
+6. BOOSTERS AND PLAYER TOOLS
+
+Create a distinct system for inventory-based boosters.
+
+Implement or preserve the following tools where supported by the existing game:
+
+- Royal Hammer: hit one selected cell or remove one eligible damage layer.
+- Arrow: clear a selected row and damage eligible obstacles along it.
+- Cannon: clear a selected column and damage eligible obstacles along it.
+- Jester Hat: shuffle normal match pieces while preserving valid board state.
+- Pre-level Rocket: place a Rocket on the starting board.
+- Pre-level TNT: place TNT on the starting board.
+- Pre-level Light Ball: place a Light Ball on the starting board.
+
+Each tool needs:
+
+- Inventory count.
+- Selection state.
+- Valid activation conditions.
+- Clear visual feedback.
+- Appropriate sound.
+- Correct inventory consumption.
+- Cancel action where appropriate.
+- No accidental activation from touching the wrong area.
+
+Do not confuse created power-ups with inventory boosters.
+
+7. ANIMATION DIRECTION — NO RANDOM MOVEMENT
+
+Build a coordinated animation system.
+
+Every animation must have:
+
+- A trigger event.
+- A start state.
+- A target state.
+- A duration.
+- An easing curve.
+- A completion callback or event.
+- A cancellation and cleanup rule.
+
+Use animation states such as:
+
+IDLE
+SWAPPING
+MATCH_DETECTED
+POWERUP_CREATED
+POWERUP_COMBINED
+POWERUP_ACTIVATING
+CLEARING
+FALLING
+REFILLING
+CASCADE
+LEVEL_COMPLETED
+LEVEL_FAILED
+
+Do not start a new board-changing animation while the board is in an incompatible state.
+
+Visual quality requirements:
+
+- Smooth piece movement.
+- Natural acceleration and deceleration.
+- Subtle anticipation before powerful effects.
+- Controlled squash and stretch.
+- Directional motion trails.
+- Layered particles only when justified by an event.
+- Impact flashes synchronized with collision.
+- Responsive feedback on touch.
+- Consistent animation timing.
+- No excessive flashing.
+- No random floating pieces.
+- No random bouncing.
+- No unnecessary screen shaking.
+- No decorative effects that hide the board.
+
+The visual effects must always reflect the actual result of the gameplay event.
+
+8. FULL UI/UX SYSTEM
+
+Study the information architecture of Royal Match and create an original, polished interface for Relics of the Kingdom.
+
+The game must have a consistent design system:
+
+- Royal blue.
+- Gilded gold.
+- Emerald green.
+- Controlled crimson accents.
+- Rich fantasy atmosphere.
+- Glossy 2.5D/3D-style elements.
+- Consistent borders, shadows, lighting, and button states.
+
+Main Screen
+
+Include functional sections for:
+
+- Player profile and avatar.
+- Player level.
+- Coins and currencies.
+- Lives or energy.
+- Settings.
+- Current event.
+- Daily rewards.
+- Missions.
+- Friends and teams.
+- Leaderboard.
+- Shop.
+- Level map.
+- Main Play button.
+
+Every visible element must be connected to the actual data and navigation.
+
+Level Map
+
+Implement:
+
+- Scrollable level progression.
+- Current level highlighting.
+- Completed level states.
+- Locked level states.
+- Special level difficulty indicators.
+- Level rewards.
+- Clear transitions between map and gameplay.
+
+Pre-Level Screen
+
+Show:
+
+- Level number.
+- Objectives.
+- Move limit.
+- Available boosters.
+- Booster selection.
+- Start button.
+
+Booster selection must update the actual starting board.
+
+Gameplay HUD
+
+Include:
+
+- Current objectives.
+- Remaining moves.
+- Pause button.
+- Booster inventory.
+- Progress indicators.
+- Level number.
+
+The HUD must update immediately when the gameplay state changes.
+
+Tabs and Navigation
+
+Build a coherent navigation structure for:
+
+- Home.
+- Events.
+- Missions.
+- Shop.
+- Friends.
+- Teams.
+- Achievements.
+- Leaderboards.
+- Profile.
+- Settings.
+
+Rules:
+
+- Selected tabs must visibly change state.
+- Transitions must be smooth and consistent.
+- Back navigation must work correctly.
+- Scroll positions should be preserved where appropriate.
+- Modal dialogs must open and close correctly.
+- No dead-end navigation.
+- No fake controls.
+
+Buttons
+
+Every button must have:
+
+- Normal state.
+- Pressed state.
+- Disabled state.
+- Loading state when applicable.
+- Success or error feedback where appropriate.
+- Touch feedback.
+- Correct action handler.
+
+Use consistent press animations, subtle scale changes, highlights, and shadows.
+
+9. EVENTS AND LIVE CONTENT
+
+Inspect existing event systems before implementation.
+
+Where supported, create reusable event interfaces for:
+
+- Card collection events.
+- Seasonal events.
+- Treasure hunts.
+- Team competitions.
+- Daily missions.
+- Weekly challenges.
+- Limited-time rewards.
+
+Each event should have:
+
+- Dedicated icon.
+- Event banner.
+- Progress indicator.
+- Rewards.
+- Countdown timer.
+- Rules/details panel.
+- Claim reward interaction.
+- Active, upcoming, and completed states.
+
+Do not display fake countdowns or fabricated rewards.
+
+All event data must come from the existing authorized data source. Do not create a parallel database or modify the backend schema without approval.
+
+10. AUDIO SYSTEM
+
+Search for real, legally usable audio assets. Do not generate audio.
+
+Create a centralized AudioManager with separate controls for:
+
+- Music volume.
+- Sound effects volume.
+- UI sound volume.
+
+Map audio to actual events:
+
+UI:
+
+- Button press.
+- Tab selection.
+- Panel opening.
+- Panel closing.
+- Reward claim.
+- Error or unavailable action.
+
+Gameplay:
+
+- Normal match.
+- Invalid swap.
+- Piece falling.
+- New piece appearing.
+- Rocket ignition.
+- Rocket launch.
+- Rocket impact.
+- TNT fuse.
+- TNT explosion.
+- Propeller takeoff.
+- Propeller flight.
+- Propeller impact.
+- Light Ball activation.
+- Power-up combination.
+- Obstacle damage.
+- Obstacle destruction.
+- Objective progress.
+- Level victory.
+- Level failure.
+
+Audio rules:
+
+- Never play a sound for an event that did not happen.
+- Synchronize impact sounds with visual impact frames.
+- Avoid overlapping identical sounds excessively.
+- Use audio pooling or controlled concurrency.
+- Respect mute and volume settings.
+- Avoid clipping and excessively loud effects.
+- Provide smooth music transitions between menus and gameplay.
+
+11. ASSET SOURCING — DOWNLOAD REAL ASSETS ONLY
+
+You must search the internet whenever the project needs an image, icon, texture, sound, model, or animation asset.
+
+Allowed discovery sources include:
+
+3D models:
+https://sketchfab.com/
+https://polyhaven.com/
+https://kenney.nl/assets
+https://www.cgtrader.com/free-3d-models
+https://opengameart.org/
+
+Textures and materials:
+https://ambientcg.com/
+https://polyhaven.com/
+https://texturecan.com/
+
+2D game assets and UI:
+https://itch.io/game-assets/free
+https://craftpix.net/freebies/
+https://kenney.nl/assets
+https://opengameart.org/
+
+Audio:
+https://freesound.org/
+https://opengameart.org/
+https://kenney.nl/assets
+
+Fonts:
+https://fonts.google.com/
+https://fonts.bunny.net/
+
+Asset rules:
+
+- Search before creating substitutes.
+- Download actual files.
+- Verify file integrity.
+- Verify license and commercial-use permissions.
+- Check attribution requirements.
+- Prefer assets that match the game's fantasy royal art direction.
+- Avoid watermarked assets.
+- Avoid assets with unclear licensing.
+- Never use assets from Royal Match extracted or copied from the original game.
+- Never replace missing assets with generated artwork or procedural SVG illustrations.
+- Keep downloaded assets organized by category.
+
+Create:
+ASSET_MANIFEST.csv
+ATTRIBUTION.md
+
+Record asset name, category, source URL, license, attribution, local path, and intended use.
+
+If no suitable licensed asset can be found, report the missing asset instead of inventing one.
+
+12. RESPONSIVE DESIGN AND PERFORMANCE
+
+Support the existing Android and other supported targets.
+
+Ensure:
+
+- Correct aspect-ratio handling.
+- Responsive UI scaling.
+- Safe areas.
+- Smooth scrolling.
+- Consistent touch hitboxes.
+- No stretched textures.
+- No clipped buttons.
+- No text overflow.
+- Stable frame rate.
+- Efficient particle management.
+- Proper object pooling.
+- No memory leaks.
+- No unnecessary asset loading.
+- Graceful handling of low-memory devices.
+
+13. TESTING REQUIREMENTS
+
+Create automated tests for:
+
+- Every normal match pattern.
+- Invalid swaps.
+- Four-piece Rocket creation.
+- Square Propeller creation.
+- L/T TNT creation.
+- Five-piece Light Ball creation.
+- Every power-up combination.
+- Every booster.
+- Obstacle damage.
+- Multi-layer obstacles.
+- Gravity and refill.
+- Cascading matches.
+- Move counting.
+- Objective tracking.
+- Victory and failure.
+- Repeated activation prevention.
+- Board-state synchronization.
+
+Create test boards for all combinations and verify the exact affected cells.
+
+Also perform real gameplay testing:
+
+- Make a normal match.
+- Create every power-up.
+- Combine every pair.
+- Test multiple cascades.
+- Test obstacles with multiple layers.
+- Test a nearly completed level.
+- Test win and loss screens.
+- Test UI navigation and settings.
+- Test sound settings.
+- Test event navigation.
+
+14. IMPLEMENTATION WORKFLOW
+
+Follow this sequence:
+
+PHASE 1 — REPOSITORY AUDIT
+
+- Inspect the repository.
+- Identify the game engine and architecture.
+- Locate the board, piece, matching, gravity, power-up, obstacle, level, UI, audio, and asset systems.
+- Identify existing functionality that must be preserved.
+- Report the current state and implementation plan.
+
+PHASE 2 — MECHANICS
+
+- Implement or repair the four power-ups.
+- Implement the complete combination matrix.
+- Implement booster behavior.
+- Verify obstacle interactions.
+- Add tests.
+
+PHASE 3 — ANIMATION
+
+- Connect animations to gameplay events.
+- Build deterministic animation sequences.
+- Synchronize board state and visual state.
+- Remove unrelated or random visual movement.
+
+PHASE 4 — UI/UX
+
+- Redesign the main screen.
+- Improve navigation and tabs.
+- Improve the level map.
+- Improve the pre-level screen.
+- Improve gameplay HUD.
+- Implement every button and modal.
+
+PHASE 5 — AUDIO
+
+- Source real audio assets.
+- Integrate the AudioManager.
+- Synchronize sound with actual events.
+- Add independent volume controls.
+
+PHASE 6 — ASSETS
+
+- Search and download licensed assets.
+- Integrate them into the actual application.
+- Create attribution documentation.
+- Remove placeholders.
+
+PHASE 7 — QUALITY ASSURANCE
+
+- Run tests.
+- Build the project.
+- Fix compilation errors.
+- Test gameplay.
+- Test responsive layouts.
+- Test audio and UI interactions.
+- Verify no existing backend or account functionality was broken.
+
+15. FINAL ACCEPTANCE CRITERIA
+
+The task is not complete until:
+
+- All four power-ups work correctly.
+- Every documented combination works correctly.
+- No combination accidentally triggers two separate activations.
+- All animations correspond to real events.
+- No arbitrary random movement remains.
+- Every button and tab works.
+- Every sound is correctly mapped.
+- The board and UI always reflect the same game state.
+- Assets are real, downloaded, licensed, and documented.
+- The project builds successfully.
+- Existing accounts, progression, and backend functionality remain intact.
+- No placeholder assets or fake interactions remain.
+
+At the end, provide:
+
+1. A list of modified files.
+2. A list of added assets and their sources.
+3. A list of implemented power-up combinations.
+4. A list of implemented animations and audio events.
+5. Test results.
+6. Build status.
+7. Any remaining missing assets or unresolved issues.
+
+Do not stop after producing a plan or a visual mockup. Implement, integrate, test, and verify the actual project.

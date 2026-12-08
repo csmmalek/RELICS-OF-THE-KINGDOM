@@ -214,16 +214,32 @@ fun LevelMapScreen(vm: GameViewModel) {
         reduceMotion = settings.reduceMotion
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val biomeRes = when ((selectedChapter - 1).coerceIn(0, 5)) {
+                0 -> R.drawable.bg_scene_0
+                1 -> R.drawable.bg_scene_1
+                2 -> R.drawable.bg_scene_2
+                3 -> R.drawable.bg_scene_3
+                4 -> R.drawable.bg_scene_4
+                else -> R.drawable.bg_scene_5
+            }
             Image(
-                painter = painterResource(R.drawable.ext_bg_fantasy_sky),
+                painter = painterResource(biomeRes),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .alpha(0.24f)
+                    .alpha(0.46f)
+            )
+            Image(
+                painter = painterResource(R.drawable.img_kingdom_map_bg),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(0.18f)
             )
 
-            // Procedural 2.5D Parallax Biome Backdrop
+            // Atmospheric Biome Tint & Ambient Dust Shimmer
             BiomeWorldBackdropCanvas(
                 biome = biome,
                 reduceMotion = settings.reduceMotion,
@@ -547,71 +563,33 @@ private fun BiomeWorldBackdropCanvas(
         drawRect(
             brush = Brush.verticalGradient(
                 listOf(
-                    biome.skyTop.copy(alpha = 0.85f),
-                    biome.skyBottom.copy(alpha = 0.65f),
-                    RoyalColors.NavyDeep.copy(alpha = 0.94f)
+                    biome.skyTop.copy(alpha = 0.48f),
+                    biome.skyBottom.copy(alpha = 0.34f),
+                    RoyalColors.NavyDeep.copy(alpha = 0.86f)
                 )
             )
         )
 
-        // Distant Castle & Tower Silhouettes (parallax shifted)
-        val cx = w * 0.72f + panX * 0.25f
-        val baseTop = h * 0.28f
-        val castlePath = Path().apply {
-            moveTo(cx - w * 0.22f, h)
-            lineTo(cx - w * 0.22f, baseTop + 45f)
-            lineTo(cx - w * 0.14f, baseTop + 45f)
-            lineTo(cx - w * 0.14f, baseTop - 30f)
-            lineTo(cx - w * 0.08f, baseTop - 85f)
-            lineTo(cx - w * 0.02f, baseTop - 30f)
-            lineTo(cx + w * 0.02f, baseTop + 20f)
-            lineTo(cx + w * 0.06f, baseTop - 55f)
-            lineTo(cx + w * 0.11f, baseTop - 110f)
-            lineTo(cx + w * 0.16f, baseTop - 55f)
-            lineTo(cx + w * 0.24f, baseTop + 35f)
-            lineTo(cx + w * 0.24f, h)
-            close()
-        }
-        drawPath(castlePath, color = biome.castleColor.copy(alpha = 0.45f))
+        // Subtle atmospheric horizon glow + drifting stardust motes
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(biome.accentColor.copy(alpha = 0.14f), Color.Transparent),
+                center = Offset(w * 0.5f + panX * 0.25f, h * 0.28f),
+                radius = w * 0.65f
+            ),
+            radius = w * 0.65f,
+            center = Offset(w * 0.5f + panX * 0.25f, h * 0.28f)
+        )
 
-        // Winding shimmering river & stone bridge band
-        val riverPath = Path().apply {
-            moveTo(0f, h * 0.52f)
-            cubicTo(w * 0.35f, h * 0.44f, w * 0.65f, h * 0.64f, w, h * 0.54f)
-            lineTo(w, h * 0.62f)
-            cubicTo(w * 0.65f, h * 0.72f, w * 0.35f, h * 0.52f, 0f, h * 0.60f)
-            close()
-        }
-        drawPath(riverPath, color = biome.riverColor.copy(alpha = 0.24f))
-
-        // Drifting clouds
-        for (i in 0 until 4) {
-            val t = (phase + i * 0.25f) % 1f
-            val cloudX = t * (w + 220f) - 110f + panX * 0.18f
-            val cloudY = h * (0.14f + i * 0.07f)
-            drawOval(
-                color = Color.White.copy(alpha = 0.08f),
-                topLeft = Offset(cloudX, cloudY),
-                size = Size(135f, 34f)
-            )
-        }
-
-        // Gentle bird silhouettes
-        for (i in 0 until 3) {
-            val bt = (phase * 1.4f + i * 0.32f) % 1f
-            val bx = w * (0.15f + bt * 0.7f)
-            val by = h * (0.20f + i * 0.05f) + sin(bt * 12.0).toFloat() * 8f
-            drawLine(
-                color = Color.White.copy(alpha = 0.24f),
-                start = Offset(bx - 10f, by),
-                end = Offset(bx, by + 4f),
-                strokeWidth = 2f
-            )
-            drawLine(
-                color = Color.White.copy(alpha = 0.24f),
-                start = Offset(bx, by + 4f),
-                end = Offset(bx + 10f, by),
-                strokeWidth = 2f
+        for (i in 0 until 14) {
+            val t = (phase + i * 0.071f) % 1f
+            val px = ((i * 97f + panX * 0.3f) % w + w) % w
+            val py = h * (0.12f + 0.72f * ((i * 0.17f + t * 0.45f) % 1f))
+            val twinkle = 0.16f + 0.24f * kotlin.math.abs(sin((phase + i * 0.19f) * Math.PI * 2.0)).toFloat()
+            drawCircle(
+                color = biome.accentColor.copy(alpha = twinkle),
+                radius = if (i % 3 == 0) 2.8f else 1.8f,
+                center = Offset(px, py)
             )
         }
     }

@@ -75,9 +75,9 @@ import com.example.relics.viewmodel.GameViewModel
 import java.text.DateFormat
 import java.util.Date
 
-private val PurplePanelBorder = Color(0xFF8A4FFF)
-private val PurpleCardContainer = Color(0xFF1D0E3D)
-private val PurpleDeepCard = Color(0xFF13072B)
+private val PurplePanelBorder = RoyalColors.Gold.copy(alpha = 0.82f)
+private val PurpleCardContainer = RoyalColors.NavyCard
+private val PurpleDeepCard = RoyalColors.NavyDeep
 
 @Composable
 fun StudioPlayersModerationTab(

@@ -66,8 +66,8 @@ data class AlbumManifestDoc(
 class AlbumAssetLoader(context: Context) {
     private val appContext = context.applicationContext
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    private val cacheRoot = File(appContext.filesDir, "relics_album_cache/v1")
-    private val readyMarker = File(cacheRoot, ".verified_v1")
+    private val cacheRoot = File(appContext.filesDir, "relics_album_cache/v2")
+    private val readyMarker = File(cacheRoot, ".verified_v2")
     private val bitmapCache = ConcurrentHashMap<String, ImageBitmap>()
 
     private val _state = MutableStateFlow(AlbumDownloadState())

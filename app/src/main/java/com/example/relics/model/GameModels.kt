@@ -319,6 +319,7 @@ enum class VfxKind {
     LIGHTNING_ROW,
     LIGHTNING_COL,
     ARCANE_CROSS,
+    PROPELLER_FLIGHT,
     SEAL_SURGE,
     COMBO_STARS,
     ICE_SHATTER,
@@ -335,7 +336,9 @@ data class VfxEvent(
     val col: Int,
     val pieceType: PieceType,
     val createdAtMs: Long,
-    val pointsText: String? = null
+    val pointsText: String? = null,
+    val targetRow: Int? = null,
+    val targetCol: Int? = null
 )
 
 @Serializable

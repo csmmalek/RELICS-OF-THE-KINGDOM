@@ -817,7 +817,7 @@ private fun AlbumTradeTab(vm: GameViewModel) {
 
                 if (recipientOptions.isEmpty()) {
                     Text(
-                        text = if (isAr) "انضم إلى تحالف أو أضف أصدقاءً لتبادل البطاقات المكررة." else "Join a clan or add friends to trade duplicate cards.",
+                        text = if (isAr) "انضم إلى تحالف أو أضف أصدقاءً لتبادل البطاقات المكررة." else "Join an alliance or add friends to trade duplicate cards.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = RoyalColors.CreamMuted
                     )
@@ -984,6 +984,18 @@ fun AlbumCardArtworkLayered(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+            // Cards now include baked ornate rarity frames and star rows; add a subtle outer rim only for high rarities.
+            if (ownedCount > 0 && (card.rarity == CardRarity.LEGENDARY || card.rarity == CardRarity.ROYAL || card.rarity == CardRarity.EPIC)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (card.rarity == CardRarity.ROYAL) 1.5.dp else 1.dp,
+                            color = rarityColor.copy(alpha = if (card.rarity == CardRarity.ROYAL) 0.8f else 0.55f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                )
+            }
         } else {
             Image(
                 painter = painterResource(R.drawable.ext_card_back),
@@ -991,21 +1003,20 @@ fun AlbumCardArtworkLayered(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(44.dp)
             )
-        }
-
-        if (frameBmp != null) {
-            Image(
-                bitmap = frameBmp,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .border(2.dp, rarityColor, RoundedCornerShape(12.dp))
-            )
+            if (frameBmp != null) {
+                Image(
+                    bitmap = frameBmp,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(2.dp, rarityColor, RoundedCornerShape(12.dp))
+                )
+            }
         }
 
         if (ownedCount <= 0) {

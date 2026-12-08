@@ -107,11 +107,40 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.example.relics.model.LevelGoal
+import com.example.relics.model.VfxKind
+import kotlinx.coroutines.delay
+
 private data class AnimatedPiecePlacement(
     val piece: BoardPiece,
     val row: Int,
     val col: Int
 )
+
+private data class FlyingGoalToken(
+    val id: Long,
+    val goal: LevelGoal,
+    val startRoot: Offset,
+    val ctrlRoot: Offset,
+    val endRoot: Offset,
+    val completedAfter: Boolean,
+    val startMs: Long
+)
+
+private fun goalLookupKey(goal: LevelGoal): String = when {
+    goal.pieceType != null -> "P_${goal.pieceType.name}"
+    goal.obstacleKind != null -> "O_${goal.obstacleKind.name}"
+    else -> "G_${goal.hashCode()}"
+}
 
 @Composable
 fun GameplayScreen(vm: GameViewModel) {
@@ -178,12 +207,96 @@ fun GameplayScreen(vm: GameViewModel) {
             bgContext, com.example.relics.data.CloudBackgrounds.indexForLevel(level.number + 3)
         )
     }
+    val goalPositions = remember(level.number) { mutableStateMapOf<String, Offset>() }
+    val flyingGoals = remember(level.number) { mutableStateListOf<FlyingGoalToken>() }
+    val pulsedGoalKeys = remember(level.number) { mutableStateMapOf<String, Long>() }
+    var boardOriginInRoot by remember(level.number) { mutableStateOf(Offset.Zero) }
+    var boardCellSizePx by remember(level.number) { mutableStateOf(64f) }
+    var rootOriginInWindow by remember { mutableStateOf(Offset.Zero) }
+    var prevPieceGoals by remember(level.number) { mutableStateOf(state.collectedPieceGoals) }
+    var prevObsGoals by remember(level.number) { mutableStateOf(state.collectedObstacleGoals) }
+
+    LaunchedEffect(state.collectedPieceGoals, state.collectedObstacleGoals) {
+        if (!settings.reduceMotion) {
+            val now = System.currentTimeMillis()
+            val launches = mutableListOf<FlyingGoalToken>()
+            level.goals.forEach { goal ->
+                val prev = when {
+                    goal.pieceType != null -> prevPieceGoals[goal.pieceType] ?: 0
+                    goal.obstacleKind != null -> prevObsGoals[goal.obstacleKind] ?: 0
+                    else -> 0
+                }
+                val curr = when {
+                    goal.pieceType != null -> state.collectedPieceGoals[goal.pieceType] ?: 0
+                    goal.obstacleKind != null -> state.collectedObstacleGoals[goal.obstacleKind] ?: 0
+                    else -> 0
+                }
+                val delta = (curr - prev).coerceIn(0, 3)
+                if (delta > 0 && goal.obstacleKind != ObstacleGoalKind.SCORE) {
+                    val gKey = goalLookupKey(goal)
+                    val targetCenter = goalPositions[gKey] ?: Offset.Zero
+                    if (targetCenter != Offset.Zero && boardOriginInRoot != Offset.Zero) {
+                        val matchingOrigins = state.vfxEvents.filter { ev ->
+                            when {
+                                goal.pieceType != null -> ev.kind == VfxKind.SHATTER && ev.pieceType == goal.pieceType
+                                goal.obstacleKind == ObstacleGoalKind.ICE -> ev.kind == VfxKind.ICE_SHATTER
+                                goal.obstacleKind == ObstacleGoalKind.CRATE -> ev.kind == VfxKind.CRATE_BREAK
+                                goal.obstacleKind == ObstacleGoalKind.FIRE -> ev.kind == VfxKind.FIRE_EXTINGUISH
+                                else -> false
+                            }
+                        }
+                        val fallbackRow = level.rows / 2f
+                        val fallbackCol = level.cols / 2f
+                        for (i in 0 until delta) {
+                            val ev = matchingOrigins.getOrNull(i)
+                            val rPos = ev?.row?.toFloat() ?: fallbackRow
+                            val cPos = ev?.col?.toFloat() ?: fallbackCol
+                            val startPt = Offset(
+                                x = boardOriginInRoot.x + (cPos + 0.5f) * boardCellSizePx,
+                                y = boardOriginInRoot.y + (rPos + 0.5f) * boardCellSizePx
+                            )
+                            val arcSide = if ((i % 2) == 0) -72f else 72f
+                            val ctrlPt = Offset(
+                                x = (startPt.x + targetCenter.x) * 0.5f + arcSide,
+                                y = kotlin.math.min(startPt.y, targetCenter.y) - 90f
+                            )
+                            launches.add(
+                                FlyingGoalToken(
+                                    id = now * 10L + launches.size,
+                                    goal = goal,
+                                    startRoot = startPt,
+                                    ctrlRoot = ctrlPt,
+                                    endRoot = targetCenter,
+                                    completedAfter = curr >= goal.targetCount,
+                                    startMs = now + i * 55L
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            if (launches.isNotEmpty()) {
+                vm.playGoalFlySfx()
+                flyingGoals.addAll(launches)
+            }
+        }
+        prevPieceGoals = state.collectedPieceGoals
+        prevObsGoals = state.collectedObstacleGoals
+    }
+
     RoyalAnimatedBackground(
         graphicsQuality = settings.graphicsQuality,
         reduceMotion = settings.reduceMotion,
         sceneRes = com.example.relics.ui.components.levelSceneRes(level.number),
         cloudBgIndex = com.example.relics.data.CloudBackgrounds.indexForLevel(level.number)
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    rootOriginInWindow = coords.positionInRoot()
+                }
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -433,11 +546,31 @@ fun GameplayScreen(vm: GameViewModel) {
                             else -> 0
                         }
                         val done = progress >= goal.targetCount
+                        val gKey = goalLookupKey(goal)
+                        val pulseStamp = pulsedGoalKeys[gKey] ?: 0L
+                        val goalPulseScale = remember { Animatable(1f) }
+                        LaunchedEffect(pulseStamp) {
+                            if (pulseStamp > 0L) {
+                                goalPulseScale.snapTo(1.28f)
+                                goalPulseScale.animateTo(1f, spring(stiffness = 520f, dampingRatio = 0.45f))
+                            }
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = goalPulseScale.value
+                                scaleY = goalPulseScale.value
+                            }
                         ) {
-                            GoalBadgeIcon(goal = goal)
+                            Box(
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    goalPositions[gKey] = coords.positionInRoot() +
+                                        Offset(coords.size.width * 0.5f, coords.size.height * 0.5f)
+                                }
+                            ) {
+                                GoalBadgeIcon(goal = goal)
+                            }
                             Text(
                                 text = if (done) "✓" else "$progress/${goal.targetCount}",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
@@ -469,6 +602,7 @@ fun GameplayScreen(vm: GameViewModel) {
                     val totalH = cellSize * level.rows
                     val cellPx = with(LocalDensity.current) { cellSize.toPx() }
 
+                    boardCellSizePx = cellPx
                     val boardBorderColor = if (state.feverActive) {
                         RoyalColors.GoldBright.copy(alpha = feverGlowAlpha)
                     } else {
@@ -479,6 +613,9 @@ fun GameplayScreen(vm: GameViewModel) {
                         Box(
                             modifier = Modifier
                                 .size(totalW, totalH)
+                                .onGloballyPositioned { coords ->
+                                    boardOriginInRoot = coords.positionInRoot()
+                                }
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(
                                     Brush.verticalGradient(
@@ -695,13 +832,59 @@ fun GameplayScreen(vm: GameViewModel) {
                             )
                         }
                     }
-                    // Targeting / callout banner: overlay فوق اللوحة بدون تحريك التخطيط
+                    // Center-board celebratory Combo / Fever Ribbon (spring pop with ext_combo_ribbon)
+                    val showComboRibbon = !settings.reduceMotion && (state.comboCount >= 2 || state.feverActive) &&
+                        state.activePowerUp == null &&
+                        (state.phase == BoardPhase.EXPLODING || state.phase == BoardPhase.FALLING || state.phase == BoardPhase.CASCADING)
+                    androidx.compose.animation.AnimatedVisibility(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .zIndex(12f),
+                        visible = showComboRibbon,
+                        enter = fadeIn(tween(120)) + scaleIn(
+                            initialScale = 0.55f,
+                            animationSpec = spring(stiffness = 460f, dampingRatio = 0.58f)
+                        ),
+                        exit = fadeOut(tween(220)) + scaleOut(targetScale = 1.15f)
+                    ) {
+                        val ribbonText = state.bannerCallout
+                            ?: if (state.feverActive) strings.feverCallout else strings.comboCallout(state.comboCount)
+                        Box(
+                            modifier = Modifier
+                                .widthIn(min = 190.dp, max = 280.dp)
+                                .height(64.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ext_combo_ribbon),
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Text(
+                                text = ribbonText,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp
+                                ),
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+
+                    // Targeting / non-combo prompt banner cleanly docked above board without layout jump
+                    val showTopBanner = state.activePowerUp != null ||
+                        (!state.bannerCallout.isNullOrBlank() && state.comboCount < 2 && !state.feverActive)
                     androidx.compose.animation.AnimatedVisibility(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                             .zIndex(10f),
-                        visible = state.activePowerUp != null || !state.bannerCallout.isNullOrBlank(),
+                        visible = showTopBanner,
                         enter = fadeIn() + androidx.compose.animation.slideInVertically { -it / 2 },
                         exit = fadeOut() + androidx.compose.animation.slideOutVertically { -it / 2 }
                     ) {
@@ -721,7 +904,7 @@ fun GameplayScreen(vm: GameViewModel) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isTargeting) Color(0xEE4A3208) else Color(0xEE3A1B6E),
+                            color = if (isTargeting) Color(0xEE4A3208) else Color(0xEE182952),
                             border = BorderStroke(1.2.dp, if (isTargeting) RoyalColors.Amber else RoyalColors.GoldBright)
                         ) {
                             Row(
@@ -787,6 +970,40 @@ fun GameplayScreen(vm: GameViewModel) {
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                    }
+                }
+            }
+        }
+
+            // Flying curved Bezier Goal tokens soaring from cleared cells up to the Goals Strip
+            val tokenHalfPx = with(LocalDensity.current) { 14.dp.toPx() }
+            flyingGoals.toList().forEach { token ->
+                key(token.id) {
+                    val anim = remember { Animatable(0f) }
+                    LaunchedEffect(token.id) {
+                        val waitMs = (token.startMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                        if (waitMs > 0L) delay(waitMs)
+                        anim.animateTo(1f, tween(durationMillis = 480, easing = FastOutSlowInEasing))
+                        pulsedGoalKeys[goalLookupKey(token.goal)] = System.currentTimeMillis()
+                        vm.playGoalCollectSfx(token.completedAfter)
+                        flyingGoals.removeAll { it.id == token.id }
+                    }
+                    val t = anim.value.coerceIn(0f, 1f)
+                    val inv = 1f - t
+                    val curX = inv * inv * token.startRoot.x + 2f * inv * t * token.ctrlRoot.x + t * t * token.endRoot.x - rootOriginInWindow.x - tokenHalfPx
+                    val curY = inv * inv * token.startRoot.y + 2f * inv * t * token.ctrlRoot.y + t * t * token.endRoot.y - rootOriginInWindow.y - tokenHalfPx
+                    val tokenScale = 1.15f - t * 0.25f
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(curX.roundToInt(), curY.roundToInt()) }
+                            .graphicsLayer {
+                                scaleX = tokenScale
+                                scaleY = tokenScale
+                            }
+                            .size(28.dp)
+                            .zIndex(25f)
+                    ) {
+                        GoalBadgeIcon(goal = token.goal, modifier = Modifier.fillMaxSize())
                     }
                 }
             }

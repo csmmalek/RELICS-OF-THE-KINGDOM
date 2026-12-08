@@ -4146,7 +4146,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (expanded.lightningRows.isNotEmpty() && expanded.lightningCols.isNotEmpty()) {
                 val crossRow = expanded.lightningRows.first()
                 val crossCol = expanded.lightningCols.first()
-                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, crossRow, crossCol, PieceType.MAGIC_POTION, now))
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, crossRow, crossCol, PieceType.ROYAL_SHIELD, now))
             }
             expanded.lightningRows.forEach { r ->
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_ROW, r, cur.level.cols / 2, PieceType.GOLDEN_CROWN, now))
@@ -4155,11 +4155,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.LIGHTNING_COL, cur.level.rows / 2, c, PieceType.GOLDEN_CROWN, now))
             }
             expanded.propellerFlights.forEach { (from, to) ->
-                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.COMBO_STARS, from.row, from.col, PieceType.GOLDEN_CROWN, now))
+                vfxList.add(
+                    VfxEvent(
+                        id = nextVfxId.getAndIncrement(),
+                        kind = VfxKind.PROPELLER_FLIGHT,
+                        row = from.row,
+                        col = from.col,
+                        pieceType = PieceType.GOLDEN_CROWN,
+                        createdAtMs = now,
+                        targetRow = to.row,
+                        targetCol = to.col
+                    )
+                )
                 vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.ARCANE_CROSS, to.row, to.col, PieceType.GOLDEN_CROWN, now))
             }
             expanded.sealCoords.forEach { c ->
-                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.SEAL_SURGE, c.row, c.col, PieceType.MAGIC_POTION, now))
+                vfxList.add(VfxEvent(nextVfxId.getAndIncrement(), VfxKind.SEAL_SURGE, c.row, c.col, PieceType.GOLDEN_CROWN, now))
             }
             dmgResult.brokenEntries.take(8).forEach { entry ->
                 val kind = when (entry.obstacle) {
@@ -4178,6 +4189,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (dmgResult.brokenEntries.any { it.obstacle == ObstacleType.ICE }) soundEngine.playSfx(SoundEffect.ICE_BREAK)
             if (dmgResult.brokenEntries.any { it.obstacle == ObstacleType.CRATE_1 || it.obstacle == ObstacleType.CRATE_2 }) {
                 soundEngine.playSfx(SoundEffect.CRATE_BREAK)
+            }
+            if (nextFeverActive && !cur.feverActive) {
+                soundEngine.playSfx(SoundEffect.FEVER_BURST)
             }
             if (pendingSpawns.values.any { it.second == SpecialType.KINGS_SEAL }) {
                 soundEngine.playSfx(SoundEffect.MATCH_5)
@@ -4206,7 +4220,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     if (label.isNotEmpty()) s.specialCreatedCallout(label) else null
                 }
-                else -> cur.bannerCallout
+                else -> null
             }
 
             val nextTrauma = (cur.trauma + if (hasStrongBlast) 0.55f else if (cascadeWave >= 2) 0.35f else 0.12f)
@@ -4265,7 +4279,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 soundEngine.playSfx(SoundEffect.REWARD)
             }
             val warpVfx = gravityRes.portalWarps.map { pt ->
-                VfxEvent(nextVfxId.getAndIncrement(), VfxKind.PORTAL_WARP, pt.row, pt.col, PieceType.MAGIC_POTION, System.currentTimeMillis())
+                VfxEvent(nextVfxId.getAndIncrement(), VfxKind.PORTAL_WARP, pt.row, pt.col, PieceType.ROYAL_SHIELD, System.currentTimeMillis())
             }
 
             cur = cur.copy(
@@ -4561,6 +4575,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         boardOperationJob?.cancel()
         hintJob?.cancel()
         nightmareJob?.cancel()
+    }
+
+    fun playGoalFlySfx() {
+        soundEngine.playSfx(SoundEffect.GOAL_FLY, pitch = 1.04f)
+    }
+
+    fun playGoalCollectSfx(completedGoal: Boolean) {
+        if (completedGoal) {
+            soundEngine.playSfx(SoundEffect.GOAL_DONE)
+            haptics.trigger(HapticKind.CASCADE)
+        } else {
+            soundEngine.playSfx(SoundEffect.GOAL_COLLECT, pitch = 1.06f)
+        }
     }
 
     private fun trimVfx(events: List<VfxEvent>): List<VfxEvent> {
