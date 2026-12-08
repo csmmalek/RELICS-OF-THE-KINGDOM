@@ -160,19 +160,19 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 icon = Icons.Filled.MonetizationOn,
                                 value = "${profile.effectiveRa} RA",
                                 tint = RoyalColors.Gold,
-                                kitIconRes = R.drawable.obj_hud_coin
+                                kitIconRes = R.drawable.ext_ic_coin
                             )
                             StatBadgeChip(
                                 icon = Icons.Filled.AutoAwesome,
                                 value = "${profile.rsBalance} RS",
                                 tint = RoyalColors.Amethyst,
-                                kitIconRes = R.drawable.obj_hud_rs
+                                kitIconRes = R.drawable.ext_ic_rs
                             )
                             StatBadgeChip(
                                 icon = Icons.Filled.Star,
                                 value = profile.totalStars.toString(),
                                 tint = RoyalColors.GoldBright,
-                                kitIconRes = R.drawable.obj_hud_star
+                                kitIconRes = R.drawable.ext_ic_star
                             )
                         }
 
@@ -192,16 +192,17 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 contentDescription = strings.musicToggle,
                                 onClick = { vm.toggleQuickMute() },
                                 iconTint = if (isMuted) RoyalColors.Crimson else RoyalColors.Cyan,
-                                borderColor = if (isMuted) RoyalColors.Crimson.copy(alpha = 0.7f) else RoyalColors.Cyan.copy(alpha = 0.6f),
-                                kitIconRes = R.drawable.kit_ic_sound,
-                                kitIconAlpha = if (isMuted) 0.35f else 1f,
+                                borderColor = if (isMuted) RoyalColors.Crimson else RoyalColors.GoldBright,
+                                containerColor = if (isMuted) RoyalColors.Crimson else RoyalColors.NavyElevated,
+                                kitIconRes = if (isMuted) R.drawable.ext_ic_audio_off else R.drawable.ext_ic_audio_on,
+                                kitIconAlpha = if (isMuted) 0.85f else 1f,
                                 testTag = "menu_mute_button"
                             )
                             RoyalCircleIconButton(
                                 icon = Icons.Filled.Settings,
                                 contentDescription = strings.settings,
                                 onClick = { vm.openSettings() },
-                                kitIconRes = R.drawable.kit_ic_settings,
+                                kitIconRes = R.drawable.ext_ic_gear,
                                 testTag = "menu_settings_button"
                             )
                         }
@@ -510,16 +511,35 @@ private fun RoyalCourtyardHeroCard(
 
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = RoyalColors.NavySurface,
-        border = BorderStroke(1.6.dp, RoyalColors.Gold.copy(alpha = 0.65f)),
+        color = RoyalColors.RoyalPurpleDeep,
+        border = BorderStroke(2.2.dp, RoyalColors.GoldBright.copy(alpha = 0.85f)),
         tonalElevation = 8.dp
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(194.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().height(202.dp)) {
             Image(
-                painter = painterResource(R.drawable.img_kingdom_courtyard),
+                painter = painterResource(R.drawable.ext_bg_royal_hall),
                 contentDescription = gameTitle,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
+            )
+            // Drifting CC0 cloud accents in upper courtyard arch
+            Image(
+                painter = painterResource(R.drawable.ext_bg_cloud_1),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = (12f + driftPhase * 34f).dp, top = 12.dp)
+                    .size(width = 76.dp, height = 42.dp)
+            )
+            Image(
+                painter = painterResource(R.drawable.ext_bg_cloud_1),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(end = (10f + driftPhase * 24f).dp, top = 22.dp)
+                    .size(width = 58.dp, height = 32.dp)
             )
             Box(
                 modifier = Modifier
@@ -527,54 +547,35 @@ private fun RoyalCourtyardHeroCard(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                RoyalColors.NavyDeep.copy(alpha = 0.18f),
-                                RoyalColors.NavyDeep.copy(alpha = 0.66f),
-                                RoyalColors.NavyDeep.copy(alpha = 0.96f)
+                                RoyalColors.RoyalPurpleDeep.copy(alpha = 0.08f),
+                                RoyalColors.RoyalPurpleDeep.copy(alpha = 0.56f),
+                                RoyalColors.NavyDeep.copy(alpha = 0.94f)
                             )
                         )
                     )
             )
-            // Subtle 2.5D floating royal motes over the courtyard scene
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                for (i in 0 until 8) {
-                    val t = (driftPhase + i * 0.125f) % 1f
-                    val px = size.width * ((0.1f + i * 0.115f + 0.03f * sin(t * 6.283)).toFloat().coerceIn(0.05f, 0.95f))
-                    val py = size.height * (0.85f - t * 0.72f)
-                    val alpha = (sin(t * 3.14159) * 0.7f).toFloat().coerceIn(0f, 0.7f)
-                    drawCircle(
-                        color = if (i % 2 == 0) RoyalColors.GoldBright else RoyalColors.Cyan,
-                        radius = (3.5f + cos(t * 6.283).toFloat() * 1.2f).coerceAtLeast(2f),
-                        center = Offset(px, py),
-                        alpha = alpha
-                    )
-                }
-            }
 
-            // Sculpted King Portrait Medallion with Golden Radial Halo (Image-1 Hero)
+            // Sculpted Royal Knight Crest Medallion (external CC0 socket + CC-BY portrait)
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
-                    .size(78.dp),
+                    .size(76.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(RoyalColors.GoldBright.copy(alpha = 0.52f), Color.Transparent)
-                        ),
-                        radius = size.minDimension * 0.56f,
-                        center = center
-                    )
-                }
                 Image(
-                    painter = painterResource(R.drawable.img_king_royal),
+                    painter = painterResource(R.drawable.ext_socket_purple_gold),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Image(
+                    painter = painterResource(R.drawable.ext_char_royal_knight),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(66.dp)
+                        .size(52.dp)
                         .clip(CircleShape)
-                        .border(2.4.dp, RoyalColors.GoldBright, CircleShape)
                 )
             }
 
@@ -586,15 +587,15 @@ private fun RoyalCourtyardHeroCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = RoyalColors.CrimsonDeep.copy(alpha = 0.85f),
-                    border = BorderStroke(1.2.dp, RoyalColors.GoldBright.copy(alpha = 0.8f))
+                    color = RoyalColors.RoyalPurple.copy(alpha = 0.90f),
+                    border = BorderStroke(1.4.dp, RoyalColors.GoldBright)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Image(
-                            painter = painterResource(R.drawable.sp3d_royal_crown),
+                            painter = painterResource(R.drawable.ext_ic_medal),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(18.dp)
@@ -648,7 +649,7 @@ private fun PrimaryPlayAndRealmButtons(
             onClick = onPlayCurrent,
             modifier = Modifier.weight(1.38f),
             tone = RoyalButtonTone.EMERALD,
-            kitIconRes = R.drawable.sp3d_royal_crown,
+            kitIconRes = R.drawable.ext_ic_star,
             reduceMotion = reduceMotion,
             testTag = "menu_play_button"
         )
@@ -657,7 +658,7 @@ private fun PrimaryPlayAndRealmButtons(
             onClick = onOpenMap,
             modifier = Modifier.weight(1f),
             tone = RoyalButtonTone.GOLD,
-            kitIconRes = R.drawable.obj_ic_map_pin,
+            kitIconRes = R.drawable.ext_ic_home,
             reduceMotion = reduceMotion,
             testTag = "menu_map_button"
         )
@@ -671,7 +672,7 @@ private fun PrimaryPlayAndRealmButtons(
             onClick = onNightmare,
             modifier = Modifier.weight(1f),
             tone = RoyalButtonTone.CRIMSON,
-            icon = Icons.Filled.LocalFireDepartment,
+            kitIconRes = R.drawable.ext_ic_sword,
             reduceMotion = reduceMotion,
             testTag = "menu_nightmare_button"
         )
@@ -680,7 +681,7 @@ private fun PrimaryPlayAndRealmButtons(
             onClick = onOnline,
             modifier = Modifier.weight(1f),
             tone = RoyalButtonTone.CYAN,
-            icon = Icons.Filled.Public,
+            kitIconRes = R.drawable.ext_ic_trophy,
             reduceMotion = reduceMotion,
             testTag = "menu_online_button"
         )
@@ -705,6 +706,7 @@ private fun MetaEventsAndVaultStrip(
             title = liveEventsTitle,
             badge = liveEventsBadge,
             icon = Icons.Filled.Explore,
+            kitIconRes = R.drawable.ext_emblem_arcane,
             accent = RoyalColors.Cyan,
             onClick = onOpenLiveEvents,
             modifier = Modifier.weight(1f),
@@ -714,7 +716,7 @@ private fun MetaEventsAndVaultStrip(
             title = milestoneTitle,
             badge = milestoneBadge,
             icon = Icons.Filled.Inventory2,
-            kitIconRes = R.drawable.kit_ic_chest,
+            kitIconRes = R.drawable.ext_chest_closed,
             accent = if (hasClaimableMilestones) RoyalColors.Emerald else RoyalColors.Gold,
             onClick = onOpenMilestones,
             modifier = Modifier.weight(1f),
@@ -740,6 +742,7 @@ private fun SeasonalPassAndAlbumStrip(
             title = passTitle,
             badge = passBadge,
             icon = Icons.Filled.WorkspacePremium,
+            kitIconRes = R.drawable.ext_ic_medal,
             accent = RoyalColors.Amethyst,
             onClick = onOpenPass,
             modifier = Modifier.weight(1f),
@@ -749,6 +752,7 @@ private fun SeasonalPassAndAlbumStrip(
             title = albumTitle,
             badge = albumBadge,
             icon = Icons.Filled.CollectionsBookmark,
+            kitIconRes = R.drawable.ext_card_back,
             accent = RoyalColors.GoldBright,
             onClick = onOpenAlbum,
             modifier = Modifier.weight(1f),
@@ -778,7 +782,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = shopTitle,
             icon = Icons.Filled.Storefront,
-            kitIconRes = R.drawable.obj_ic_shop_cart,
+            kitIconRes = R.drawable.ext_ic_shop,
             tone = RoyalButtonTone.GOLD,
             accent = RoyalColors.Gold,
             badgeText = null,
@@ -789,7 +793,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = dailyTitle,
             icon = Icons.Filled.CardGiftcard,
-            kitIconRes = R.drawable.obj_ic_gift_btn,
+            kitIconRes = R.drawable.ext_chest_opened,
             tone = RoyalButtonTone.EMERALD,
             accent = RoyalColors.Emerald,
             badgeText = if (dailyReady) "!" else null,
@@ -800,7 +804,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = questsTitle,
             icon = Icons.Filled.EmojiEvents,
-            kitIconRes = R.drawable.obj_trophy_gold,
+            kitIconRes = R.drawable.ext_ic_trophy,
             tone = RoyalButtonTone.CYAN,
             accent = RoyalColors.Cyan,
             badgeText = if (claimableQuestsCount > 0) "$claimableQuestsCount" else null,
@@ -811,7 +815,7 @@ private fun MetaHubFourTilesGrid(
         MetaHubSmallButton(
             title = relicHallTitle,
             icon = Icons.Filled.AccountBalance,
-            kitIconRes = R.drawable.obj_gem_amethyst_hex,
+            kitIconRes = R.drawable.ext_ic_shield,
             tone = RoyalButtonTone.AMETHYST,
             accent = RoyalColors.Amethyst,
             badgeText = "$equippedRelicsCount/2",
@@ -839,6 +843,7 @@ private fun CommunityAndSupportStrip(
         MetaHubSmallButton(
             title = mailboxTitle,
             icon = Icons.Filled.Email,
+            kitIconRes = R.drawable.ext_emblem_arcane,
             tone = RoyalButtonTone.GOLD,
             accent = RoyalColors.GoldBright,
             badgeText = if (unreadMailCount > 0) "$unreadMailCount" else null,
@@ -849,6 +854,7 @@ private fun CommunityAndSupportStrip(
         MetaHubSmallButton(
             title = redeemTitle,
             icon = Icons.Filled.Redeem,
+            kitIconRes = R.drawable.ext_ic_rarity_emerald,
             tone = RoyalButtonTone.AMETHYST,
             accent = RoyalColors.Amethyst,
             badgeText = null,
@@ -859,6 +865,7 @@ private fun CommunityAndSupportStrip(
         MetaHubSmallButton(
             title = supportTitle,
             icon = Icons.Filled.SupportAgent,
+            kitIconRes = R.drawable.ext_ic_heart,
             tone = RoyalButtonTone.CRIMSON,
             accent = RoyalColors.Crimson,
             badgeText = null,

@@ -227,60 +227,84 @@ fun GameplayScreen(vm: GameViewModel) {
                         }
                     }
                 }
-                // Top Royal HUD Frame (Image-1: King Portrait + Moves Plaque + Level/Score + Pause)
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = RoyalColors.NavySurface.copy(alpha = 0.94f),
-                    border = BorderStroke(1.8.dp, RoyalColors.Gold.copy(alpha = 0.72f)),
-                    tonalElevation = 6.dp
+                // Top Royal HUD Bar (Mdweller Purple & Gold Header + Knight Crest + Parchment Moves Plaque + Pause)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(1.8.dp, RoyalColors.Gold.copy(alpha = 0.78f), RoundedCornerShape(20.dp))
                 ) {
+                    Image(
+                        painter = painterResource(R.drawable.ext_bar_purple_bot),
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.matchParentSize()
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color(0xFF183673), RoyalColors.NavyDeep)
-                                )
-                            )
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         KingMascotBadge(dangerMeter = state.dangerMeter)
 
-                        // Sculpted 3D Moves Shield Plaque
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (state.movesLeft <= 5) RoyalColors.CrimsonDeep else RoyalColors.NavyCard,
-                            border = BorderStroke(
-                                1.8.dp,
-                                if (state.movesLeft <= 5) RoyalColors.Crimson else RoyalColors.GoldBright
-                            )
+                        // Sculpted Parchment / Crimson Moves Plaque
+                        Box(
+                            modifier = Modifier.size(width = 62.dp, height = 60.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .background(
-                                        Brush.verticalGradient(
-                                            if (state.movesLeft <= 5) {
-                                                listOf(RoyalColors.Crimson.copy(alpha = 0.42f), RoyalColors.CrimsonDeep)
-                                            } else {
-                                                listOf(Color(0xFF204A92), Color(0xFF0A1D44))
-                                            }
+                            if (state.movesLeft <= 5) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = RoyalColors.CrimsonDeep,
+                                    border = BorderStroke(1.8.dp, RoyalColors.Crimson),
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = strings.moves,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = RoyalColors.GoldBright,
+                                            maxLines = 1
                                         )
+                                        Text(
+                                            text = state.movesLeft.toString(),
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                            color = Color(0xFFFF96A0)
+                                        )
+                                    }
+                                }
+                            } else {
+                                Image(
+                                    painter = painterResource(R.drawable.ext_card_parchment),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.FillBounds,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(top = 4.dp, bottom = 5.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = strings.moves,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = RoyalColors.GoldBright,
+                                        maxLines = 1
                                     )
-                                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = strings.moves,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = RoyalColors.GoldBright
-                                )
-                                Text(
-                                    text = state.movesLeft.toString(),
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = if (state.movesLeft <= 5) Color(0xFFFF8894) else Color.White
-                                )
+                                    Text(
+                                        text = state.movesLeft.toString(),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = RoyalColors.NavyDeep
+                                    )
+                                }
                             }
                         }
 
@@ -290,7 +314,7 @@ fun GameplayScreen(vm: GameViewModel) {
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Image(
-                                    painter = painterResource(R.drawable.sp3d_royal_crown),
+                                    painter = painterResource(R.drawable.ext_ic_medal),
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.size(16.dp)
@@ -307,7 +331,7 @@ fun GameplayScreen(vm: GameViewModel) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                StarRatingRow(stars = liveStars, starSize = 14.dp)
+                                StarRatingRow(stars = liveStars, starSize = 15.dp)
                                 Text(
                                     text = "${state.score}",
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
@@ -330,8 +354,7 @@ fun GameplayScreen(vm: GameViewModel) {
                             icon = Icons.Filled.Pause,
                             contentDescription = strings.pause,
                             onClick = { vm.openPause() },
-                            containerColor = Color(0xFF173A7A),
-                            borderColor = RoyalColors.GoldBright,
+                            kitIconRes = R.drawable.ext_ic_pause,
                             testTag = "gameplay_pause_button"
                         )
                     }
@@ -702,21 +725,35 @@ fun GameplayScreen(vm: GameViewModel) {
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
+
+                            // LAYER 5: External Gold-and-Purple Royal Frame Overlay (non-interactive, preserves exact board bounds)
+                            Image(
+                                painter = painterResource(R.drawable.ext_frame_board_gold),
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
                 }
 
-                // Bottom Circular Power-Ups Dock (Image-1 Style)
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = RoyalColors.NavySurface.copy(alpha = 0.92f),
-                    border = BorderStroke(1.5.dp, RoyalColors.Gold.copy(alpha = 0.55f)),
-                    tonalElevation = 6.dp
+                // Bottom Circular Power-Ups Dock (External Mdweller Purple & Gold Bar + Gold-Bezel Sockets)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .border(1.5.dp, RoyalColors.Gold.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
                 ) {
+                    Image(
+                        painter = painterResource(R.drawable.ext_bar_purple_top),
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.matchParentSize()
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         PowerUpType.ALL.forEach { pu ->

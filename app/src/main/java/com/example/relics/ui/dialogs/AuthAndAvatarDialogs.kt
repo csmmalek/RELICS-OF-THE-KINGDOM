@@ -382,7 +382,7 @@ fun AvatarPickerDialog(vm: GameViewModel) {
                             if (!owned) {
                                 Spacer(Modifier.width(4.dp))
                                 Image(
-                                    painter = painterResource(R.drawable.kit_ic_lock),
+                                    painter = painterResource(R.drawable.ext_ic_lock),
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.size(14.dp)

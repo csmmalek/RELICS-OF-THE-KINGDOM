@@ -1,0 +1,452 @@
+RELICS OF THE KINGDOM
+MASTER VISUAL REDESIGN + LEGAL GAME ASSET SOURCING BRIEF
+Version: 1.0
+Purpose: Replace and unify the visual presentation of ALL existing game interfaces, buttons, icons and visual effects.
+Language: Arabic RTL by default; English LTR must remain supported.
+
+============================================================
+PART 1 — NON-NEGOTIABLE PROJECT BOUNDARIES
+============================================================
+
+THIS IS A FRONTEND VISUAL-ONLY TASK.
+
+The existing project has already migrated to Cloudflare Workers and its current database architecture. Do not interfere with it.
+
+STRICTLY FORBIDDEN:
+- Do not modify Cloudflare Workers, Worker routes, bindings, secrets or deployment configuration.
+- Do not modify any database, schema, migrations, records or stored player data.
+- Do not change API endpoints, request payloads, response formats or network behavior.
+- Do not add Firebase or any other external backend/service.
+- Do not change authentication, authorization, player identity or account flows.
+- Do not change gameplay rules, scoring, level progression, currencies, inventory, rewards, event logic or purchases.
+- Do not replace real data with mock data.
+- Do not delete or disable existing features.
+
+ALLOWED:
+- Frontend layout and visual redesign.
+- UI components, typography, spacing, colors and responsive behavior.
+- Licensed image, sprite, icon, sound and animation assets used strictly for presentation.
+- Frontend-only animations and transitions.
+- Visual loading, empty, error, selected, pressed, disabled and claimed states, provided their existing behavior is preserved.
+
+Before editing, inspect the project and map each existing screen and interaction. Preserve all current event handlers, navigation destinations, data bindings and API calls. If a visual change appears to require backend or gameplay changes, do not make that change; retain the existing behavior and report the limitation.
+
+============================================================
+PART 2 — THE VISUAL GOAL
+============================================================
+
+Use Royal Match as a quality and usability reference for:
+- Bright, friendly, polished casual-game presentation.
+- Rounded glossy objects with believable depth.
+- Readable game boards and clear hierarchy.
+- Tactile buttons with convincing press feedback.
+- Colorful, carefully composed reward and event cards.
+- Smooth, short, satisfying transitions and feedback.
+
+Do NOT copy Royal Match source files, extracted sprites, proprietary artwork, logos, exact character designs, UI screenshots or sounds. Create a distinct Relics of the Kingdom art identity using properly licensed assets.
+
+Art direction:
+- Premium colorful fantasy kingdom.
+- Rich royal blue, emerald green, warm gold and restrained crimson accents.
+- Rounded 2.5D objects, soft shadows, controlled highlights and subtle reflections.
+- Consistent lighting direction, outline thickness, perspective and material treatment.
+- No random mix of pixel art, flat vector icons and glossy 3D assets in the same visual layer.
+- Avoid excessive gold frames, crowded panels, tiny labels and admin-dashboard styling.
+- Keep Arabic text as real editable UI text; never bake Arabic labels into artwork.
+
+============================================================
+PART 3 — ONE SHARED DESIGN SYSTEM FOR EVERY SCREEN
+============================================================
+
+Build one reusable frontend visual system and apply it consistently to every existing screen.
+
+A. GLOBAL COMPONENT LIBRARY
+Create reusable components/styles for:
+- Primary, secondary, danger, reward and utility buttons.
+- Icon buttons and navigation items.
+- Resource counters and badges.
+- Panels, dialogs, popovers and tooltips.
+- Event cards and reward cards.
+- Progress bars, tabs, segmented controls and list rows.
+- Player avatar frames and profile headers.
+- Empty, loading, error, locked, selected, pressed, disabled and completed states.
+- Toasts and confirmation overlays.
+
+B. BUTTON SPECIFICATION
+Every button must have:
+- Normal, pressed, disabled and (where applicable) loading states.
+- A clear hit area suitable for touch.
+- A subtle downward press movement and quick release response.
+- Consistent corner radius, depth, shadow and highlight.
+- A readable label and/or recognizable icon.
+- No decorative button that looks interactive but does nothing.
+Do not change the existing action wired to any button.
+
+C. ICON SPECIFICATION
+- Use one coherent icon family and consistent visual weight.
+- Prefer original licensed game icons over generic emoji.
+- Icons must remain legible at actual mobile display size.
+- Use transparent PNG/WebP or SVG where supported by the existing renderer.
+- Do not use emoji as permanent game UI artwork.
+- Keep icon source and license records.
+
+D. TYPOGRAPHY AND LOCALIZATION
+- Arabic RTL is the default.
+- Preserve English LTR.
+- Use a readable Arabic typeface already compatible with the project, or add a properly licensed font only if frontend-only integration is possible.
+- Never rasterize labels, numbers, player names or counters.
+- Check Arabic numerals, punctuation, alignment and truncation.
+
+E. RESPONSIVE BEHAVIOR
+- Support short and tall phone screens and different aspect ratios.
+- Respect safe areas and system bars.
+- Avoid fixed coordinates for the entire interface.
+- Keep important actions visible without accidental clipping.
+- Do not make the gameplay board smaller merely to fit decoration.
+
+============================================================
+PART 4 — SCREEN-BY-SCREEN VISUAL REDESIGN
+============================================================
+
+1. HOME SCREEN
+- Replace the current administrative-looking layout with a cohesive royal kingdom scene.
+- Use a castle/kingdom background with subtle environmental motion.
+- Keep player profile and resources compact and readable.
+- Make the actual Play action the strongest visual element.
+- Show current level using the existing data.
+- Present events as illustrated cards using existing event data.
+- Present collection, tasks, achievements and shop through consistent navigation.
+- Do not invent events, countdowns, rewards or player values.
+
+2. GAMEPLAY SCREEN
+- Preserve board geometry, gameplay rules, objectives and all existing interactions.
+- Improve piece artwork, board framing, shadows and visual hierarchy.
+- Keep objectives and move count compact and readable.
+- Remove accidental empty gaps only if this can be done without changing board logic.
+- Improve visual feedback for selection, swap, match, fall, obstacle damage and power-up activation.
+- Preserve all existing boosters and their actual effects.
+- Do not change match detection, gravity, scoring, level data or power-up rules.
+
+3. ROYAL PASS / SEASONAL REWARDS
+- Replace raw technical identifiers with localized display labels in the frontend only.
+- Use polished reward cards and clear free/premium track styling where those concepts already exist.
+- Keep actual reward contents, claims, progression and eligibility unchanged.
+- Do not fabricate rewards or unlock states.
+- Add frontend-only reveal/claim feedback after the existing successful action.
+
+4. EVENTS, COLLECTIONS AND CARD ALBUMS
+- Use a unified illustrated card system.
+- Improve rarity presentation, pack artwork, progress indicators and collection navigation.
+- Keep existing event timers, collection contents, duplicates and reward rules unchanged.
+- Do not add a new event backend or event type.
+
+5. PROFILE, AVATARS AND FRAMES
+- Use consistent avatar crops and frame dimensions.
+- Make selected/locked/equipped states visually clear.
+- Preserve existing profile data and ownership/equip actions.
+- Do not award or unlock frames through visual-only code.
+
+6. SHOP, TASKS, ACHIEVEMENTS, SETTINGS AND DIALOGS
+- Apply the same component library.
+- Use coherent icons, spacing, cards and button states.
+- Preserve every current action and data source.
+- Do not alter prices, purchase flows, reward logic or settings behavior.
+
+============================================================
+PART 5 — ASSET SOURCING: CURATED REAL SOURCES
+============================================================
+
+Use these as discovery sources. Open each asset page, inspect its preview, download the original package, and keep the original license/README with the asset. The license can vary by individual asset; never assume an entire marketplace is commercially cleared.
+
+A. MATCH-3 PIECES / GEMS
+1) Free Match-3 Gem Art — sample pack:
+https://jalal80816.itch.io/free-gem-sample-pack
+Listing states: 13 pieces; transparent PNG at 512px and 256px; includes six gem sprites, bomb, coin/star/heart icons, panel, gold button, board tile and sparkle FX. Creator states personal and commercial game use; credit appreciated but not required; no standalone redistribution. Artwork is AI-assisted. Inspect the actual art before accepting it into the final art direction.
+
+2) Vinish Match-3 assets:
+https://vinish.dev/free-2d-game-assets/match-3
+The related asset listing describes Match-3 sprites and formats. Verify the current individual asset license and attribution terms on the page before shipping.
+
+3) OpenGameArt Match-3 search:
+https://opengameart.org/
+Search: match 3 gems, candy, puzzle sprites. Check each asset's individual license.
+
+B. UI BUTTONS / ICONS / PANELS
+1) Free Game UI Assets:
+https://freegameui.net/
+Listing states CC0 1.0, commercial use, no attribution; includes icons, buttons, panels, gauges, gradients and decorations. Verify the license page and retain a copy.
+
+2) Flat Casual UI Free — 110 sprites:
+https://khurdbeen.itch.io/flat-casual-ui-free
+Listing states CC0; includes buttons, panels, bars, toggles, badges, icons, coins, gems, keys, chests, hearts and gifts. Style is casual/flat; only use if it matches the final art direction.
+
+3) Kenney UI Pack:
+https://kenney.nl/assets/ui-pack
+Kenney assets are commonly CC0; verify the exact pack page and included license file. Use as utility components if stylistically compatible, not as a reason to mix inconsistent art.
+
+C. VFX / EXPLOSIONS / MAGIC / PARTICLES
+1) Vinish Free VFX:
+https://vinish.dev/free-vfx
+Listing states CC BY 4.0 and commercial use with attribution. Includes transparent sprite sheets and effects such as explosions, fire, smoke, sparks, magic, lightning, portals, beams and confetti. Include the required credit.
+
+2) 2D VFX Basics — six animated effects:
+https://munchkin-jonesy.itch.io/cute-2d-vfx-free
+Listing states personal and commercial use; includes explosion, smoke, sparkle, hit spark, heal and slash sprite sheets plus PNG frames. Do not resell/redistribute the effects as a standalone pack. Retain the license terms.
+
+3) Fantasy VFX — fire explosion and magic hit:
+https://badicalthings.itch.io/fantasy-vfx-sprite-sheets
+Listing states free/commercial use, edits allowed, no credit required; two 16-frame sprite sheets. Do not redistribute the files themselves. Inspect LICENSE-README.txt.
+
+4) itch.io particle assets:
+https://itch.io/game-assets/free/tag-particles
+Marketplace search only. Check every individual creator license before download/use.
+
+D. CASTLES / ENVIRONMENTS / 3D PROPS
+1) Fantasy Castle — AutoSprite:
+https://www.autosprite.io/free-3d-models/fantasy-castle
+Listing states GLB, 18.7 MB, CC0 and commercial use without attribution. Inspect the actual model, textures and technical suitability.
+
+2) Castle Kit by Kenney:
+https://kenney.nl/assets
+Search for Castle Kit. Verify the official pack page and included CC0 license file.
+
+3) Mint castle models:
+https://mint.gg/free-3d-models/collection/castles
+The listing states CC0 for its models. Open the individual model page and verify before use.
+
+4) Quaternius:
+https://quaternius.com/
+Search for stylized fantasy/medieval environment packs. Verify the license included with each download.
+
+E. CHARACTERS / KING / ROYAL CREATURES
+1) Stuffin3D Fantasy RPG Characters:
+https://stuffin3dcom.itch.io/free-fantasy-rpg-characters-3d
+Listing states CC0 for its free GLB models. Inspect model style, size, rigging and mobile performance. These models may not include a suitable king mascot.
+
+2) Quaternius:
+https://quaternius.com/
+Search for stylized characters and medieval/fantasy packs. Verify each pack license and rigging.
+
+3) Mixamo:
+https://www.mixamo.com/
+Animation/rigging resource. Review Adobe's current terms for the specific use and ensure the source character license permits the intended use. Do not assume Mixamo provides the character artwork.
+
+F. TREASURE CHESTS / REWARDS / PROFILE FRAMES
+1) Kenney:
+https://kenney.nl/assets
+Search for treasure, UI, medals, icons and fantasy packs. Verify each pack's license.
+
+2) Free Game UI Assets:
+https://freegameui.net/
+Search icons for chest, gift, coin, gem, star, badge and frame-like decorations. CC0 as stated by the site; retain license evidence.
+
+3) OpenGameArt:
+https://opengameart.org/
+Search treasure chest, reward icon, avatar frame and fantasy badge. Verify each item individually.
+
+G. SOUND EFFECTS
+1) CC0 Game Audio — SpritePilot:
+https://spritepilot.com/free-game-assets/sound-effects
+Listing states 150 sounds, CC0, including explosions, impacts, coins, pickups, UI clicks, magic, game-over/victory jingles and ambient loops. Verify the current download page and license file.
+
+2) CC0 SFX library:
+https://sfx.akalan.dev/
+Listing states free commercial use with no credit. Verify the license terms for downloaded files.
+
+3) Free Sound Effects Pack — 24 SFX:
+https://blackribbonstudios.itch.io/free-sound-effects
+Listing states CC0/public domain, WAV files and commercial use without credit. Retain its license text.
+
+4) Vinish sound effects:
+https://vinish.dev/free-sound-effects
+Listing states CC BY 4.0 and commercial use with attribution. Include the credit line.
+
+5) Freesound:
+https://freesound.org/
+Use only files individually marked CC0 or another license explicitly approved for the project's commercial distribution. Do not assume all Freesound files are commercially usable.
+
+H. VICTORY / DEFEAT / CHARACTER ANIMATIONS
+- Search the VFX sources above for celebration, confetti, sparkle, reward reveal, magic burst and smoke.
+- Search itch.io for animated sprite sheets and inspect each license.
+- Use actual frame-based animation or skeletal animation where suitable.
+- Do not use a static image pretending to be animated.
+- Do not use GIF as the primary runtime animation system when sprite sheets or the project's existing animation renderer are more suitable.
+
+============================================================
+PART 6 — ASSET ACCEPTANCE RULES
+============================================================
+
+An asset is accepted only if all of these are true:
+1. The exact preview has been inspected.
+2. The exact downloadable file has been identified.
+3. Commercial-use permission is explicit.
+4. Attribution requirements are recorded.
+5. Redistribution restrictions are understood.
+6. File format and dimensions are suitable.
+7. It matches the game's art direction.
+8. It does not contain watermarks, unwanted text, logos or copyrighted game characters.
+9. It is not a duplicate or low-resolution placeholder.
+10. It is optimized for mobile memory and rendering.
+
+Do not use:
+- Extracted Royal Match assets.
+- Unlicensed Pinterest/Google Images results.
+- Assets with unclear commercial rights.
+- Watermarked previews.
+- Pixel-art assets mixed into glossy 2.5D gameplay.
+- Placeholder icons or emoji in final production UI.
+
+============================================================
+PART 7 — REQUIRED FOLDER STRUCTURE
+============================================================
+
+Create or use the following frontend asset folders inside the existing project's asset location. Adapt paths to the actual project; do not create a second unrelated project.
+
+assets/
+  ui/
+    buttons/
+    icons/
+    panels/
+    navigation/
+    badges/
+    resources/
+  pieces/
+    normal/
+    selected/
+    matched/
+    special/
+  powerups/
+    rocket/
+    bomb/
+    propeller/
+    rainbow_ball/
+    combinations/
+  vfx/
+    explosions/
+    sparks/
+    magic/
+    trails/
+    shockwaves/
+    confetti/
+  characters/
+    king/
+    supporting/
+    animations/
+  environments/
+    castle/
+    backgrounds/
+    props/
+  rewards/
+    chests/
+    coins/
+    gems/
+    cards/
+    frames/
+  audio/
+    ui/
+    gameplay/
+    powerups/
+    rewards/
+    victory/
+    defeat/
+    ambience/
+  licenses/
+    ASSET_MANIFEST.csv
+    ATTRIBUTION.md
+    original_license_files/
+
+For every asset, record:
+- Asset filename.
+- In-game purpose.
+- Creator.
+- Exact source URL.
+- License name/version.
+- Commercial use permitted (yes/no).
+- Attribution required (yes/no and exact credit).
+- Modification permission.
+- Original license filename.
+- Date checked.
+- Preview inspected (yes/no).
+
+Keep original license/README files next to the downloaded package or in licenses/.
+
+============================================================
+PART 8 — IMPLEMENTATION RULES
+============================================================
+
+- Reuse the existing frontend framework and rendering architecture.
+- Do not add heavy dependencies without checking compatibility.
+- Use PNG/WebP for raster artwork as appropriate.
+- Use SVG only if the existing renderer supports it reliably.
+- Use sprite sheets with explicit frame metadata for frame animations.
+- Use existing animation infrastructure where possible.
+- Use pooling for frequently spawned particles if the engine requires it.
+- Preload only assets needed for the current screen.
+- Release unused resources according to the existing lifecycle.
+- Avoid unnecessary full-screen recomposition.
+- Preserve touch responsiveness.
+- All animation must be presentation-only and must not alter game state.
+
+============================================================
+PART 9 — EXECUTION PLAN AND DELIVERABLES
+============================================================
+
+Phase 1: Audit
+- Inspect every existing screen and shared component.
+- Record all current navigation and interaction handlers.
+- Identify current asset paths and rendering approach.
+- Confirm that no backend or gameplay files will be edited.
+
+Phase 2: Asset curation
+- Download the best legally usable assets from the sources above.
+- Inspect every preview.
+- Reject mismatched visual styles.
+- Record licenses and attribution.
+- Do not claim an asset is downloaded unless the file exists locally.
+
+Phase 3: Design system
+- Build reusable buttons, icons, panels, cards, badges, typography and states.
+- Establish one consistent art direction across the entire app.
+
+Phase 4: Screen redesign
+- Home screen.
+- Gameplay screen visual layer.
+- Royal Pass.
+- Events and collection.
+- Profile.
+- Shop.
+- Tasks and achievements.
+- Settings, dialogs and overlays.
+
+Phase 5: Motion and polish
+- Button press/release.
+- Screen transitions.
+- Reward reveal.
+- Visual feedback for existing gameplay events.
+- Particle and VFX timing.
+- Reduced-motion/performance fallback if appropriate.
+
+Phase 6: Validation
+- Compare every screen against the existing functionality.
+- Test Arabic RTL and English LTR.
+- Test short/tall screen layouts.
+- Verify every button still performs its original action.
+- Verify player data and displayed values still come from the existing data bindings.
+- Confirm no backend, database, API, authentication or gameplay logic files were modified.
+- Build and run the application.
+
+FINAL DELIVERABLES:
+1. Complete integrated frontend visual redesign.
+2. All downloaded assets in organized folders.
+3. ASSET_MANIFEST.csv with exact sources and licenses.
+4. Attribution/credits file where required.
+5. List of assets rejected and why.
+6. List of screens updated.
+7. Confirmation of files changed and files deliberately left untouched.
+8. Successful build output and test results.
+
+Do not deliver only a screenshot, mockup, generic recommendation or placeholder implementation.
+Do not claim completion if assets are missing, licenses are unclear, buttons are nonfunctional or the build has not been tested.
+
+THE CORE RULE:
+Make the entire Relics of the Kingdom interface look like one premium, polished, cohesive commercial mobile game — while changing visuals only and preserving every existing backend connection, data value, gameplay rule and interaction.

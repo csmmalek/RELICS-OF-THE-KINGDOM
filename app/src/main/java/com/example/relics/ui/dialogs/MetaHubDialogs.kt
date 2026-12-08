@@ -155,7 +155,7 @@ fun ShopDialog(vm: GameViewModel) {
                                 )
                                 offer.isBundle -> Image(
                                     painter = painterResource(
-                                        if (offer.quantity >= 3) R.drawable.obj_chest_purple else R.drawable.obj_chest_gold
+                                        if (offer.quantity >= 3) R.drawable.ext_chest_opened else R.drawable.ext_chest_closed
                                     ),
                                     contentDescription = title,
                                     contentScale = ContentScale.Fit,
@@ -181,7 +181,7 @@ fun ShopDialog(vm: GameViewModel) {
                                     offer.currency == CurrencyType.RS -> RoyalButtonTone.AMETHYST
                                     else -> RoyalButtonTone.EMERALD
                                 },
-                                kitIconRes = if (alreadyOwned) null else if (offer.currency == CurrencyType.RA) R.drawable.obj_hud_coin else R.drawable.obj_hud_rs,
+                                kitIconRes = if (alreadyOwned) null else if (offer.currency == CurrencyType.RA) R.drawable.ext_ic_coin else R.drawable.ext_ic_rs,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 testTag = "shop_buy_${offer.id}"
                             )
@@ -208,7 +208,7 @@ fun DailyRewardsDialog(vm: GameViewModel) {
                 onClose = { vm.closeDaily() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.CardGiftcard,
-                kitIconRes = R.drawable.kit_ic_gift,
+                kitIconRes = R.drawable.ext_chest_opened,
                 accentColor = RoyalColors.Emerald,
                 closeTestTag = "daily_close_button"
             )
@@ -273,7 +273,7 @@ fun QuestsAndAchievementsDialog(vm: GameViewModel) {
                 onClose = { vm.closeQuests() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.EmojiEvents,
-                kitIconRes = R.drawable.kit_ic_trophy,
+                kitIconRes = R.drawable.ext_ic_trophy,
                 accentColor = RoyalColors.Cyan,
                 closeTestTag = "quests_close_button"
             )
@@ -438,7 +438,7 @@ fun RelicHallDialog(vm: GameViewModel) {
                         if (!unlocked) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Image(
-                                    painter = painterResource(R.drawable.kit_ic_lock),
+                                    painter = painterResource(R.drawable.ext_ic_lock),
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.size(18.dp)
@@ -505,7 +505,7 @@ fun MilestoneVaultDialog(vm: GameViewModel) {
                 onClose = { vm.closeMilestoneVault() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.Inventory2,
-                kitIconRes = R.drawable.kit_ic_chest,
+                kitIconRes = R.drawable.ext_chest_closed,
                 closeTestTag = "milestones_close_button"
             )
             Spacer(Modifier.height(10.dp))
@@ -525,7 +525,16 @@ fun MilestoneVaultDialog(vm: GameViewModel) {
                         contentPadding = PaddingValues(12.dp)
                     ) {
                         Text("${strings.milestoneChestLabel(ms.level)} — $title", style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream)
-                        Text("+${ms.coins} ${strings.coinsLabel} • ${ms.powerUps.entries.joinToString { "${it.key.name} ×${it.value}" }}", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.GoldBright)
+                        val milestonePowerUpLabels = ms.powerUps.entries.joinToString { (pu, qty) ->
+                            val label = when (pu) {
+                                PowerUpType.ROYAL_HAMMER -> strings.powerHammer
+                                PowerUpType.SIEGE_BOMB -> strings.powerBomb
+                                PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
+                                PowerUpType.KINGS_SEAL -> strings.powerSeal
+                            }
+                            "$label ×$qty"
+                        }
+                        Text("+${ms.coins} ${strings.coinsLabel} • $milestonePowerUpLabels", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.GoldBright)
                         Spacer(Modifier.height(8.dp))
                         RoyalButton(
                             text = when {

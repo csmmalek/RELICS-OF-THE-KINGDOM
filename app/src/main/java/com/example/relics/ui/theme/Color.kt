@@ -3,28 +3,33 @@ package com.example.relics.ui.theme
 import androidx.compose.ui.graphics.Color
 
 object RoyalColors {
-    val NavyDeep = Color(0xFF0A1432)
-    val NavySurface = Color(0xFF101D47)
-    val NavyElevated = Color(0xFF16275E)
-    val NavyCard = Color(0xFF142354)
-    val NavyOverlay = Color(0xFF060C20)
+    val NavyDeep = Color(0xFF0B1437)
+    val NavySurface = Color(0xFF152459)
+    val NavyElevated = Color(0xFF1F367E)
+    val NavyCard = Color(0xFF192B68)
+    val NavyOverlay = Color(0xFF070D24)
 
-    val Gold = Color(0xFFF2C14E)
-    val GoldBright = Color(0xFFFFE38C)
-    val GoldDark = Color(0xFFD99A18)
-    val GoldDeep = Color(0xFF7A5610)
+    val RoyalPurple = Color(0xFF3E1F78)
+    val RoyalPurpleDeep = Color(0xFF211044)
+    val Parchment = Color(0xFFFBF0DA)
+    val ParchmentBorder = Color(0xFFD9A33A)
 
-    val Cream = Color(0xFFFFF8EB)
-    val CreamMuted = Color(0xFFD5DDF5)
+    val Gold = Color(0xFFF6C244)
+    val GoldBright = Color(0xFFFFE57F)
+    val GoldDark = Color(0xFFD69112)
+    val GoldDeep = Color(0xFF7B4E0C)
 
-    val Emerald = Color(0xFF3DDC97)
-    val EmeraldDeep = Color(0xFF154738)
+    val Cream = Color(0xFFFFFAF0)
+    val CreamMuted = Color(0xFFD6E0FA)
 
-    val Crimson = Color(0xFFFF5964)
-    val CrimsonDeep = Color(0xFF4D1221)
+    val Emerald = Color(0xFF3CE37D)
+    val EmeraldDeep = Color(0xFF11522B)
 
-    val Cyan = Color(0xFF4CC9F0)
-    val Amethyst = Color(0xFFB76EFF)
-    val Amber = Color(0xFFFF9F1C)
-    val Slate = Color(0xFF8B99B8)
+    val Crimson = Color(0xFFFF4D61)
+    val CrimsonDeep = Color(0xFF5A101E)
+
+    val Cyan = Color(0xFF42D4FF)
+    val Amethyst = Color(0xFFB366FF)
+    val Amber = Color(0xFFFFA31A)
+    val Slate = Color(0xFF8C9CC2)
 }

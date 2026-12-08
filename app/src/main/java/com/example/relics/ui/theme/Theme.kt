@@ -21,18 +21,18 @@ private val RelicsDarkColorScheme = darkColorScheme(
     onTertiary = RoyalColors.NavyDeep,
     error = RoyalColors.Crimson,
     onError = RoyalColors.Cream,
-    background = RoyalColors.NavyDeep,
+    background = RoyalColors.RoyalPurpleDeep,
     onBackground = RoyalColors.Cream,
     surface = RoyalColors.NavySurface,
     onSurface = RoyalColors.Cream,
     surfaceVariant = RoyalColors.NavyElevated,
     onSurfaceVariant = RoyalColors.CreamMuted,
-    outline = RoyalColors.Gold.copy(alpha = 0.45f)
+    outline = RoyalColors.Gold.copy(alpha = 0.55f)
 )
 
 private val RelicsShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )

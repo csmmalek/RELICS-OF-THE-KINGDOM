@@ -961,7 +961,15 @@ fun LiveEventsTabContent(vm: GameViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val puLabel = PowerUpType.safeParse(event.rewardPowerUp)?.let { " +1 ${it.name}" }.orEmpty()
+                        val puLabel = PowerUpType.safeParse(event.rewardPowerUp)?.let { pu ->
+                            val name = when (pu) {
+                                PowerUpType.ROYAL_HAMMER -> strings.powerHammer
+                                PowerUpType.SIEGE_BOMB -> strings.powerBomb
+                                PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
+                                PowerUpType.KINGS_SEAL -> strings.powerSeal
+                            }
+                            " +1 $name"
+                        }.orEmpty()
                         Text(
                             text = "${strings.eventProgressLabel(progress, event.targetCount)} • +${event.rewardCoins} ${strings.coinsLabel}$puLabel",
                             style = MaterialTheme.typography.labelSmall,

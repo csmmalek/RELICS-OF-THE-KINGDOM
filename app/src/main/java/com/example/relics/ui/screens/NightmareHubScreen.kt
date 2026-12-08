@@ -125,7 +125,7 @@ fun NightmareHubScreen(vm: GameViewModel) {
                             ) {
                                 if (!isUnlocked) {
                                     Image(
-                                        painter = painterResource(R.drawable.kit_ic_lock),
+                                        painter = painterResource(R.drawable.ext_ic_lock),
                                         contentDescription = null,
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier.size(28.dp)

@@ -1,11 +1,5 @@
 package com.example.relics.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -36,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -73,69 +68,43 @@ fun RoyalAnimatedBackground(
     reduceMotion: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val drift = if (reduceMotion || graphicsQuality == GraphicsQuality.LOW) {
-        0.25f
-    } else {
-        val transition = rememberInfiniteTransition(label = "bgStars")
-        val animatedDrift by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
-            label = "drift"
-        )
-        animatedDrift
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0A1436),
-                        RoyalColors.NavyDeep,
-                        Color(0xFF140D33)
+                        RoyalColors.RoyalPurple,
+                        RoyalColors.RoyalPurpleDeep,
+                        RoyalColors.NavyDeep
                     )
                 )
             )
     ) {
         if (graphicsQuality != GraphicsQuality.LOW) {
-            val starCount = if (graphicsQuality == GraphicsQuality.HIGH) 34 else 14
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(RoyalColors.Amethyst.copy(alpha = 0.16f), Color.Transparent)
-                    ),
-                    radius = size.width * 0.7f,
-                    center = Offset(size.width * 0.5f, size.height * 0.18f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(RoyalColors.Cyan.copy(alpha = 0.10f), Color.Transparent)
-                    ),
-                    radius = size.width * 0.55f,
-                    center = Offset(size.width * 0.85f, size.height * 0.78f)
-                )
-                for (i in 0 until starCount) {
-                    val px = ((i * 73 % 100) / 100f) * size.width
-                    val py = (((i * 41 % 100) / 100f + drift * 0.25f) % 1f) * size.height
-                    val radius = (1.5f + (i % 3) * 1.15f).dp.toPx()
-                    val alpha = 0.16f + 0.24f * absSin(drift * 6.28f + i)
-                    drawCircle(
-                        color = if (i % 4 == 0) RoyalColors.Cyan.copy(alpha = alpha) else RoyalColors.GoldBright.copy(alpha = alpha),
-                        radius = radius,
-                        center = Offset(px, py)
-                    )
-                }
-            }
+            Image(
+                painter = painterResource(R.drawable.ext_bg_royal_pattern),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(if (graphicsQuality == GraphicsQuality.HIGH) 0.55f else 0.35f)
+            )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF150A30).copy(alpha = 0.25f),
+                            Color(0xFF0B1437).copy(alpha = 0.52f)
+                        )
+                    )
+                )
+        )
         content()
     }
-}
-
-private fun absSin(radians: Float): Float {
-    val s = sin(radians.toDouble()).toFloat()
-    return if (s < 0f) -s else s
 }
 
 @Composable
@@ -149,19 +118,23 @@ fun KingMascotBadge(
         else -> RoyalColors.GoldBright
     }
     Box(
-        modifier = modifier
-            .size(46.dp)
-            .clip(CircleShape)
-            .background(RoyalColors.NavyDeep)
-            .border(2.2.dp, ringColor, CircleShape),
+        modifier = modifier.size(48.dp),
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(R.drawable.img_king_royal),
+            painter = painterResource(R.drawable.ext_socket_purple_gold),
             contentDescription = null,
-            contentScale = ContentScale.Crop,
+            contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
+                .border(1.8.dp, ringColor, CircleShape)
+        )
+        Image(
+            painter = painterResource(R.drawable.ext_char_royal_knight),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(34.dp)
                 .clip(CircleShape)
         )
     }
@@ -389,7 +362,6 @@ fun BoardVfxOverlay(
         val cellW = size.width / cols
         val cellH = size.height / rows
 
-        // 1) Image-4 Styled Layered Shockwaves, Electric Bolts, Fireballs, Ice Spikes & Vortexes
         vfxEvents.forEach { ev ->
             val elapsed = (frameNowMs - ev.createdAtMs).coerceAtLeast(0L)
             if (elapsed > 800L) return@forEach
@@ -430,7 +402,6 @@ fun BoardVfxOverlay(
                     drawIceCrystalBurst(cx = cx, cy = cy, cellW = cellW, progress = progress, alpha = alpha)
                 }
                 VfxKind.CRATE_BREAK -> {
-                    // Expanding golden-stone shockwave ring
                     drawCircle(
                         brush = Brush.radialGradient(
                             listOf(Color.Transparent, RoyalColors.GoldBright.copy(alpha = alpha * 0.75f), Color.Transparent),
@@ -459,12 +430,10 @@ fun BoardVfxOverlay(
                     drawPurpleVortex(cx = cx, cy = cy, maxR = cellW * 0.95f, progress = progress, alpha = alpha)
                 }
                 else -> {
-                    // Golden Star Core Flash + Gem Halo
                     drawStarburstFlash(cx = cx, cy = cy, maxR = cellW * (0.32f + progress * 0.85f), color = accent, alpha = alpha)
                 }
             }
 
-            // Floating outlined score popup
             ev.pointsText?.takeIf { it.isNotBlank() }?.let { txt ->
                 val textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                 val shadowMeasured = textMeasurer.measure(
@@ -482,7 +451,6 @@ fun BoardVfxOverlay(
             }
         }
 
-        // 2) Draw active particles from recycled pool (zero runtime allocations)
         if (!reduceMotion) {
             for (slot in pool.slots) {
                 if (!slot.active) continue
@@ -598,7 +566,6 @@ private fun DrawScope.drawFireballBlast(
     progress: Float,
     alpha: Float
 ) {
-    // Fiery outer blast wave
     drawCircle(
         brush = Brush.radialGradient(
             listOf(
@@ -613,14 +580,12 @@ private fun DrawScope.drawFireballBlast(
         radius = cellW * (0.5f + progress * 2.2f),
         center = Offset(cx, cy)
     )
-    // Shockwave ring
     drawCircle(
         color = Color(0xFFFFC107).copy(alpha = alpha * 0.85f),
         radius = cellW * (0.45f + progress * 2.4f),
         center = Offset(cx, cy),
         style = Stroke(width = (cellW * 0.22f * alpha).coerceAtLeast(1.5f))
     )
-    // Layered ember clouds around core
     for (i in 0 until 5) {
         val a = (i * 72f + progress * 40f) * PI / 180.0
         val dist = cellW * (0.35f + progress * 0.95f)
@@ -680,7 +645,6 @@ private fun DrawScope.drawIceCrystalBurst(
         radius = cellW * (0.4f + progress * 1.15f),
         center = Offset(cx, cy)
     )
-    // Sharp ice spikes radiating outward
     for (i in 0 until 6) {
         val ang = (i * 60f) * PI / 180.0
         val inner = cellW * (0.15f + progress * 0.35f)

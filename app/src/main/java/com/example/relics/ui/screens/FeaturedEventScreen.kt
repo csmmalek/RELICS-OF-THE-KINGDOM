@@ -81,9 +81,9 @@ internal fun parseHexColorSafely(rawHex: String, fallback: Color): Color =
 
 @DrawableRes
 internal fun eventHeroDrawableRes(preset: EventUiHeroArtwork): Int = when (preset) {
-    EventUiHeroArtwork.COURTYARD -> R.drawable.img_kingdom_courtyard
-    EventUiHeroArtwork.KINGDOM_MAP -> R.drawable.img_kingdom_map_bg
-    EventUiHeroArtwork.ROYAL_KING -> R.drawable.img_king_royal
+    EventUiHeroArtwork.COURTYARD -> R.drawable.ext_bg_royal_hall
+    EventUiHeroArtwork.KINGDOM_MAP -> R.drawable.ext_bg_fantasy_sky
+    EventUiHeroArtwork.ROYAL_KING -> R.drawable.ext_char_royal_knight
     EventUiHeroArtwork.EMERALD_QUEEN -> R.drawable.img_avatar_queen
     EventUiHeroArtwork.BASTION_KNIGHT -> R.drawable.img_avatar_knight
     EventUiHeroArtwork.COURT_SORCERESS -> R.drawable.img_avatar_sorceress

@@ -110,7 +110,7 @@ fun LevelVictoryDialog(vm: GameViewModel) {
         RoyalPanel(borderColor = RoyalColors.GoldBright) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Image(
-                    painter = painterResource(R.drawable.sp3d_royal_crown),
+                    painter = painterResource(R.drawable.ext_ic_medal),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
@@ -192,7 +192,7 @@ fun LevelVictoryDialog(vm: GameViewModel) {
                         }
                     }
                     Image(
-                        painter = painterResource(R.drawable.kit_ic_trophy),
+                        painter = painterResource(R.drawable.ext_ic_trophy),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.size(48.dp)
@@ -411,7 +411,7 @@ fun PauseMenuDialog(vm: GameViewModel) {
                 onClick = { vm.openSettings() },
                 modifier = Modifier.fillMaxWidth(),
                 tone = RoyalButtonTone.CYAN,
-                kitIconRes = R.drawable.kit_ic_settings,
+                kitIconRes = R.drawable.ext_ic_gear,
                 testTag = "pause_settings_button"
             )
             Spacer(Modifier.height(8.dp))
@@ -490,7 +490,7 @@ fun SettingsDialog(vm: GameViewModel) {
                 onClose = { vm.closeSettings() },
                 closeContentDescription = strings.close,
                 icon = Icons.Filled.Settings,
-                kitIconRes = R.drawable.kit_ic_settings,
+                kitIconRes = R.drawable.ext_ic_gear,
                 closeTestTag = "settings_close_button"
             )
             Spacer(Modifier.height(10.dp))
