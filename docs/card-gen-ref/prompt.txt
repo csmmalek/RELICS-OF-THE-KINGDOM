@@ -1,0 +1,96 @@
+PROMPT FOR GEMINI (image generation — NOT search):
+
+Generate 72 fantasy collectible trading-card images for a mobile match-3 game called "Relics of the Kingdom". Use the 5 attached sample images as the EXACT visual reference for frame style per rarity tier — match their border ornamentation, color palette (icy blue / silver / gold), lighting, and overall quality level. Every card must share this same visual family (same frame engraving style, same lighting mood, same material rendering) so the full set feels like one consistent deck.
+
+SPECS (apply to all 72 images):
+- Orientation: portrait, aspect ratio 768:1075 (e.g. export at 1536x2150 or 768x1075 px), PNG, transparent corners not required (rectangular card is fine).
+- Each card = ornate frame (per rarity tier below) + one centered hero object/character illustrated in detailed fantasy-game-art style (icy/crystal/royal fantasy theme) + star row at the bottom matching the rarity tier.
+- No text/logos anywhere except the star icons at the bottom.
+- Keep the subject centered and fully visible inside the frame's inner window (don't let it touch/cross the frame edges).
+
+RARITY → FRAME STYLE (match reference image exactly for each tier):
+- COMMON = reference image 1 style, 1 star
+- RARE = reference image 4 style, 2 stars
+- EPIC = reference image 2 style, 3 stars
+- LEGENDARY = reference image 3 style, 4 stars
+- ROYAL = reference image 5 style, 5 stars
+
+Generate exactly these 72 cards, one image per row below. Each row gives: [output filename] [rarity tier] [subject to illustrate in the card's center, in English — translate/interpret creatively but keep it recognizable]:
+
+set_01_c01.png | COMMON | Crown of Golden Dawn  (set theme: The Royal Throne)
+set_01_c02.png | COMMON | Garnet Sovereign Seat  (set theme: The Royal Throne)
+set_01_c03.png | RARE | Banner of the Eternal Lion  (set theme: The Royal Throne)
+set_01_c04.png | EPIC | High Court Scepter  (set theme: The Royal Throne)
+set_01_c05.png | LEGENDARY | Grand Decree Seal  (set theme: The Royal Throne)
+set_01_c06.png | ROYAL | Beating Heart of the Throne  (set theme: The Royal Throne)
+set_02_c01.png | COMMON | Gatewarden Paladin  (set theme: Guardians of the Kingdom)
+set_02_c02.png | COMMON | Eastern Spire Sentinel  (set theme: Guardians of the Kingdom)
+set_02_c03.png | RARE | Silverguard Captain  (set theme: Guardians of the Kingdom)
+set_02_c04.png | EPIC | Runeshield Keeper  (set theme: Guardians of the Kingdom)
+set_02_c05.png | LEGENDARY | Sapphire Dawn Mage  (set theme: Guardians of the Kingdom)
+set_02_c06.png | ROYAL | Grand Royal Commander  (set theme: Guardians of the Kingdom)
+set_03_c01.png | COMMON | Hidden Passage Key  (set theme: Castle Secrets)
+set_03_c02.png | COMMON | Catacomb Lantern  (set theme: Castle Secrets)
+set_03_c03.png | RARE | Archive of Whispers  (set theme: Castle Secrets)
+set_03_c04.png | EPIC | Arcane Pendulum Clock  (set theme: Castle Secrets)
+set_03_c05.png | LEGENDARY | Mirror of True Sight  (set theme: Castle Secrets)
+set_03_c06.png | ROYAL | Sanctum of the Vault  (set theme: Castle Secrets)
+set_04_c01.png | COMMON | Chalice of Eternity  (set theme: Ancient Royal Relics)
+set_04_c02.png | COMMON | Ancestral Star Compass  (set theme: Ancient Royal Relics)
+set_04_c03.png | RARE | Elder Ruby Bracer  (set theme: Ancient Royal Relics)
+set_04_c04.png | EPIC | Vessel of Starlight  (set theme: Ancient Royal Relics)
+set_04_c05.png | LEGENDARY | Prophecy Tablet  (set theme: Ancient Royal Relics)
+set_04_c06.png | ROYAL | Relic of the First Era  (set theme: Ancient Royal Relics)
+set_05_c01.png | COMMON | Crypt Wing  (set theme: Creatures of Shadow)
+set_05_c02.png | COMMON | Mistfang Wolf  (set theme: Creatures of Shadow)
+set_05_c03.png | RARE | Cinder Gargoyle  (set theme: Creatures of Shadow)
+set_05_c04.png | EPIC | Cobalt Viper  (set theme: Creatures of Shadow)
+set_05_c05.png | LEGENDARY | Ashen Drake  (set theme: Creatures of Shadow)
+set_05_c06.png | ROYAL | Crowned Shadow Sovereign  (set theme: Creatures of Shadow)
+set_06_c01.png | COMMON | Treasury Coin Pouch  (set theme: Kingdom Treasures)
+set_06_c02.png | COMMON | Emerald Royal Necklace  (set theme: Kingdom Treasures)
+set_06_c03.png | RARE | Locked Ruby Coffer  (set theme: Kingdom Treasures)
+set_06_c04.png | EPIC | Golden Phoenix Idol  (set theme: Kingdom Treasures)
+set_06_c05.png | LEGENDARY | Diamond Crown Strongbox  (set theme: Kingdom Treasures)
+set_06_c06.png | ROYAL | Imperial Hoard Crown  (set theme: Kingdom Treasures)
+set_07_c01.png | COMMON | Frostcrest Ridge  (set theme: Northern Lands)
+set_07_c02.png | COMMON | Northwatch Beacon  (set theme: Northern Lands)
+set_07_c03.png | RARE | Armored Frostbear  (set theme: Northern Lands)
+set_07_c04.png | EPIC | Aurora Crystal  (set theme: Northern Lands)
+set_07_c05.png | LEGENDARY | Royal Longship  (set theme: Northern Lands)
+set_07_c06.png | ROYAL | Glacial Heart Tempest  (set theme: Northern Lands)
+set_08_c01.png | COMMON | Luminous Moonbloom  (set theme: Enchanted Forest)
+set_08_c02.png | COMMON | Oakheart Warden  (set theme: Enchanted Forest)
+set_08_c03.png | RARE | Emerald Stag  (set theme: Enchanted Forest)
+set_08_c04.png | EPIC | Sylvan Wisp Lantern  (set theme: Enchanted Forest)
+set_08_c05.png | LEGENDARY | Fountain of Renewal  (set theme: Enchanted Forest)
+set_08_c06.png | ROYAL | Sovereign of the Canopy  (set theme: Enchanted Forest)
+set_09_c01.png | COMMON | Tempest Dagger  (set theme: Legendary Weapons)
+set_09_c02.png | COMMON | Starlight Longbow  (set theme: Legendary Weapons)
+set_09_c03.png | RARE | Great Siege Hammer  (set theme: Legendary Weapons)
+set_09_c04.png | EPIC | Stormforged Battleaxe  (set theme: Legendary Weapons)
+set_09_c05.png | LEGENDARY | Sunfire Lance  (set theme: Legendary Weapons)
+set_09_c06.png | ROYAL | Blade of the King's Rescue  (set theme: Legendary Weapons)
+set_10_c01.png | COMMON | Prince of the Bastion  (set theme: The Royal Bloodline)
+set_10_c02.png | COMMON | Emerald Princess  (set theme: The Royal Bloodline)
+set_10_c03.png | RARE | Scholar Regent  (set theme: The Royal Bloodline)
+set_10_c04.png | EPIC | Queen of Radiance  (set theme: The Royal Bloodline)
+set_10_c05.png | LEGENDARY | Founding Patriarch  (set theme: The Royal Bloodline)
+set_10_c06.png | ROYAL | The Rescued Sovereign  (set theme: The Royal Bloodline)
+set_11_c01.png | COMMON | Warhorn of Unity  (set theme: The Rescue War)
+set_11_c02.png | COMMON | Liberation Trebuchet  (set theme: The Rescue War)
+set_11_c03.png | RARE | Breaking the Iron Ring  (set theme: The Rescue War)
+set_11_c04.png | EPIC | Siege of the Burning Keep  (set theme: The Rescue War)
+set_11_c05.png | LEGENDARY | Pact of Seven Crowns  (set theme: The Rescue War)
+set_11_c06.png | ROYAL | The Decisive Triumph  (set theme: The Rescue War)
+set_12_c01.png | COMMON | The First Shard  (set theme: The Final Secret)
+set_12_c02.png | COMMON | Cipher of the Vault Gate  (set theme: The Final Secret)
+set_12_c03.png | RARE | Star of Equilibrium  (set theme: The Final Secret)
+set_12_c04.png | EPIC | Hidden Celestial Dome  (set theme: The Final Secret)
+set_12_c05.png | LEGENDARY | Heart of the Supreme Relic  (set theme: The Final Secret)
+set_12_c06.png | ROYAL | Oath of Season Two  (set theme: The Final Secret)
+
+After generating, please output/package the 72 images preserving these exact filenames (so they can be placed directly into the game's asset folders without renaming).
+
+WHERE I WILL PUT THEM (for your reference, no need to create folders — just keep filenames as given):
+app/src/main/assets/relics_album/album/cards/set_01/ … set_12/ — each set folder gets its 6 cards (set_XX_c01.png … set_XX_c06.png).
