@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -144,7 +145,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             BoxWithConstraints(modifier = Modifier.widthIn(max = 980.dp)) {
@@ -162,7 +163,7 @@ fun MainMenuScreen(vm: GameViewModel) {
                                 icon = Icons.Filled.MonetizationOn,
                                 value = "${profile.effectiveRa} RA",
                                 tint = RoyalColors.Gold,
-                                kitIconRes = R.drawable.ext_ic_coin
+                                kitIconRes = R.drawable.ui_coin
                             )
                             StatBadgeChip(
                                 icon = Icons.Filled.AutoAwesome,
@@ -481,6 +482,95 @@ fun MainMenuScreen(vm: GameViewModel) {
                             onMailbox = { vm.openMailbox() },
                             onRedeemCode = { vm.openRedeemCodeDialog() },
                             onSupportReport = { vm.openSupportReportDialog() }
+                        )
+                    }
+                }
+            }
+        }
+        HomeBottomNav(
+            isAr = isAr,
+            questsBadge = claimableQuestsCount,
+            achievementsBadge = claimableMilestonesCount,
+            onQuests = { vm.openQuests() },
+            onCards = { vm.navigateToRelicsAlbum() },
+            onAchievements = { vm.openMilestoneVault() },
+            onShop = { vm.openShop() },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+@Composable
+private fun HomeBottomNav(
+    isAr: Boolean,
+    questsBadge: Int,
+    achievementsBadge: Int,
+    onQuests: () -> Unit,
+    onCards: () -> Unit,
+    onAchievements: () -> Unit,
+    onShop: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    data class Tab(val label: String, val iconRes: Int, val badge: Int, val tag: String, val selected: Boolean, val onClick: () -> Unit)
+    val tabs = listOf(
+        Tab(if (isAr) "الرئيسية" else "Home", R.drawable.ui_ic_home, 0, "nav_home", true) {},
+        Tab(if (isAr) "المهام" else "Quests", R.drawable.ui_ic_list, questsBadge, "nav_quests", false, onQuests),
+        Tab(if (isAr) "البطاقات" else "Cards", R.drawable.ext_card_back, 0, "nav_cards", false, onCards),
+        Tab(if (isAr) "الإنجازات" else "Trophies", R.drawable.ui_ic_trophy, achievementsBadge, "nav_achievements", false, onAchievements),
+        Tab(if (isAr) "المتجر" else "Shop", R.drawable.ui_ic_cart, 0, "nav_shop", false, onShop)
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF3B1A7A), Color(0xFF1F0E4A))))
+            .border(2.dp, RoyalColors.Gold.copy(alpha = 0.85f), RoundedCornerShape(22.dp))
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEach { t ->
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (t.selected) RoyalColors.Gold.copy(alpha = 0.22f) else Color.Transparent)
+                        .clickable(enabled = !t.selected, onClick = t.onClick)
+                        .defaultMinSize(minHeight = 52.dp)
+                        .padding(vertical = 4.dp)
+                        .testTag(t.tag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(t.iconRes),
+                        contentDescription = t.label,
+                        modifier = Modifier.size(if (t.selected) 34.dp else 30.dp)
+                    )
+                    Text(
+                        text = t.label,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (t.selected) RoyalColors.GoldBright else RoyalColors.Cream,
+                        maxLines = 1
+                    )
+                }
+                if (t.badge > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(end = 6.dp)
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(RoyalColors.Crimson),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (t.badge > 9) "9+" else "${t.badge}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.ExtraBold),
+                            color = Color.White
                         )
                     }
                 }
