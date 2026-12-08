@@ -19,7 +19,7 @@ class PropellerMechanicsTest {
     private fun calmBoard(): MutableList<MutableList<BoardPiece?>> =
         MutableList(6) { r ->
             MutableList<BoardPiece?>(6) { c ->
-                Match3Engine.newPiece(PieceType.ALL[(r * 2 + c) % PieceType.ALL.size])
+                Match3Engine.newPiece(PieceType.values()[(r * 2 + c) % PieceType.values().size])
             }
         }
 
