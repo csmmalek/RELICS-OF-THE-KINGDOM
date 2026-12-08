@@ -24,6 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.Crossfade
+import com.example.relics.data.CloudBackgrounds
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,6 +72,7 @@ fun RoyalAnimatedBackground(
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
     @androidx.annotation.DrawableRes sceneRes: Int? = null,
+    cloudBgIndex: Int? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -89,6 +95,22 @@ fun RoyalAnimatedBackground(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+        if (cloudBgIndex != null) {
+            val ctx = LocalContext.current
+            val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cloudBgIndex) {
+                value = CloudBackgrounds.load(ctx, cloudBgIndex)?.asImageBitmap()
+            }
+            Crossfade(targetState = bmp, animationSpec = androidx.compose.animation.core.tween(700), label = "cloudBg") { img ->
+                if (img != null) {
+                    Image(
+                        bitmap = img,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
         }
         if (sceneRes == null && graphicsQuality != GraphicsQuality.LOW) {
             Image(
