@@ -437,7 +437,7 @@ fun RoyalShopAwningHeader(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ext_ic_coin),
+                    painter = painterResource(R.drawable.ui_coin),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(20.dp)

@@ -90,8 +90,8 @@
       "obstacleCount": 14,
       "goals": [
         { "obstacleKind": "MONSTER", "targetCount": 4 },
-        { "obstacleKind": "CRATE", "targetCount": 8 },
-        { "pieceType": "MAGIC_POTION", "targetCount": 44 }
+        { "obstacleKind": "FIRE", "targetCount": 6 },
+        { "pieceType": "ENERGY_FLAME", "targetCount": 44 }
       ],
       "starThresholds": [19500, 28500, 38500]
     }
