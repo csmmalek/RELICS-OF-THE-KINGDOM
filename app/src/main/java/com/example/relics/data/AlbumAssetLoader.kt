@@ -64,6 +64,12 @@ data class AlbumManifestDoc(
 )
 
 class AlbumAssetLoader(context: Context) {
+    companion object {
+        /** صور بطاقات الألبوم لا تُضمَّن في الـ APK؛ تُنزَّل من هنا عند دخول الألبوم. */
+        const val CLOUD_BASE_URL =
+            "https://raw.githubusercontent.com/csmmalek/RELICS-OF-THE-KINGDOM/main/cloud-assets/relics_album"
+    }
+
     private val appContext = context.applicationContext
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val cacheRoot = File(appContext.filesDir, "relics_album_cache/v2")
@@ -93,7 +99,7 @@ class AlbumAssetLoader(context: Context) {
         }
     }
 
-    suspend fun ensureEventAssetsDownloaded(remoteBaseUrl: String? = null): Boolean =
+    suspend fun ensureEventAssetsDownloaded(remoteBaseUrl: String? = CLOUD_BASE_URL): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {
                 val manifest = loadManifest()
@@ -150,35 +156,43 @@ class AlbumAssetLoader(context: Context) {
                     }
 
                     val tmpFile = File(outFile.parentFile, "${outFile.name}.part")
-                    var fetched = false
-
-                    if (cleanRemote != null) {
-                        fetched = runCatching {
-                            val url = URL("$cleanRemote/${entry.relativePath}")
-                            val conn = (url.openConnection() as HttpURLConnection).apply {
-                                connectTimeout = 6000
-                                readTimeout = 10000
-                            }
-                            if (conn.responseCode !in 200..299) {
-                                conn.disconnect()
-                                false
-                            } else {
-                                conn.inputStream.use { stream ->
-                                    copyAndVerify(stream, tmpFile, entry.sha256)
-                                }.also { conn.disconnect() }
-                            }
-                        }.getOrDefault(false)
-                    }
-
-                    if (!fetched) {
+                    // 1) الملفات المضمّنة في الـ APK (أيقونات/إطارات/حزم/أصوات) تُنسخ فوراً.
+                    var fetched = runCatching {
                         appContext.assets.open(entry.path).use { stream ->
-                            fetched = copyAndVerify(stream, tmpFile, entry.sha256)
+                            copyAndVerify(stream, tmpFile, entry.sha256)
+                        }
+                    }.getOrDefault(false)
+
+                    // 2) الملفات غير المضمّنة (صور البطاقات) تُنزَّل من السحابة مع إعادة محاولة.
+                    if (!fetched && cleanRemote != null) {
+                        var attempt = 0
+                        while (!fetched && attempt < 3) {
+                            attempt++
+                            fetched = runCatching {
+                                val url = URL("$cleanRemote/${entry.relativePath}")
+                                val conn = (url.openConnection() as HttpURLConnection).apply {
+                                    connectTimeout = 10_000
+                                    readTimeout = 30_000
+                                }
+                                try {
+                                    if (conn.responseCode !in 200..299) {
+                                        false
+                                    } else {
+                                        conn.inputStream.use { stream ->
+                                            copyAndVerify(stream, tmpFile, entry.sha256)
+                                        }
+                                    }
+                                } finally {
+                                    conn.disconnect()
+                                }
+                            }.getOrDefault(false)
+                            if (!fetched) tmpFile.delete()
                         }
                     }
 
                     if (!fetched) {
                         tmpFile.delete()
-                        throw IllegalStateException("Checksum mismatch for ${entry.relativePath}")
+                        throw IllegalStateException("Download failed or checksum mismatch: ${entry.relativePath}")
                     }
 
                     if (outFile.exists()) outFile.delete()
@@ -228,7 +242,7 @@ class AlbumAssetLoader(context: Context) {
         val bmp = runCatching {
             BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
         }.getOrNull() ?: return null
-        if (bitmapCache.size > 140) {
+        if (bitmapCache.size > 40) {
             bitmapCache.clear()
         }
         bitmapCache[rel] = bmp
