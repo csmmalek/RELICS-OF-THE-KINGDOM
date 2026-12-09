@@ -1,5 +1,8 @@
 package com.example.relics.ui.screens
 
+import com.example.relics.ui.components.powerUpReward
+import com.example.relics.ui.components.coinReward
+import com.example.relics.ui.components.RewardChips
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -961,23 +964,26 @@ fun LiveEventsTabContent(vm: GameViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val puLabel = PowerUpType.safeParse(event.rewardPowerUp)?.let { pu ->
-                            val name = when (pu) {
-                                PowerUpType.ROYAL_HAMMER -> strings.powerHammer
-                                PowerUpType.SIEGE_BOMB -> strings.powerBomb
-                                PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
-                                PowerUpType.KINGS_SEAL -> strings.powerSeal
-                            }
-                            " +1 $name"
-                        }.orEmpty()
-                        Text(
-                            text = "${strings.eventProgressLabel(progress, event.targetCount)} • +${event.rewardCoins} ${strings.coinsLabel}$puLabel",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = RoyalColors.GoldBright,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = strings.eventProgressLabel(progress, event.targetCount),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoyalColors.GoldBright,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            RewardChips(
+                                items = buildList {
+                                    add(coinReward(event.rewardCoins))
+                                    PowerUpType.safeParse(event.rewardPowerUp)?.let { pu -> add(powerUpReward(pu, 1)) }
+                                },
+                                iconSize = 20.dp
+                            )
+                        }
                         RoyalButton(
                             text = if (claimed) strings.claimed else strings.claim,
                             onClick = { vm.claimLiveEvent(event) },

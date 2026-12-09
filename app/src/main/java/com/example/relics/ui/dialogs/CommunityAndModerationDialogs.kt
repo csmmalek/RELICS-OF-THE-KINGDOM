@@ -1,5 +1,9 @@
 package com.example.relics.ui.dialogs
 
+import com.example.relics.ui.components.powerUpReward
+import com.example.relics.ui.components.nameCardReward
+import com.example.relics.ui.components.coinReward
+import com.example.relics.ui.components.RewardChips
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -220,17 +224,14 @@ fun PublicMailboxDialog(vm: GameViewModel) {
 
                             if (mail.hasAttachableGift) {
                                 Spacer(Modifier.height(8.dp))
-                                val rewardSummary = buildString {
-                                    if (mail.rewardCoins > 0) append("+${mail.rewardCoins} ${strings.coinsLabel} ")
-                                    if (mail.rewardNameChangeCards > 0) append("+${mail.rewardNameChangeCards} ${strings.nameChangeCardLabel} ")
-                                    if (mail.rewardPowerUp != "NONE" && mail.rewardPowerUpCount > 0) {
-                                        append("+${mail.rewardPowerUpCount} ${mail.rewardPowerUp}")
+                                RewardChips(
+                                    items = buildList {
+                                        add(coinReward(mail.rewardCoins))
+                                        add(nameCardReward(mail.rewardNameChangeCards))
+                                        com.example.relics.model.PowerUpType.safeParse(mail.rewardPowerUp)?.let { pu ->
+                                            add(powerUpReward(pu, mail.rewardPowerUpCount))
+                                        }
                                     }
-                                }.trim()
-                                Text(
-                                    text = rewardSummary,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = RoyalColors.GoldBright
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 RoyalButton(

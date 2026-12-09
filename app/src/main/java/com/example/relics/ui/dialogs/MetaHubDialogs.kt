@@ -1,5 +1,8 @@
 package com.example.relics.ui.dialogs
 
+import com.example.relics.ui.components.powerUpReward
+import com.example.relics.ui.components.coinReward
+import com.example.relics.ui.components.RewardChips
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -525,16 +528,12 @@ fun MilestoneVaultDialog(vm: GameViewModel) {
                         contentPadding = PaddingValues(12.dp)
                     ) {
                         Text("${strings.milestoneChestLabel(ms.level)} — $title", style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream)
-                        val milestonePowerUpLabels = ms.powerUps.entries.joinToString { (pu, qty) ->
-                            val label = when (pu) {
-                                PowerUpType.ROYAL_HAMMER -> strings.powerHammer
-                                PowerUpType.SIEGE_BOMB -> strings.powerBomb
-                                PowerUpType.LIGHTNING_SWORD -> strings.powerLightning
-                                PowerUpType.KINGS_SEAL -> strings.powerSeal
+                        RewardChips(
+                            items = buildList {
+                                add(coinReward(ms.coins))
+                                ms.powerUps.entries.forEach { (pu, qty) -> add(powerUpReward(pu, qty)) }
                             }
-                            "$label ×$qty"
-                        }
-                        Text("+${ms.coins} ${strings.coinsLabel} • $milestonePowerUpLabels", style = MaterialTheme.typography.bodyMedium, color = RoyalColors.GoldBright)
+                        )
                         Spacer(Modifier.height(8.dp))
                         RoyalButton(
                             text = when {

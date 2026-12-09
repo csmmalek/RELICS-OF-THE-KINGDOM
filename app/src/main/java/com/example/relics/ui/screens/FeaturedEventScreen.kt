@@ -1,5 +1,8 @@
 package com.example.relics.ui.screens
 
+import com.example.relics.ui.components.powerUpReward
+import com.example.relics.ui.components.coinReward
+import com.example.relics.ui.components.RewardChips
 import android.graphics.Color as AndroidColor
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -490,15 +493,13 @@ fun FeaturedEventScreen(vm: GameViewModel) {
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = RoyalColors.CreamMuted
                                                         )
-                                                        val rewardSummary = buildString {
-                                                            append("+${tier.rewardCoins} ${strings.coinsLabel}")
-                                                            if (puName.isNotBlank()) {
-                                                                append(" • $puName ×${tier.rewardPowerUpCount}")
-                                                            }
-                                                        }
-                                                        Text(
-                                                            text = rewardSummary,
-                                                            style = MaterialTheme.typography.labelLarge,
+                                                        RewardChips(
+                                                            items = buildList {
+                                                                add(coinReward(tier.rewardCoins))
+                                                                PowerUpType.safeParse(tier.rewardPowerUp)?.let { pu ->
+                                                                    add(powerUpReward(pu, tier.rewardPowerUpCount))
+                                                                }
+                                                            },
                                                             color = accentColor
                                                         )
                                                     }
