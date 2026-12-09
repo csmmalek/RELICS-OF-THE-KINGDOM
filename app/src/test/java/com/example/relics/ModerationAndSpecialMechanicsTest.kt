@@ -35,7 +35,10 @@ class ModerationAndSpecialMechanicsTest {
         assertNotNull(bombRes)
         assertTrue(bombRes!!.clearedKeys.contains(coordKey(1, 2)))
         assertTrue(bombRes.clearedKeys.contains(coordKey(3, 4)))
-        assertEquals(9, bombRes.clearedKeys.size)
+        // TNT كما في Royal Match: نصف قطر 2 (5×5) — مركز (2,3) على لوحة 5×5 يقص عمود 0 فيبقى 5×4.
+        assertTrue(bombRes.clearedKeys.contains(coordKey(0, 1)))
+        assertTrue(bombRes.clearedKeys.contains(coordKey(4, 4)))
+        assertEquals(20, bombRes.clearedKeys.size)
 
         board[1][1] = Match3Engine.newPiece(PieceType.ROYAL_SHIELD, SpecialType.LIGHTNING_H)
         val swappedRocket = Match3Engine.swapPieces(board, GridCoord(1, 1), GridCoord(1, 2))
@@ -57,7 +60,7 @@ class ModerationAndSpecialMechanicsTest {
             }
         }
         val bombExpanded = Match3Engine.expandSpecialChains(setOf(coordKey(2, 2)), board, mask)
-        assertEquals(9, bombExpanded.allClearedKeys.size)
+        assertEquals(25, bombExpanded.allClearedKeys.size)
         assertTrue(bombExpanded.bombCenters.contains(GridCoord(2, 2)))
 
         val rocketExpanded = Match3Engine.expandSpecialChains(setOf(coordKey(0, 4)), board, mask)
