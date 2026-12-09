@@ -180,7 +180,7 @@ fun RelicsPassScreen(vm: GameViewModel) {
                         )
                     }
                     PassCurrencyPill(text = "${profile.effectiveRa}", iconRes = R.drawable.ui_coin, accent = RoyalColors.GoldBright)
-                    PassCurrencyPill(text = "${profile.rsBalance}", iconRes = R.drawable.ext_ic_rs, accent = RoyalColors.Amethyst)
+                    PassCurrencyPill(text = "${profile.rsBalance}", iconRes = R.drawable.ui_cash, accent = RoyalColors.Amethyst)
                 }
 
                 if (!onlineBanner.isNullOrBlank()) {
@@ -281,7 +281,7 @@ fun RelicsPassScreen(vm: GameViewModel) {
                         enabled = profile.rsBalance >= RelicsPassCatalog.PREMIUM_PRICE_RS && !isPending,
                         modifier = Modifier.fillMaxWidth(),
                         tone = RoyalButtonTone.GOLD,
-                        kitIconRes = R.drawable.ext_ic_rs,
+                        kitIconRes = R.drawable.ui_cash,
                         testTag = "pass_unlock_premium_button"
                     )
                 }
@@ -484,7 +484,7 @@ private fun PassTierRow(
     }
     val premiumRewards = buildList {
         add(PassReward(R.drawable.ui_coin, "x${spec.premiumRa}"))
-        add(PassReward(R.drawable.ext_ic_rs, "x${spec.premiumRs}"))
+        add(PassReward(R.drawable.ui_cash, "x${spec.premiumRs}"))
         add(PassReward(powerUpDrawableRes(spec.premiumPowerUp), powerUpName(spec.premiumPowerUp, strings)))
         spec.premiumPack?.let { add(PassReward(packArt(it), packName(it, isAr))) }
         spec.premiumFrameId?.let { add(PassReward(R.drawable.obj_crown_royal, if (isAr) "إطار ملكي" else "Royal Frame")) }

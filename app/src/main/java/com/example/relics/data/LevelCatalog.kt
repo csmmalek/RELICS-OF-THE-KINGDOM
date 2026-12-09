@@ -1204,13 +1204,31 @@ object LevelCatalog {
                 add(LevelGoal(pieceType = PieceType.ALL[n % PieceType.ALL.size], targetCount = 36))
             }
         } else {
-            spec.goals.map { g ->
-                if (g.obstacleKind != null && g.obstacleKind != ObstacleGoalKind.SCORE && g.obstacleKind != ObstacleGoalKind.CHEST) {
-                    val available = placedCounts[g.obstacleKind] ?: 0
-                    if (available > 0 && g.targetCount > available) g.copy(targetCount = available) else g
-                } else if (g.obstacleKind == ObstacleGoalKind.CHEST && initialChestCoords.isNotEmpty()) {
-                    g.copy(targetCount = min(g.targetCount, initialChestCoords.size))
-                } else g
+            val usedPieceTypes = spec.goals.mapNotNull { it.pieceType }.filter { it in PieceType.ALL }.toMutableSet()
+            val fixed = spec.goals.mapNotNull { g ->
+                when {
+                    // هدف نوع قطعة غير فعّال في اللعب (مثل MAGIC_POTION) مستحيل: نحوّله لنوع فعّال غير مكرر.
+                    g.pieceType != null && g.pieceType !in PieceType.ALL -> {
+                        val replacement = PieceType.ALL.firstOrNull { it !in usedPieceTypes }
+                            ?: PieceType.ALL[n % PieceType.ALL.size]
+                        usedPieceTypes.add(replacement)
+                        g.copy(pieceType = replacement)
+                    }
+                    g.obstacleKind != null && g.obstacleKind != ObstacleGoalKind.SCORE && g.obstacleKind != ObstacleGoalKind.CHEST -> {
+                        val available = placedCounts[g.obstacleKind] ?: 0
+                        // عائق غير موجود على اللوحة => الهدف مستحيل فيُحذف.
+                        if (available <= 0) null
+                        else if (g.targetCount > available) g.copy(targetCount = available) else g
+                    }
+                    g.obstacleKind == ObstacleGoalKind.CHEST -> {
+                        if (initialChestCoords.isEmpty()) null
+                        else g.copy(targetCount = min(g.targetCount, initialChestCoords.size))
+                    }
+                    else -> g
+                }
+            }
+            fixed.ifEmpty {
+                listOf(LevelGoal(pieceType = PieceType.ALL[n % PieceType.ALL.size], targetCount = 36))
             }
         }
 
