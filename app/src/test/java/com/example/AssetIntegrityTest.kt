@@ -46,11 +46,28 @@ class AssetIntegrityTest {
         assertTrue("Expected raster drawables inside drawable-nodpi", nodpiRasters.isNotEmpty())
 
         nodpiRasters.forEach { file ->
-            val img = ImageIO.read(file)
-            val w = img?.width ?: -1
-            val h = img?.height ?: -1
+            val (w, h) = readImageSize(file)
             assertTrue("Unreadable image ${file.name}", w > 0 && h > 0)
             assertTrue("Image ${file.name} exceeds safe 2048px dimension (${w}x${h})", w <= 2048 && h <= 2048)
+        }
+    }
+
+    /** ImageIO لا يقرأ WebP، فنقرأ أبعاده من رأس الملف مباشرة. */
+    private fun readImageSize(file: File): Pair<Int, Int> {
+        if (file.extension.lowercase() != "webp") {
+            val img = ImageIO.read(file)
+            return (img?.width ?: -1) to (img?.height ?: -1)
+        }
+        val b = file.inputStream().use { it.readNBytes(32) }
+        if (b.size < 30 || String(b, 0, 4) != "RIFF" || String(b, 8, 4) != "WEBP") return -1 to -1
+        fun u(i: Int) = b[i].toInt() and 0xFF
+        return when (String(b, 12, 4)) {
+            "VP8 " -> ((u(26) or (u(27) shl 8)) and 0x3FFF) to ((u(28) or (u(29) shl 8)) and 0x3FFF)
+            "VP8L" -> (1 + (((u(22) and 0x3F) shl 8) or u(21))) to
+                (1 + (((u(24) and 0x0F) shl 10) or (u(23) shl 2) or ((u(22) and 0xC0) shr 6)))
+            "VP8X" -> (1 + (u(24) or (u(25) shl 8) or (u(26) shl 16))) to
+                (1 + (u(27) or (u(28) shl 8) or (u(29) shl 16)))
+            else -> -1 to -1
         }
     }
 
