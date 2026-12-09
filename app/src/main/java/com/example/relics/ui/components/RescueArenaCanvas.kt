@@ -374,23 +374,88 @@ private fun DrawScope.drawSharkAndWaterHazard(
     danger: Float
 ) {
     val waterTop = h * (0.72f - danger * 0.56f)
-    val wavePath = Path().apply {
-        moveTo(0f, waterTop)
-        val steps = 8
+
+    // طبقة الخلفية: تدرج بحري عميق + أشعة ضوء غاطسة (Caustics) متحركة ببطء للأعلى.
+    drawRect(
+        brush = Brush.verticalGradient(listOf(Color(0xFF0D4F6B), Color(0xFF062C3E))),
+        topLeft = Offset(0f, waterTop),
+        size = Size(chamberW, h - waterTop)
+    )
+    val causticRows = 5
+    for (row in 0 until causticRows) {
+        val rowH = (h - waterTop) / causticRows
+        val cy = waterTop + row * rowH + ((phase * 40f + row * 11f) % rowH)
+        val sway = sin(phase * 2.0 * PI + row * 1.3).toFloat() * 10f
+        drawLine(
+            color = Color(0x33BEEFFF),
+            start = Offset(sway, cy),
+            end = Offset(chamberW * 0.5f + sway, cy + rowH * 0.6f),
+            strokeWidth = 5f
+        )
+        drawLine(
+            color = Color(0x22BEEFFF),
+            start = Offset(chamberW * 0.45f - sway, cy + rowH * 0.3f),
+            end = Offset(chamberW - sway, cy + rowH),
+            strokeWidth = 4f
+        )
+    }
+
+    // الطبقة الخلفية من الأمواج: أزرق مائي شفاف يتحرك يميناً ببطء.
+    val backWave = Path().apply {
+        moveTo(0f, h)
+        lineTo(0f, waterTop)
+        val steps = 10
         for (i in 0..steps) {
             val x = chamberW * (i.toFloat() / steps)
-            val y = waterTop + sin(phase * 2.0 * PI + i * 0.9).toFloat() * 5f
+            val y = waterTop + sin(phase * 2.0 * PI * 0.4 + i * 0.8 + 10f).toFloat() * 6f
             lineTo(x, y)
         }
         lineTo(chamberW, h)
-        lineTo(0f, h)
+        close()
+    }
+    drawPath(path = backWave, color = Color(0x9926D0CE))
+
+    // الطبقة الأمامية: فيروزي ساطع برغوة بيضاء، تتحرك يساراً بسرعة أعلى وتموج متداخل.
+    val frontWave = Path().apply {
+        moveTo(0f, h)
+        lineTo(0f, waterTop + 4f)
+        val steps = 10
+        for (i in 0..steps) {
+            val x = chamberW * (i.toFloat() / steps)
+            val y = waterTop + 4f + sin(phase * 2.0 * PI * 0.7 - i * 1.1).toFloat() * 4.5f
+            lineTo(x, y)
+        }
+        lineTo(chamberW, h)
         close()
     }
     drawPath(
-        path = wavePath,
-        brush = Brush.verticalGradient(
-            listOf(Color(0xAA26D0CE), Color(0xCC0D4F6B))
-        )
+        path = frontWave,
+        brush = Brush.verticalGradient(listOf(Color(0xE62BE2D6), Color(0xCC0D4F6B)))
+    )
+    // رغوة بيضاء على قمة الموجة الأمامية.
+    val foamSteps = 14
+    for (i in 0 until foamSteps) {
+        val x = chamberW * (i.toFloat() / foamSteps)
+        val y = waterTop + 4f + sin(phase * 2.0 * PI * 0.7 - i * 1.1).toFloat() * 4.5f
+        drawCircle(color = Color(0xCCFFFFFF), radius = 2.2f, center = Offset(x, y - 1f))
+    }
+
+    // أسماك زخرفية تسبح في الطبقة الوسطى (سلوك سلمي هادئ، لا تتفاعل مع الخطر).
+    val fishDepth1 = waterTop + (h - waterTop) * 0.4f
+    val fishDepth2 = waterTop + (h - waterTop) * 0.68f
+    drawFish(
+        cx = chamberW * (0.5f + 0.5f * sin(phase * 2.0 * PI * 0.5).toFloat()),
+        cy = fishDepth1 + sin(phase * 2.0 * PI * 1.3).toFloat() * 4f,
+        facingRight = cos(phase * 2.0 * PI * 0.5).toFloat() >= 0f,
+        bodyColor = Color(0xFFFFA64D),
+        scale = 0.85f
+    )
+    drawFish(
+        cx = chamberW * (0.5f - 0.42f * sin(phase * 2.0 * PI * 0.33 + 2f).toFloat()),
+        cy = fishDepth2 + sin(phase * 2.0 * PI * 0.9 + 1f).toFloat() * 3f,
+        facingRight = cos(phase * 2.0 * PI * 0.33 + 2f).toFloat() < 0f,
+        bodyColor = Color(0xFF5ED1E8),
+        scale = 0.65f
     )
 
     // Animated swimming shark approaching from left
@@ -426,20 +491,42 @@ private fun DrawScope.drawSharkAndWaterHazard(
     drawCircle(color = Color.White, radius = 3.2f, center = Offset(sx + 30f, sy - 7f))
     drawCircle(color = Color.Black, radius = 1.6f, center = Offset(sx + 31f, sy - 7f))
 
-    // Rising bubbles
-    for (b in 0..4) {
-        val bt = (phase + b * 0.2f) % 1f
-        val bx = chamberW * (0.14f + b * 0.16f)
-        val by = h - bt * (h - waterTop + 20f)
+    // فقاعات صاعدة عشوائياً من القاع، تتلاشى عند اقترابها من السطح.
+    for (b in 0..7) {
+        val bt = (phase * 0.8f + b * 0.137f) % 1f
+        val bx = chamberW * (0.08f + (b * 0.123f) % 0.86f) + sin(phase * 2.0 * PI + b).toFloat() * 4f
+        val by = h - bt * (h - waterTop + 16f)
         if (by > waterTop) {
+            val fadeNearSurface = ((by - waterTop) / 24f).coerceIn(0f, 1f)
             drawCircle(
-                color = Color(0x99BAEFFC),
-                radius = 3.5f + (b % 2) * 1.5f,
+                color = Color(0x99BAEFFC).copy(alpha = 0.6f * fadeNearSurface),
+                radius = 2.5f + (b % 3) * 1.4f,
                 center = Offset(bx, by),
-                style = Stroke(width = 1.5f)
+                style = Stroke(width = 1.3f)
             )
         }
     }
+}
+
+/** سمكة صغيرة مرسومة إجرائياً: جسم بيضوي + زعنفة ذيل + عين، تتجه يميناً أو يساراً. */
+private fun DrawScope.drawFish(cx: Float, cy: Float, facingRight: Boolean, bodyColor: Color, scale: Float) {
+    val dir = if (facingRight) 1f else -1f
+    val bodyW = 22f * scale
+    val bodyH = 11f * scale
+    val tail = Path().apply {
+        moveTo(cx - dir * bodyW * 0.85f, cy)
+        lineTo(cx - dir * bodyW * 1.5f, cy - bodyH * 0.8f)
+        lineTo(cx - dir * bodyW * 1.5f, cy + bodyH * 0.8f)
+        close()
+    }
+    drawPath(tail, color = bodyColor.copy(alpha = 0.9f))
+    drawOval(
+        color = bodyColor,
+        topLeft = Offset(cx - bodyW / 2f, cy - bodyH / 2f),
+        size = Size(bodyW, bodyH)
+    )
+    drawCircle(color = Color.White, radius = bodyH * 0.18f, center = Offset(cx + dir * bodyW * 0.28f, cy - bodyH * 0.1f))
+    drawCircle(color = Color.Black, radius = bodyH * 0.09f, center = Offset(cx + dir * bodyW * 0.3f, cy - bodyH * 0.1f))
 }
 
 private fun DrawScope.drawFireAndLavaHazard(
