@@ -479,13 +479,13 @@ private fun PassTierRow(
 ) {
     val freeRewards = buildList {
         add(PassReward(R.drawable.ui_coin, "x${spec.freeRa}"))
-        spec.freePowerUp?.let { add(PassReward(powerUpDrawableRes(it), powerUpName(it, strings))) }
+        spec.freePowerUp?.let { add(PassReward(powerUpDrawableRes(it), "x1")) }
         spec.freePack?.let { add(PassReward(packArt(it), packName(it, isAr))) }
     }
     val premiumRewards = buildList {
         add(PassReward(R.drawable.ui_coin, "x${spec.premiumRa}"))
         add(PassReward(R.drawable.ui_cash, "x${spec.premiumRs}"))
-        add(PassReward(powerUpDrawableRes(spec.premiumPowerUp), powerUpName(spec.premiumPowerUp, strings)))
+        add(PassReward(powerUpDrawableRes(spec.premiumPowerUp), "x1"))
         spec.premiumPack?.let { add(PassReward(packArt(it), packName(it, isAr))) }
         spec.premiumFrameId?.let { add(PassReward(R.drawable.obj_crown_royal, if (isAr) "إطار ملكي" else "Royal Frame")) }
     }
