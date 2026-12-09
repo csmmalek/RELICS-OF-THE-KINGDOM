@@ -305,6 +305,28 @@ object Match3Engine {
     fun area3x3(center: GridCoord, mask: List<List<Boolean>>): List<GridCoord> =
         areaRadius(center, 1, mask)
 
+    /** نصف قطر انفجار TNT (قنبلة الحصار) كما في Royal Match: 5×5. */
+    const val TNT_RADIUS = 2
+    /** دمج TNT مع TNT: نصف قطر 4 (9×9). */
+    const val TNT_DOUBLE_RADIUS = 4
+
+    fun areaTnt(center: GridCoord, mask: List<List<Boolean>>): List<GridCoord> =
+        areaRadius(center, TNT_RADIUS, mask)
+
+    /** أكثر نوع قطع انتشاراً على اللوحة (التعادل بحسب ترتيب النوع) — يُستخدم مع الكرة الملونة. */
+    fun mostCommonType(board: List<List<BoardPiece?>>, mask: List<List<Boolean>>): PieceType? {
+        val counts = mutableMapOf<PieceType, Int>()
+        for (r in board.indices) for (c in board[r].indices) {
+            val p = board[r][c]
+            if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.special != SpecialType.KINGS_SEAL) {
+                counts[p.type] = (counts[p.type] ?: 0) + 1
+            }
+        }
+        return counts.entries
+            .sortedWith(compareByDescending<Map.Entry<PieceType, Int>> { it.value }.thenBy { it.key.ordinal })
+            .firstOrNull()?.key
+    }
+
     data class SpecialComboResult(
         val clearedKeys: Set<String>,
         val triggeredBombs: List<GridCoord>,
@@ -395,7 +417,7 @@ object Match3Engine {
                 when (other) {
                     SpecialType.SIEGE_BOMB -> {
                         bombs.add(t)
-                        area3x3(t, mask).forEach { cleared.add(coordKey(it.row, it.col)) }
+                        areaTnt(t, mask).forEach { cleared.add(coordKey(it.row, it.col)) }
                     }
                     SpecialType.LIGHTNING_H -> {
                         rows.add(t.row)
@@ -435,20 +457,41 @@ object Match3Engine {
             val cols = mutableListOf<Int>()
             val bombs = mutableListOf<GridCoord>()
 
+            // كرة + قطعة عادية: تمسح كل قطع لون الشريك. كرة + قطعة خاصة (صاروخ/TNT/مروحة):
+            // تُحوَّل قطع أكثر لون انتشاراً على اللوحة إلى تلك القطعة الخاصة وتنفجر (كما في Royal Match).
+            val partnerIsSpecial = partner.special != SpecialType.NONE
+            val targetType = if (partnerIsSpecial) (mostCommonType(board, mask) ?: partner.type) else partner.type
+            val flights = mutableListOf<Pair<GridCoord, GridCoord>>()
+            val propCells = mutableListOf<GridCoord>()
             for (r in 0 until rowsCount) {
                 for (c in 0 until colsCount) {
                     if (!isInsideMask(mask, r, c)) continue
                     val p = board[r][c]
-                    if (p != null && !p.isChest && p.type == partner.type) {
+                    if (p != null && !p.isChest && p.special != SpecialType.KINGS_SEAL && p.type == targetType) {
                         val coord = GridCoord(r, c)
                         cleared.add(coordKey(r, c))
-                        when (partner.special) {
-                            SpecialType.LIGHTNING_H -> rows.add(r)
-                            SpecialType.LIGHTNING_V -> cols.add(c)
-                            SpecialType.SIEGE_BOMB -> bombs.add(coord)
-                            else -> Unit
+                        if (partnerIsSpecial) {
+                            when (partner.special) {
+                                SpecialType.LIGHTNING_H -> rows.add(r)
+                                SpecialType.LIGHTNING_V -> cols.add(c)
+                                SpecialType.SIEGE_BOMB -> bombs.add(coord)
+                                SpecialType.PROPELLER -> propCells.add(coord)
+                                else -> Unit
+                            }
                         }
                     }
+                }
+            }
+            if (propCells.isNotEmpty()) {
+                val picked = hashSetOf<String>()
+                cleared.forEach { picked.add(it) }
+                for (src in propCells) {
+                    listOf(GridCoord(src.row - 1, src.col), GridCoord(src.row + 1, src.col), GridCoord(src.row, src.col - 1), GridCoord(src.row, src.col + 1))
+                        .filter { isInsideMask(mask, it.row, it.col) }.forEach { cleared.add(coordKey(it.row, it.col)) }
+                    val t = pickPropellerTarget(src, board, mask, obstacles, picked) ?: continue
+                    picked.add(coordKey(t.row, t.col))
+                    flights.add(src to t)
+                    cleared.add(coordKey(t.row, t.col))
                 }
             }
             if (sealCharges >= 2) {
@@ -456,7 +499,7 @@ object Match3Engine {
                 val counts = mutableMapOf<PieceType, Int>()
                 for (r in 0 until rowsCount) for (c in 0 until colsCount) {
                     val p = board[r][c]
-                    if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.type != partner.type) {
+                    if (isInsideMask(mask, r, c) && p != null && !p.isChest && p.type != targetType) {
                         counts[p.type] = (counts[p.type] ?: 0) + 1
                     }
                 }
@@ -475,9 +518,9 @@ object Match3Engine {
                 for (r in 0 until rowsCount) if (isInsideMask(mask, r, c)) cleared.add(coordKey(r, c))
             }
             bombs.forEach { center ->
-                area3x3(center, mask).forEach { cell -> cleared.add(coordKey(cell.row, cell.col)) }
+                areaTnt(center, mask).forEach { cell -> cleared.add(coordKey(cell.row, cell.col)) }
             }
-            return SpecialComboResult(cleared, bombs, rows, cols, sealCoord)
+            return SpecialComboResult(cleared, bombs, rows, cols, sealCoord, flights)
         }
 
         if (spA != SpecialType.NONE && spB != SpecialType.NONE) {
@@ -492,7 +535,7 @@ object Match3Engine {
 
             when {
                 spA == SpecialType.SIEGE_BOMB && spB == SpecialType.SIEGE_BOMB -> {
-                    areaRadius(b, 2, mask).forEach { cleared.add(coordKey(it.row, it.col)) }
+                    areaRadius(b, TNT_DOUBLE_RADIUS, mask).forEach { cleared.add(coordKey(it.row, it.col)) }
                     bombs.add(b)
                 }
                 isBombLightning -> {
@@ -554,7 +597,7 @@ object Match3Engine {
                 }
                 SpecialType.SIEGE_BOMB -> {
                     bombs.add(singleCoord)
-                    area3x3(singleCoord, mask).forEach { cell -> cleared.add(coordKey(cell.row, cell.col)) }
+                    areaTnt(singleCoord, mask).forEach { cell -> cleared.add(coordKey(cell.row, cell.col)) }
                 }
                 SpecialType.KINGS_SEAL, SpecialType.PROPELLER, SpecialType.NONE -> Unit
             }
@@ -619,7 +662,7 @@ object Match3Engine {
                 }
                 SpecialType.SIEGE_BOMB -> {
                     bombs.add(coord)
-                    added.addAll(area3x3(coord, mask))
+                    added.addAll(areaTnt(coord, mask))
                 }
                 SpecialType.KINGS_SEAL -> {
                     seals.add(coord)
