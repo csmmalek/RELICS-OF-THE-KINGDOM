@@ -187,21 +187,17 @@ fun KingMascotBadge(
         modifier = modifier.size(48.dp),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(R.drawable.ext_socket_purple_gold),
-            contentDescription = null,
+        CloudMediaArtwork(
+            path = "ice/ring_ice.webp",
+            fallbackRes = R.drawable.ext_socket_purple_gold,
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .border(1.8.dp, ringColor, CircleShape)
+            modifier = Modifier.fillMaxSize().border(1.8.dp, ringColor, CircleShape)
         )
-        Image(
-            painter = painterResource(R.drawable.ext_char_royal_knight),
-            contentDescription = null,
+        CloudMediaArtwork(
+            path = "ice/ic_helmet.webp",
+            fallbackRes = R.drawable.ext_char_royal_knight,
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
+            modifier = Modifier.size(34.dp).clip(CircleShape)
         )
     }
 }

@@ -622,17 +622,11 @@ fun PowerUpSocketButton(
             modifier = Modifier.size(58.dp),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.ext_socket_purple_gold),
-                contentDescription = null,
+            CloudMediaArtwork(
+                path = "ice/ring_ice.webp",
+                fallbackRes = R.drawable.ext_socket_purple_gold,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(54.dp)
-                    .alpha(if (count > 0) 1f else 0.58f)
-                    .then(
-                        if (selected) Modifier.border(2.2.dp, RoyalColors.GoldBright, CircleShape)
-                        else Modifier
-                    )
+                modifier = Modifier.size(54.dp).alpha(if (count > 0) 1f else 0.58f)
             )
 
             PowerUpArtwork(

@@ -93,6 +93,7 @@ import com.example.relics.ui.components.KingMascotBadge
 import com.example.relics.ui.components.NightmareDangerBanner
 import com.example.relics.ui.components.ObstacleOverlayArtwork
 import com.example.relics.ui.components.PieceArtwork
+import com.example.relics.ui.components.CloudMediaArtwork
 import com.example.relics.ui.components.PortalBeaconArtwork
 import com.example.relics.ui.components.PowerUpSocketButton
 import com.example.relics.ui.components.RescueArenaCanvas
@@ -350,19 +351,13 @@ fun GameplayScreen(vm: GameViewModel) {
                         }
                     }
                 }
-                // Top Royal HUD Bar (Mdweller Purple & Gold Header + Knight Crest + Parchment Moves Plaque + Pause)
+                // Frosted royal HUD, using the supplied ice and gold UI kit.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .border(1.8.dp, RoyalColors.Gold.copy(alpha = 0.78f), RoundedCornerShape(20.dp))
+                        .heightIn(min = 76.dp)
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ext_bar_purple_bot),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.matchParentSize()
-                    )
+                    CloudMediaArtwork("ice/ice_banner.webp", R.drawable.ext_bar_purple_bot, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -403,12 +398,7 @@ fun GameplayScreen(vm: GameViewModel) {
                                     }
                                 }
                             } else {
-                                Image(
-                                    painter = painterResource(R.drawable.ext_card_parchment),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.FillBounds,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                CloudMediaArtwork("ui/banner_level.webp", R.drawable.ext_card_parchment, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -473,13 +463,13 @@ fun GameplayScreen(vm: GameViewModel) {
                             )
                         }
 
-                        RoyalCircleIconButton(
-                            icon = Icons.Filled.Pause,
-                            contentDescription = strings.pause,
-                            onClick = { vm.openPause() },
-                            kitIconRes = R.drawable.ext_ic_pause,
-                            testTag = "gameplay_pause_button"
-                        )
+                        Box(
+                            modifier = Modifier.size(52.dp).clip(CircleShape)
+                                .clickable { vm.openPause() }.testTag("gameplay_pause_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CloudMediaArtwork("ice/ic_pause.webp", R.drawable.ext_ic_pause, Modifier.fillMaxSize())
+                        }
                     }
                 }
 
@@ -523,21 +513,14 @@ fun GameplayScreen(vm: GameViewModel) {
                     )
                 }
 
-                // Goals Strip
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(RoyalColors.NavyCard.copy(alpha = 0.92f), RoyalColors.NavyDeep.copy(alpha = 0.9f))
-                            )
-                        )
-                        .border(1.2.dp, RoyalColors.Gold.copy(alpha = 0.38f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                // Goals are laid over the frosted target strip from the supplied kit.
+                Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    CloudMediaArtwork("ui/frame_goals.webp", R.drawable.home_bottom_nav_bar, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                     level.goals.forEach { goal ->
                         val progress = when {
                             goal.pieceType != null -> state.collectedPieceGoals[goal.pieceType] ?: 0
@@ -577,6 +560,7 @@ fun GameplayScreen(vm: GameViewModel) {
                                 color = if (done) RoyalColors.Emerald else RoyalColors.Cream
                             )
                         }
+                    }
                     }
                 }
 
@@ -648,11 +632,6 @@ fun GameplayScreen(vm: GameViewModel) {
                                             if (!inside) {
                                                 Spacer(modifier = Modifier.size(cellSize))
                                             } else {
-                                                val tileBg = if ((r + c) % 2 == 0) {
-                                                    RoyalColors.NavyElevated.copy(alpha = 0.78f)
-                                                } else {
-                                                    RoyalColors.NavyCard.copy(alpha = 0.9f)
-                                                }
                                                 val tileBorder = when {
                                                     isSelected -> RoyalColors.GoldBright
                                                     isHinted -> RoyalColors.Emerald
@@ -668,14 +647,6 @@ fun GameplayScreen(vm: GameViewModel) {
                                                         .size(cellSize)
                                                         .padding(1.5.dp)
                                                         .clip(RoundedCornerShape(8.dp))
-                                                        .background(
-                                                            Brush.verticalGradient(
-                                                                listOf(
-                                                                    tileBg,
-                                                                    RoyalColors.NavyDeep.copy(alpha = 0.88f)
-                                                                )
-                                                            )
-                                                        )
                                                         .border(
                                                             width = if (isSelected || isHinted) 2.dp else 1.dp,
                                                             color = tileBorder,
@@ -717,6 +688,7 @@ fun GameplayScreen(vm: GameViewModel) {
                                                         .testTag("board_cell_${r}_${c}"),
                                                     contentAlignment = Alignment.Center
                                                 ) {
+                                                    CloudMediaArtwork("pieces/tile_base.webp", R.drawable.ext_frame_board_gold, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
                                                     if (isPortalIn || isPortalOut) {
                                                         PortalBeaconArtwork(
                                                             isEntry = isPortalIn,
@@ -824,12 +796,7 @@ fun GameplayScreen(vm: GameViewModel) {
                             }
 
                             // LAYER 5: External Gold-and-Purple Royal Frame Overlay (non-interactive, preserves exact board bounds)
-                            Image(
-                                painter = painterResource(R.drawable.ext_frame_board_gold),
-                                contentDescription = null,
-                                contentScale = ContentScale.FillBounds,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            CloudMediaArtwork("ui/frame_board.webp", R.drawable.ext_frame_board_gold, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                         }
                     }
                     // Center-board celebratory Combo / Fever Ribbon (spring pop with ext_combo_ribbon)
@@ -934,19 +901,14 @@ fun GameplayScreen(vm: GameViewModel) {
                     }
                 }
 
-                // Bottom Circular Power-Ups Dock (External Mdweller Purple & Gold Bar + Gold-Bezel Sockets)
+                // Bottom royal booster dock.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
                         .border(1.5.dp, RoyalColors.Gold.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.ext_bar_purple_top),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.matchParentSize()
-                    )
+                    CloudMediaArtwork("ui/frame_tray.webp", R.drawable.ext_bar_purple_top, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
