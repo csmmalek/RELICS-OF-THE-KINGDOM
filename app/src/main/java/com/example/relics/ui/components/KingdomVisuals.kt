@@ -24,11 +24,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.Crossfade
 import com.example.relics.data.CloudBackgrounds
+import com.example.relics.storage.CloudMediaPackManager
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,13 +97,21 @@ fun RoyalAnimatedBackground(
                 )
             )
     ) {
+        val ctx = LocalContext.current
+        val mediaInstalled by CloudMediaPackManager.state.collectAsState()
+        val downloadedScene by produceState<ImageBitmap?>(null, mediaInstalled.installed) {
+            value = if (mediaInstalled.installed) withContext(Dispatchers.IO) {
+                CloudMediaPackManager.assetFile(ctx, "hub/bg_castle.jpg")?.let { file ->
+                    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+                }
+            } else null
+        }
         if (sceneRes != null) {
-            Image(
-                painter = painterResource(sceneRes),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            if (downloadedScene != null) {
+                Image(bitmap = downloadedScene!!, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Image(painter = painterResource(sceneRes), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
         }
         if (cloudBgIndex != null) {
             val ctx = LocalContext.current
