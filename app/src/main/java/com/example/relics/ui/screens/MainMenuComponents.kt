@@ -68,7 +68,6 @@ import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.storage.rememberRemoteEventBitmap
-import com.example.relics.ui.components.CloudMediaArtwork
 import com.example.relics.ui.theme.RoyalColors
 
 /**
@@ -189,39 +188,6 @@ internal fun rememberPulseScale(
 }
 
 @Composable
-private fun HomeCloudIcon(
-    @DrawableRes res: Int,
-    description: String?,
-    modifier: Modifier
-) {
-    val path = when (res) {
-        R.drawable.home_ic_ra_coin -> "hub/coin_gold.webp"
-        R.drawable.home_ic_rs_cash -> "hub/cash.webp"
-        R.drawable.home_ic_star_coin -> "hub/star_gold.webp"
-        R.drawable.home_ic_castle_map, R.drawable.home_ic_nav_home -> "hub/castle_small.webp"
-        R.drawable.home_ic_rescue_sword -> "hub/sword.webp"
-        R.drawable.home_ic_online_trophy, R.drawable.home_ic_nav_trophies -> "hub/trophy_blue.webp"
-        R.drawable.home_ic_live_compass -> "hub/compass.webp"
-        R.drawable.home_ic_vault_chest, R.drawable.home_ic_daily_chest -> "hub/chest_gold.webp"
-        R.drawable.home_ic_pass_ticket -> "hub/ticket.webp"
-        R.drawable.home_ic_album_book, R.drawable.home_ic_nav_cards -> "hub/cards.webp"
-        R.drawable.home_ic_shop_cart, R.drawable.home_ic_nav_shop -> "hub/cart.webp"
-        R.drawable.home_ic_quests_scroll, R.drawable.home_ic_nav_quests -> "hub/scroll.webp"
-        R.drawable.home_ic_relic_hall -> "hub/chest_gems.webp"
-        R.drawable.home_ic_mailbox_letter -> "hub/envelope.webp"
-        R.drawable.home_ic_redeem_gift -> "hub/gift.webp"
-        R.drawable.home_ic_support_heart -> "hub/heart_frame.webp"
-        R.drawable.home_ic_play_star -> "hub/hero_crown.webp"
-        else -> null
-    }
-    if (path == null) {
-        Image(painter = painterResource(res), contentDescription = description, contentScale = ContentScale.Fit, modifier = modifier)
-    } else {
-        CloudMediaArtwork(path, res, modifier, description, ContentScale.Fit)
-    }
-}
-
-@Composable
 internal fun RoyalCurrencyBarPill(
     @DrawableRes barRes: Int,
     @DrawableRes iconRes: Int,
@@ -263,7 +229,12 @@ internal fun RoyalCurrencyBarPill(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(4.dp))
-                HomeCloudIcon(iconRes, null, Modifier.size(24.dp))
+                Image(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
     }
@@ -289,9 +260,9 @@ internal fun HomeStatusScrollBanner(
             ),
         contentAlignment = Alignment.Center
     ) {
-        CloudMediaArtwork(
-            path = "ice/ice_banner.webp",
-            fallbackRes = R.drawable.home_bar_status_scroll,
+        Image(
+            painter = painterResource(R.drawable.home_bar_status_scroll),
+            contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.matchParentSize()
         )
@@ -363,7 +334,12 @@ internal fun RoyalSpriteActionButton(
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
-        Image(painter = painterResource(frameRes), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        Image(
+            painter = painterResource(frameRes),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -371,7 +347,12 @@ internal fun RoyalSpriteActionButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-                HomeCloudIcon(iconRes, null, Modifier.size(26.dp))
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(26.dp)
+            )
             Spacer(Modifier.width(7.dp))
             Text(
                 text = text,
@@ -428,9 +409,9 @@ internal fun RoyalEventStripButton(
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
-        CloudMediaArtwork(
-            path = "ice/ice_plate_wide.webp",
-            fallbackRes = frameRes,
+        Image(
+            painter = painterResource(frameRes),
+            contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize()
         )
@@ -440,7 +421,12 @@ internal fun RoyalEventStripButton(
                 .padding(top = 8.dp, bottom = 5.dp, start = 11.dp, end = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            HomeCloudIcon(iconRes, null, Modifier.size(30.dp))
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(30.dp)
+            )
             Spacer(Modifier.width(7.dp))
             Text(
                 text = title,
@@ -521,9 +507,9 @@ internal fun RoyalMenuGridCard(
             )
             .testTag(testTag)
     ) {
-        CloudMediaArtwork(
-            path = "ice/ice_frame_royal.webp",
-            fallbackRes = frameRes,
+        Image(
+            painter = painterResource(frameRes),
+            contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize()
         )
@@ -534,10 +520,13 @@ internal fun RoyalMenuGridCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            HomeCloudIcon(
-                iconRes,
-                title,
-                Modifier.weight(1f).size(iconSize)
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = title,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .weight(1f)
+                    .size(iconSize)
             )
             Spacer(Modifier.height(3.dp))
             Text(
@@ -605,9 +594,9 @@ internal fun HomeBottomNav(
     )
 
     val tabs = listOf(
+        NavTab(if (isAr) "الرئيسية" else "Home", R.drawable.home_ic_nav_home, 0, "nav_home", true) {},
         NavTab(if (isAr) "المهام" else "Quests", R.drawable.home_ic_nav_quests, questsBadge, "nav_quests", false, onQuests),
         NavTab(if (isAr) "البطاقات" else "Cards", R.drawable.home_ic_nav_cards, 0, "nav_cards", false, onCards),
-        NavTab(if (isAr) "الرئيسية" else "Home", R.drawable.home_ic_nav_home, 0, "nav_home", true) {},
         NavTab(if (isAr) "الإنجازات" else "Trophies", R.drawable.home_ic_nav_trophies, achievementsBadge, "nav_achievements", false, onAchievements),
         NavTab(if (isAr) "المتجر" else "Shop", R.drawable.home_ic_nav_shop, 0, "nav_shop", false, onShop)
     )
@@ -620,9 +609,9 @@ internal fun HomeBottomNav(
             .height(74.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        CloudMediaArtwork(
-            path = "ice/ice_banner.webp",
-            fallbackRes = R.drawable.home_bottom_nav_bar,
+        Image(
+            painter = painterResource(R.drawable.home_bottom_nav_bar),
+            contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize()
         )
@@ -676,18 +665,12 @@ internal fun HomeBottomNav(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        if (t.selected) {
-                            Box(
-                                modifier = Modifier.size(48.dp).clip(CircleShape)
-                                    .background(Brush.verticalGradient(listOf(RoyalColors.Cyan, RoyalColors.NavyCard)))
-                                    .border(2.dp, RoyalColors.GoldBright, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                HomeCloudIcon(t.iconRes, t.label, Modifier.size(32.dp))
-                            }
-                        } else {
-                            HomeCloudIcon(t.iconRes, t.label, Modifier.size(26.dp))
-                        }
+                        Image(
+                            painter = painterResource(t.iconRes),
+                            contentDescription = t.label,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(if (t.selected) 30.dp else 26.dp)
+                        )
                         Text(
                             text = t.label,
                             style = MaterialTheme.typography.labelSmall.copy(

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -69,7 +68,6 @@ import com.example.relics.data.LevelCatalog
 import com.example.relics.model.CloudUiState
 import com.example.relics.model.GameLanguage
 import com.example.relics.ui.components.RoyalAnimatedBackground
-import com.example.relics.ui.components.CloudMediaArtwork
 import com.example.relics.ui.components.RoyalCircleIconButton
 import com.example.relics.ui.components.RoyalPanel
 import com.example.relics.ui.theme.RoyalColors
@@ -148,13 +146,16 @@ fun DeveloperConsoleScreen(vm: GameViewModel) {
                     testTag = "studio_back_button"
                 )
 
-                Box(
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).heightIn(min = 58.dp),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = RoyalColors.NavyCard.copy(alpha = 0.94f),
+                    border = BorderStroke(1.5.dp, RoyalColors.GoldBright.copy(alpha = 0.85f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
                 ) {
-                    CloudMediaArtwork("ice/ice_banner.webp", R.drawable.ext_bar_purple_bot, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
@@ -495,15 +496,23 @@ private fun RoyalStudioKpiCard(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = Color.Transparent,
-        border = BorderStroke(0.dp, Color.Transparent)
+        color = RoyalColors.NavyCard,
+        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.6f))
     ) {
-        Box {
-            CloudMediaArtwork("ice/ice_plate_md.webp", R.drawable.ext_frame_board_gold, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = accent, maxLines = 1)
-                Text(label, style = MaterialTheme.typography.labelSmall, color = RoyalColors.CreamMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = accent,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = RoyalColors.CreamMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -522,18 +531,13 @@ private fun RoyalStudioDashboardTile(
             .testTag("studio_tile_${item.id}"),
         shape = RoundedCornerShape(18.dp),
         color = Color.Transparent,
-        border = BorderStroke(0.dp, Color.Transparent)
+        border = BorderStroke(1.4.dp, RoyalColors.GoldBright.copy(alpha = 0.68f))
     ) {
         Box(
             modifier = Modifier
-                .background(Brush.horizontalGradient(listOf(RoyalColors.NavySurface, RoyalColors.NavyDeep)))
+                .background(Brush.horizontalGradient(listOf(item.startColor, item.endColor)))
+                .padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
-            CloudMediaArtwork(
-                path = if (item.id == 2) "ui/btn_gold.webp" else "ice/ice_plate_wide.webp",
-                fallbackRes = R.drawable.ext_frame_board_gold,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize()
-            )
             if (item.isLiveBadge) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -549,10 +553,7 @@ private fun RoyalStudioDashboardTile(
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(item.icon, contentDescription = null, tint = RoyalColors.GoldBright, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -589,20 +590,20 @@ private fun RoyalStudioBottomCrownDock(
     onSelect: (Int) -> Unit
 ) {
     Surface(
-        color = Color.Transparent,
-        border = BorderStroke(0.dp, Color.Transparent),
+        color = RoyalColors.NavyDeep.copy(alpha = 0.96f),
+        border = BorderStroke(1.2.dp, RoyalColors.GoldBright.copy(alpha = 0.52f)),
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        Box {
-            CloudMediaArtwork("ice/ice_banner.webp", R.drawable.home_bottom_nav_bar, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             DockIconTab(
                 label = if (isAr) "المراحل" else "Stages",
                 icon = Icons.Filled.CloudUpload,
@@ -656,7 +657,6 @@ private fun RoyalStudioBottomCrownDock(
                 onClick = { onSelect(1) },
                 testTag = "studio_nav_1"
             )
-            }
         }
     }
 }

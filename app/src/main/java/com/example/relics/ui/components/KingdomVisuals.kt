@@ -22,21 +22,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.Crossfade
 import com.example.relics.data.CloudBackgrounds
-import com.example.relics.storage.CloudMediaPackManager
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -100,17 +92,14 @@ fun RoyalAnimatedBackground(
                 )
             )
     ) {
-        val ctx = LocalContext.current
-        val mediaInstalled by CloudMediaPackManager.state.collectAsState()
-        val downloadedScene by produceState<ImageBitmap?>(null, mediaInstalled.installed) {
-            value = if (mediaInstalled.installed) CloudMediaPackManager.loadBitmap(ctx, "hub/bg_castle.jpg") else null
+        if (sceneRes != null) {
+            Image(
+                painter = painterResource(sceneRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
         }
-        Image(
-            painter = painterResource(sceneRes ?: R.drawable.bg_home),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
         if (cloudBgIndex != null) {
             val ctx = LocalContext.current
             val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cloudBgIndex) {
@@ -127,27 +116,7 @@ fun RoyalAnimatedBackground(
                 }
             }
         }
-        if (downloadedScene != null) {
-            Image(bitmap = downloadedScene!!, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-        val snowTransition = rememberInfiniteTransition(label = "winterSnow")
-        val snowPhase by snowTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
-            label = "snowDrift"
-        )
-        Canvas(Modifier.fillMaxSize()) {
-            val phase = if (reduceMotion) 0f else snowPhase
-            for (i in 0 until 34) {
-                val seed = i * 73.17f
-                val y = ((i / 34f + phase * (0.42f + (i % 4) * 0.09f)) % 1f) * size.height
-                val drift = sin(seed + phase * (2f * PI.toFloat())) * (size.width * 0.022f)
-                val x = ((seed * 17f + drift) % size.width).coerceAtLeast(0f)
-                drawCircle(Color.White.copy(alpha = if (i % 5 == 0) 0.30f else 0.15f), if (i % 5 == 0) 2.1.dp.toPx() else 1.2.dp.toPx(), Offset(x, y))
-            }
-        }
-        if (sceneRes == null && downloadedScene == null && graphicsQuality != GraphicsQuality.LOW) {
+        if (sceneRes == null && graphicsQuality != GraphicsQuality.LOW) {
             Image(
                 painter = painterResource(R.drawable.ext_bg_royal_pattern),
                 contentDescription = null,
@@ -163,8 +132,8 @@ fun RoyalAnimatedBackground(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF062344).copy(alpha = if (sceneRes != null || downloadedScene != null) 0.08f else 0.20f),
-                            Color(0xFF061B38).copy(alpha = if (sceneRes != null || downloadedScene != null) 0.35f else 0.44f)
+                            Color(0xFF150A30).copy(alpha = if (sceneRes != null) 0.10f else 0.25f),
+                            Color(0xFF0B1437).copy(alpha = if (sceneRes != null) 0.38f else 0.52f)
                         )
                     )
                 )
@@ -187,17 +156,21 @@ fun KingMascotBadge(
         modifier = modifier.size(48.dp),
         contentAlignment = Alignment.Center
     ) {
-        CloudMediaArtwork(
-            path = "ice/ring_ice.webp",
-            fallbackRes = R.drawable.ext_socket_purple_gold,
+        Image(
+            painter = painterResource(R.drawable.ext_socket_purple_gold),
+            contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize().border(1.8.dp, ringColor, CircleShape)
+            modifier = Modifier
+                .fillMaxSize()
+                .border(1.8.dp, ringColor, CircleShape)
         )
-        CloudMediaArtwork(
-            path = "ice/ic_helmet.webp",
-            fallbackRes = R.drawable.ext_char_royal_knight,
+        Image(
+            painter = painterResource(R.drawable.ext_char_royal_knight),
+            contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.size(34.dp).clip(CircleShape)
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
         )
     }
 }

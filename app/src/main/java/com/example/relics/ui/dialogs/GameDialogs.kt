@@ -39,10 +39,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import com.example.relics.storage.CloudMediaPackManager
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -486,9 +482,6 @@ fun SettingsDialog(vm: GameViewModel) {
     val authError by vm.authErrorMessage.collectAsStateWithLifecycle()
     val authInfo by vm.authInfoMessage.collectAsStateWithLifecycle()
     val otaState by vm.otaState.collectAsStateWithLifecycle()
-    val mediaState by CloudMediaPackManager.state.collectAsStateWithLifecycle()
-    val mediaScope = rememberCoroutineScope()
-    LaunchedEffect(context) { CloudMediaPackManager.refresh(context) }
 
     Dialog(onDismissRequest = { vm.closeSettings() }) {
         RoyalPanel {
@@ -591,38 +584,6 @@ fun SettingsDialog(vm: GameViewModel) {
                         )
                     }
                 }
-
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = RoyalColors.NavyCard,
-                    border = BorderStroke(1.dp, RoyalColors.Emerald.copy(alpha = 0.55f))
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (settings.language == GameLanguage.AR) "موارد اللعبة الإضافية" else "Optional game media", style = MaterialTheme.typography.titleSmall, color = RoyalColors.Cream)
-                        Text(
-                            text = when {
-                                mediaState.downloading -> (if (settings.language == GameLanguage.AR) "جارٍ التنزيل: " else "Downloading: ") + "${mediaState.progress}%"
-                                mediaState.installed -> if (settings.language == GameLanguage.AR) "الموارد جاهزة للاستخدام دون اتصال" else "Media is ready for offline use"
-                                mediaState.error != null -> mediaState.error!!
-                                else -> if (settings.language == GameLanguage.AR) "نزّل الصور والأصوات الاختيارية عند توفر Wi-Fi." else "Download optional art and sounds when Wi-Fi is available."
-                            },
-                            style = MaterialTheme.typography.bodySmall, color = RoyalColors.CreamMuted
-                        )
-                        RoyalButton(
-                            text = when {
-                                mediaState.downloading -> if (settings.language == GameLanguage.AR) "جارٍ التنزيل ${mediaState.progress}%" else "Downloading ${mediaState.progress}%"
-                                mediaState.installed -> if (settings.language == GameLanguage.AR) "الموارد محمّلة" else "Media downloaded"
-                                else -> if (settings.language == GameLanguage.AR) "تنزيل الموارد (7 MB)" else "Download media (7 MB)"
-                            },
-                            onClick = { mediaScope.launch { CloudMediaPackManager.downloadAndInstall(context) } },
-                            enabled = !mediaState.downloading && !mediaState.installed,
-                            tone = RoyalButtonTone.EMERALD,
-                            icon = Icons.Filled.CloudSync,
-                            testTag = "settings_download_media_button"
-                        )
-                    }
-                }
-
 
                 // GitHub OTA status & Sync
                 val sourceLabel = when (otaState.sourceLabel) {

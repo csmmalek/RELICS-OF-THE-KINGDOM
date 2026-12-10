@@ -59,15 +59,6 @@ fun pieceDrawableRes(type: PieceType): Int = when (type) {
     PieceType.ENERGY_FLAME -> R.drawable.ext_piece_ruby_gem
 }
 
-private fun pieceAssetPath(type: PieceType): String = when (type) {
-    PieceType.ROYAL_SHIELD -> "pieces/tile_butterfly.webp"
-    PieceType.GOLDEN_CROWN -> "pieces/tile_crown.webp"
-    PieceType.BATTLE_AXE -> "pieces/helmet.webp"
-    PieceType.MAGIC_POTION -> "pieces/orb.webp"
-    PieceType.ROYAL_BANNER -> "pieces/tile_leaf.webp"
-    PieceType.ENERGY_FLAME -> "pieces/tile_gem.webp"
-}
-
 @DrawableRes
 fun powerUpDrawableRes(powerUp: PowerUpType): Int = when (powerUp) {
     PowerUpType.ROYAL_HAMMER -> R.drawable.ext_sp_hammer
@@ -223,30 +214,30 @@ fun PieceArtwork(
 
         when (piece.special) {
             SpecialType.KINGS_SEAL -> {
-                CloudSpriteAnimation(
-                    sprite = CloudSprite.ORB_IDLE,
-                    fallbackRes = R.drawable.ext_sp_rainbow_orb,
-                    reduceMotion = reduceMotion,
+                Image(
+                    painter = painterResource(R.drawable.ext_sp_rainbow_orb),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
                     modifier = layerModifier.graphicsLayer {
                         rotationZ = 0f
                     }
                 )
             }
             SpecialType.SIEGE_BOMB -> {
-                CloudSpriteAnimation(
-                    sprite = CloudSprite.TNT_FUSE,
-                    fallbackRes = R.drawable.ext_sp_bomb,
-                    reduceMotion = reduceMotion,
+                Image(
+                    painter = painterResource(R.drawable.ext_sp_bomb),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
                     modifier = layerModifier.scale(if (reduceMotion) 1f else 0.96f + 0.05f * pulsePhase)
                 )
             }
             SpecialType.LIGHTNING_H, SpecialType.LIGHTNING_V -> {
                 val isHoriz = piece.special == SpecialType.LIGHTNING_H
                 val thrust = if (reduceMotion) 0f else s1 * 2.2f
-                CloudSpriteAnimation(
-                    sprite = CloudSprite.ROCKET_TAKEOFF,
-                    fallbackRes = R.drawable.ext_sp_rocket,
-                    reduceMotion = reduceMotion,
+                Image(
+                    painter = painterResource(R.drawable.ext_sp_rocket),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
                     modifier = layerModifier.graphicsLayer {
                         rotationZ = if (isHoriz) 90f else 0f
                         if (isHoriz) translationX = thrust * density else translationY = thrust * density
@@ -274,7 +265,12 @@ fun PieceArtwork(
                             }
                         }
                     }
-                    CloudMediaArtwork(pieceAssetPath(piece.type), pieceDrawableRes(piece.type), Modifier.fillMaxSize(0.72f))
+                    Image(
+                        painter = painterResource(pieceDrawableRes(piece.type)),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(0.72f)
+                    )
                     Image(
                         painter = painterResource(R.drawable.ext_ic_medal),
                         contentDescription = null,
@@ -286,7 +282,12 @@ fun PieceArtwork(
                 }
             }
             SpecialType.NONE -> {
-                CloudMediaArtwork(pieceAssetPath(piece.type), pieceDrawableRes(piece.type), layerModifier)
+                Image(
+                    painter = painterResource(pieceDrawableRes(piece.type)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = layerModifier
+                )
             }
         }
     }
@@ -375,13 +376,12 @@ fun PowerUpArtwork(
         }
     }
 
-    val cloudPath = when (powerUp) {
-        PowerUpType.ROYAL_HAMMER -> "pieces/booster_hammer.png"
-        PowerUpType.SIEGE_BOMB -> "pieces/booster_tnt.png"
-        PowerUpType.LIGHTNING_SWORD -> "pieces/booster_rocket.png"
-        PowerUpType.KINGS_SEAL -> "pieces/booster_orb.png"
-    }
-    CloudMediaArtwork(cloudPath, powerUpDrawableRes(powerUp), motionModifier, contentDescription)
+    Image(
+        painter = painterResource(powerUpDrawableRes(powerUp)),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Fit,
+        modifier = motionModifier
+    )
 }
 
 @Composable
@@ -403,9 +403,9 @@ fun TreasureChestArt(
         bob = anim
     }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        CloudMediaArtwork(
-            path = "hub/chest_gold.webp",
-            fallbackRes = R.drawable.ext_chest_closed,
+        Image(
+            painter = painterResource(R.drawable.ext_chest_closed),
+            contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize(0.95f)
@@ -433,23 +433,15 @@ fun ObstacleOverlayArtwork(
         ObstacleType.MOVING_HAZARD -> R.drawable.ext_obs_crate_tnt
         ObstacleType.NONE -> return
     }
-    val cloudPath = when (obstacle) {
-        ObstacleType.ICE -> "pieces/ice.webp"
-        ObstacleType.CRATE_1, ObstacleType.CRATE_2, ObstacleType.MOVING_HAZARD -> "pieces/crate.webp"
-        ObstacleType.ROYAL_LOCK, ObstacleType.MONSTER_BLOCKER -> "pieces/chain.webp"
-        ObstacleType.STONE_BARRIER -> "pieces/stone.webp"
-        ObstacleType.MAGICAL_SEAL -> "pieces/shield.webp"
-        ObstacleType.FIRE_CELL, ObstacleType.WATER_CELL, ObstacleType.NONE -> "pieces/ice.webp"
-    }
     val fillAlpha = when (obstacle) {
         ObstacleType.ICE -> 0.80f
         ObstacleType.ROYAL_LOCK, ObstacleType.FIRE_CELL, ObstacleType.WATER_CELL -> 0.92f
         else -> 1f
     }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CloudMediaArtwork(
-            path = cloudPath,
-            fallbackRes = resId,
+        Image(
+            painter = painterResource(resId),
+            contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize(0.94f)
@@ -478,20 +470,45 @@ fun GoalBadgeIcon(
     ) {
         when {
             goal.pieceType != null -> {
-                CloudMediaArtwork(pieceAssetPath(goal.pieceType), pieceDrawableRes(goal.pieceType), Modifier.fillMaxSize())
+                Image(
+                    painter = painterResource(pieceDrawableRes(goal.pieceType)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             goal.obstacleKind == ObstacleGoalKind.CHEST -> TreasureChestArt(reduceMotion = true, modifier = Modifier.fillMaxSize())
             goal.obstacleKind == ObstacleGoalKind.ICE -> {
-                CloudMediaArtwork("pieces/ice.webp", R.drawable.ext_obs_ice, Modifier.fillMaxSize())
+                Image(
+                    painter = painterResource(R.drawable.ext_obs_ice),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             goal.obstacleKind == ObstacleGoalKind.FIRE -> {
-                CloudMediaArtwork("pieces/tnt.webp", R.drawable.ext_obs_fire, Modifier.fillMaxSize())
+                Image(
+                    painter = painterResource(R.drawable.ext_obs_fire),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             goal.obstacleKind == ObstacleGoalKind.SEAL -> {
-                CloudMediaArtwork("pieces/shield.webp", R.drawable.ext_ic_shield, Modifier.fillMaxSize())
+                Image(
+                    painter = painterResource(R.drawable.ext_ic_shield),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             goal.obstacleKind == ObstacleGoalKind.LOCK -> {
-                CloudMediaArtwork("pieces/chain.webp", R.drawable.ext_obs_lock, Modifier.fillMaxSize())
+                Image(
+                    painter = painterResource(R.drawable.ext_obs_lock),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             goal.obstacleKind == ObstacleGoalKind.CRATE -> ObstacleOverlayArtwork(ObstacleType.CRATE_1)
             goal.obstacleKind == ObstacleGoalKind.STONE -> ObstacleOverlayArtwork(ObstacleType.STONE_BARRIER)
