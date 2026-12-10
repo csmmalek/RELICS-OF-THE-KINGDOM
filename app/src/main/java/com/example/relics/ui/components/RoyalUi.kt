@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.relics.storage.CloudMediaPackManager
 import com.example.relics.model.PowerUpType
 import com.example.relics.ui.theme.RoyalColors
 
@@ -126,6 +128,12 @@ fun RoyalButton(
         tone == RoyalButtonTone.NAVY -> ColorFilter.tint(Color(0xFF284785), BlendMode.Modulate)
         else -> null
     }
+    val colorFilter: ColorFilter? = when {
+        !enabled -> ColorFilter.tint(Color(0xFF94A0BA), BlendMode.Modulate)
+        tone == RoyalButtonTone.AMETHYST -> ColorFilter.tint(Color(0xFF8C46F7), BlendMode.Modulate)
+        tone == RoyalButtonTone.NAVY -> ColorFilter.tint(Color(0xFF284785), BlendMode.Modulate)
+        else -> null
+    }
     val contentColor: Color = when {
         !enabled -> Color(0xFF2B3854)
         tone == RoyalButtonTone.GOLD -> RoyalColors.NavyDeep
@@ -159,14 +167,18 @@ fun RoyalButton(
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(bgRes),
-            contentDescription = null,
+        val mediaPath = when (tone) {
+            RoyalButtonTone.GOLD -> "ui/btn_gold.webp"
+            RoyalButtonTone.EMERALD -> "ui/btn_green.webp"
+            RoyalButtonTone.CRIMSON -> "ui/btn_ribbon_red.webp"
+            RoyalButtonTone.CYAN, RoyalButtonTone.NAVY, RoyalButtonTone.AMETHYST -> "ice/ice_plate_md.webp"
+        }
+        CloudMediaArtwork(
+            path = mediaPath,
+            fallbackRes = bgRes,
             contentScale = ContentScale.FillBounds,
-            colorFilter = colorFilter,
-            modifier = Modifier
-                .matchParentSize()
-                .alpha(if (enabled) 1f else 0.72f)
+            fallbackColorFilter = colorFilter,
+            modifier = Modifier.matchParentSize().alpha(if (enabled) 1f else 0.72f)
         )
         Row(
             modifier = Modifier
@@ -311,26 +323,34 @@ fun RoyalPanel(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val mediaInstalled by CloudMediaPackManager.state.collectAsState()
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         color = containerColor,
-        border = BorderStroke(2.2.dp, borderColor),
+        border = BorderStroke(if (mediaInstalled.installed) 0.dp else 2.2.dp, if (mediaInstalled.installed) Color.Transparent else borderColor),
         tonalElevation = 8.dp
     ) {
-        Column(
-            modifier = Modifier
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.05f),
-                            Color.Transparent
+        Box {
+            if (mediaInstalled.installed) {
+                CloudMediaArtwork(
+                    path = "ice/ice_frame_royal.webp",
+                    fallbackRes = R.drawable.ext_frame_board_gold,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.04f), Color.Transparent)
                         )
                     )
-                )
-                .padding(contentPadding),
-            content = content
-        )
+                    .padding(contentPadding),
+                content = content
+            )
+        }
     }
 }
 
@@ -345,9 +365,9 @@ fun RoyalCrimsonRibbonHeader(
             .height(52.dp),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(R.drawable.ext_btn_red),
-            contentDescription = null,
+        CloudMediaArtwork(
+            path = "ice/ice_banner.webp",
+            fallbackRes = R.drawable.ext_btn_red,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier
                 .fillMaxWidth(0.90f)
@@ -359,7 +379,7 @@ fun RoyalCrimsonRibbonHeader(
             text = title,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.ExtraBold,
-                shadow = Shadow(color = Color(0xFF5D0A15), offset = Offset(0f, 2f), blurRadius = 3f)
+                shadow = Shadow(color = RoyalColors.NavyDeep, offset = Offset(0f, 2f), blurRadius = 3f)
             ),
             color = Color.White,
             maxLines = 1,
@@ -385,12 +405,7 @@ fun RoyalShopAwningHeader(
                 .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 10.dp, bottomEnd = 10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.ext_bar_purple_bot),
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier.matchParentSize()
-            )
+            CloudMediaArtwork("ice/ice_banner.webp", R.drawable.ext_bar_purple_bot, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = RoyalColors.NavyDeep.copy(alpha = 0.88f),

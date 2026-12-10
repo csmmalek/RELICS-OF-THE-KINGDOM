@@ -66,6 +66,7 @@ import com.example.relics.model.CloudUiState
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.OtaSyncPhase
 import com.example.relics.ui.components.AnimatedAvatarWithFrame
+import com.example.relics.ui.components.CloudMediaArtwork
 import com.example.relics.ui.components.RoyalAnimatedBackground
 import com.example.relics.ui.components.RoyalCircleIconButton
 import com.example.relics.ui.theme.RoyalColors
@@ -640,14 +641,12 @@ private fun RoyalCourtyardHeroCard(
             .height(216.dp)
     ) {
         // Courtyard background cropped inside the ornate royal arch bounds
-        Image(
-            painter = painterResource(R.drawable.hero_royal_courtyard),
+        CloudMediaArtwork(
+            path = "hub/bg_castle.jpg",
+            fallbackRes = R.drawable.hero_royal_courtyard,
             contentDescription = gameTitle,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(16.dp))
+            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 10.dp).clip(RoundedCornerShape(16.dp))
         )
         // Bottom gradient scrim for crisp title contrast
         Box(
@@ -666,9 +665,9 @@ private fun RoyalCourtyardHeroCard(
                 )
         )
         // Transparent-arch cutout gold & purple frame overlay
-        Image(
-            painter = painterResource(R.drawable.home_frame_hero_courtyard),
-            contentDescription = null,
+        CloudMediaArtwork(
+            path = "ice/ice_frame_royal.webp",
+            fallbackRes = R.drawable.home_frame_hero_courtyard,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize()
         )

@@ -9,8 +9,8 @@ object RoyalColors {
     val NavyCard = Color(0xFF142A64)
     val NavyOverlay = Color(0xFF050B20)
 
-    val RoyalPurple = Color(0xFF23256B)
-    val RoyalPurpleDeep = Color(0xFF101342)
+    val RoyalPurple = Color(0xFF164C78)
+    val RoyalPurpleDeep = Color(0xFF092744)
     val Parchment = Color(0xFFFBF3E0)
     val ParchmentBorder = Color(0xFFD9A33A)
 

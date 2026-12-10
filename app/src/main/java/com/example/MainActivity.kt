@@ -21,6 +21,7 @@ import com.example.relics.model.AccountStatus
 import com.example.relics.model.BoardPhase
 import com.example.relics.model.GameLanguage
 import com.example.relics.model.ScreenRoute
+import com.example.relics.storage.CloudMediaPackManager
 import com.example.relics.ui.dialogs.AuthPromptDialog
 import com.example.relics.ui.dialogs.AvatarPickerDialog
 import com.example.relics.ui.dialogs.BannedLockoutGate
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        CloudMediaPackManager.refresh(applicationContext)
         setContent {
             RelicsAppShell(vm = gameViewModel)
         }

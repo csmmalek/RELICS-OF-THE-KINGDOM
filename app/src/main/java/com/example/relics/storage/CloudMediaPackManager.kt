@@ -1,6 +1,9 @@
 package com.example.relics.storage
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,6 +13,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
+import java.util.concurrent.ConcurrentHashMap
 
 /** Optional owner-provided art and audio. Nothing is fetched until the player requests it. */
 object CloudMediaPackManager {
@@ -19,6 +23,7 @@ object CloudMediaPackManager {
     data class State(val installed: Boolean = false, val downloading: Boolean = false, val progress: Int = 0, val error: String? = null)
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState
+    private val bitmapCache = ConcurrentHashMap<String, ImageBitmap>()
 
     fun refresh(context: Context) {
         mutableState.value = mutableState.value.copy(installed = packDir(context).isDirectory, downloading = false, progress = 0, error = null)
@@ -28,6 +33,12 @@ object CloudMediaPackManager {
         if (!relativePath.matches(Regex("[A-Za-z0-9_./ -]+")) || relativePath.contains("..")) return null
         val f = File(packDir(context), "user-media-v1/$relativePath")
         return f.takeIf { it.isFile }
+    }
+
+    suspend fun loadBitmap(context: Context, relativePath: String): ImageBitmap? = withContext(Dispatchers.IO) {
+        bitmapCache[relativePath]?.let { return@withContext it }
+        val file = assetFile(context, relativePath) ?: return@withContext null
+        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()?.also { bitmapCache[relativePath] = it }
     }
 
     suspend fun downloadAndInstall(context: Context) = withContext(Dispatchers.IO) {

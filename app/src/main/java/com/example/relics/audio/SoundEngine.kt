@@ -4,8 +4,15 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
+import android.net.Uri
 import com.example.R
 import com.example.relics.model.GameSettings
+import com.example.relics.storage.CloudMediaPackManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 enum class SoundEffect(val rawResId: Int) {
     UI_CLICK(R.raw.sfx_ui_click),
@@ -45,7 +52,9 @@ class SoundEngine(private val context: Context) {
     private val soundPool: SoundPool
     private val loadedIds = mutableMapOf<SoundEffect, Int>()
     private val readyIds = hashSetOf<Int>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var musicPlayer: MediaPlayer? = null
+    private var cloudMusicFile: java.io.File? = null
     private var settings: GameSettings = GameSettings()
     private var isMusicPausedByLifecycle = false
 
@@ -65,6 +74,39 @@ class SoundEngine(private val context: Context) {
             runCatching {
                 val id = soundPool.load(appContext, effect.rawResId, 1)
                 loadedIds[effect] = id
+            }
+        }
+        scope.launch {
+            var wasInstalled = false
+            CloudMediaPackManager.state.collect { pack ->
+                if (pack.installed && !wasInstalled) {
+                    cloudMusicFile = CloudMediaPackManager.assetFile(appContext, "audio/music_ice_loop.mp3")
+                    mapOf(
+                        SoundEffect.UI_CLICK to "audio/ui_click.mp3",
+                        SoundEffect.PANEL_OPEN to "audio/bell_unlock.mp3",
+                        SoundEffect.MATCH_3 to "audio/match_1.mp3",
+                        SoundEffect.MATCH_4 to "audio/match_2.mp3",
+                        SoundEffect.MATCH_5 to "audio/match_3.mp3",
+                        SoundEffect.CASCADE_COMBO to "audio/combo_fire.mp3",
+                        SoundEffect.HAMMER to "audio/wood_hit.mp3",
+                        SoundEffect.BOMB to "audio/tnt_explode.mp3",
+                        SoundEffect.LIGHTNING to "audio/rocket_launch.mp3",
+                        SoundEffect.VICTORY to "audio/win_fantasy.mp3",
+                        SoundEffect.REWARD to "audio/bonus.mp3"
+                    ).forEach { (effect, path) ->
+                        CloudMediaPackManager.assetFile(appContext, path)?.let { file ->
+                            val newId = soundPool.load(file.absolutePath, 1)
+                            loadedIds.put(effect, newId)?.let { previous ->
+                                readyIds.remove(previous)
+                                soundPool.unload(previous)
+                            }
+                        }
+                    }
+                    runCatching { musicPlayer?.release() }
+                    musicPlayer = null
+                    syncMusicPlayback()
+                }
+                wasInstalled = pack.installed
             }
         }
     }
@@ -100,7 +142,9 @@ class SoundEngine(private val context: Context) {
             return
         }
         val player = musicPlayer ?: runCatching {
-            MediaPlayer.create(appContext, R.raw.music_royal_kingdom)?.apply {
+            val cloudFile = cloudMusicFile ?: CloudMediaPackManager.assetFile(appContext, "audio/music_ice_loop.mp3")
+            (if (cloudFile != null) MediaPlayer.create(appContext, Uri.fromFile(cloudFile))
+            else MediaPlayer.create(appContext, R.raw.music_royal_kingdom))?.apply {
                 isLooping = true
             }
         }.getOrNull().also { musicPlayer = it } ?: return
@@ -137,6 +181,7 @@ class SoundEngine(private val context: Context) {
     }
 
     fun release() {
+        scope.cancel()
         runCatching { musicPlayer?.release() }
         musicPlayer = null
         runCatching { soundPool.release() }
