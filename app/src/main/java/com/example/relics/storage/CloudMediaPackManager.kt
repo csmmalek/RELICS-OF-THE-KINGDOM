@@ -17,9 +17,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Optional owner-provided art and audio. Nothing is fetched until the player requests it. */
 object CloudMediaPackManager {
-    private const val VERSION = "v1"
-    private const val SHA256 = "5c451f8241a3087de32059a3888d6ea66eb017eb6eeb4a0ce71dda06cd5423f1"
-    private const val PACK_URL = "https://raw.githubusercontent.com/csmmalek/RELICS-OF-THE-KINGDOM/feature/cloud-media-pack/cloud-assets/game-media-v1.zip"
+    // v2 has a clean archive root (user-media-v1/), matching assetFile() below.
+    private const val VERSION = "v2"
+    private const val SHA256 = "d670e24a558aee9c3c521443028c87cbe4131855c36978041bbb1c9fda9936bd"
+    private const val PACK_URL = "https://raw.githubusercontent.com/csmmalek/RELICS-OF-THE-KINGDOM/feature/cloud-media-pack/cloud-assets/game-media-v2.zip"
     data class State(val installed: Boolean = false, val downloading: Boolean = false, val progress: Int = 0, val error: String? = null)
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState
