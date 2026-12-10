@@ -68,6 +68,7 @@ import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.relics.model.FeaturedCampaignSpec
 import com.example.relics.storage.rememberRemoteEventBitmap
+import com.example.relics.ui.components.CloudMediaArtwork
 import com.example.relics.ui.theme.RoyalColors
 
 /**

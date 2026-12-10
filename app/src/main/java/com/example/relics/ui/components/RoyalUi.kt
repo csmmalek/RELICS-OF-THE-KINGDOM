@@ -128,12 +128,6 @@ fun RoyalButton(
         tone == RoyalButtonTone.NAVY -> ColorFilter.tint(Color(0xFF284785), BlendMode.Modulate)
         else -> null
     }
-    val colorFilter: ColorFilter? = when {
-        !enabled -> ColorFilter.tint(Color(0xFF94A0BA), BlendMode.Modulate)
-        tone == RoyalButtonTone.AMETHYST -> ColorFilter.tint(Color(0xFF8C46F7), BlendMode.Modulate)
-        tone == RoyalButtonTone.NAVY -> ColorFilter.tint(Color(0xFF284785), BlendMode.Modulate)
-        else -> null
-    }
     val contentColor: Color = when {
         !enabled -> Color(0xFF2B3854)
         tone == RoyalButtonTone.GOLD -> RoyalColors.NavyDeep

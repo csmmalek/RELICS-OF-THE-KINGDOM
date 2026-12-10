@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.drawCircle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.Crossfade
 import com.example.relics.data.CloudBackgrounds
