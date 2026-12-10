@@ -605,9 +605,9 @@ internal fun HomeBottomNav(
     )
 
     val tabs = listOf(
-        NavTab(if (isAr) "الرئيسية" else "Home", R.drawable.home_ic_nav_home, 0, "nav_home", true) {},
         NavTab(if (isAr) "المهام" else "Quests", R.drawable.home_ic_nav_quests, questsBadge, "nav_quests", false, onQuests),
         NavTab(if (isAr) "البطاقات" else "Cards", R.drawable.home_ic_nav_cards, 0, "nav_cards", false, onCards),
+        NavTab(if (isAr) "الرئيسية" else "Home", R.drawable.home_ic_nav_home, 0, "nav_home", true) {},
         NavTab(if (isAr) "الإنجازات" else "Trophies", R.drawable.home_ic_nav_trophies, achievementsBadge, "nav_achievements", false, onAchievements),
         NavTab(if (isAr) "المتجر" else "Shop", R.drawable.home_ic_nav_shop, 0, "nav_shop", false, onShop)
     )
@@ -676,7 +676,18 @@ internal fun HomeBottomNav(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        HomeCloudIcon(t.iconRes, t.label, Modifier.size(if (t.selected) 30.dp else 26.dp))
+                        if (t.selected) {
+                            Box(
+                                modifier = Modifier.size(48.dp).clip(CircleShape)
+                                    .background(Brush.verticalGradient(listOf(RoyalColors.Cyan, RoyalColors.NavyCard)))
+                                    .border(2.dp, RoyalColors.GoldBright, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                HomeCloudIcon(t.iconRes, t.label, Modifier.size(32.dp))
+                            }
+                        } else {
+                            HomeCloudIcon(t.iconRes, t.label, Modifier.size(26.dp))
+                        }
                         Text(
                             text = t.label,
                             style = MaterialTheme.typography.labelSmall.copy(

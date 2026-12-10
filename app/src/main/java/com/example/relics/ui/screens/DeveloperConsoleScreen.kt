@@ -147,16 +147,13 @@ fun DeveloperConsoleScreen(vm: GameViewModel) {
                     testTag = "studio_back_button"
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = RoyalColors.NavyCard.copy(alpha = 0.94f),
-                    border = BorderStroke(1.5.dp, RoyalColors.GoldBright.copy(alpha = 0.85f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
+                Box(
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).heightIn(min = 58.dp),
+                    contentAlignment = Alignment.Center
                 ) {
+                    CloudMediaArtwork("ice/ice_banner.webp", R.drawable.ext_bar_purple_bot, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
