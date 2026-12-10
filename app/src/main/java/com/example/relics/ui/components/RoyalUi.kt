@@ -37,7 +37,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,7 +61,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.relics.storage.CloudMediaPackManager
 import com.example.relics.model.PowerUpType
 import com.example.relics.ui.theme.RoyalColors
 
@@ -317,23 +315,20 @@ fun RoyalPanel(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val mediaInstalled by CloudMediaPackManager.state.collectAsState()
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
-        color = containerColor,
-        border = BorderStroke(if (mediaInstalled.installed) 0.dp else 2.2.dp, if (mediaInstalled.installed) Color.Transparent else borderColor),
+        color = Color.Transparent,
+        border = BorderStroke(0.dp, Color.Transparent),
         tonalElevation = 8.dp
     ) {
         Box {
-            if (mediaInstalled.installed) {
-                CloudMediaArtwork(
-                    path = "ice/ice_frame_royal.webp",
-                    fallbackRes = R.drawable.ext_frame_board_gold,
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            CloudMediaArtwork(
+                path = "ice/ice_frame_royal.webp",
+                fallbackRes = R.drawable.ext_frame_board_gold,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
+            )
             Column(
                 modifier = Modifier
                     .background(

@@ -27,7 +27,7 @@ fun CloudMediaArtwork(
     val context = LocalContext.current
     val packState by CloudMediaPackManager.state.collectAsStateWithLifecycle()
     val bitmap by produceState<ImageBitmap?>(null, path, packState.installed) {
-        value = if (packState.installed) CloudMediaPackManager.loadBitmap(context, path) else null
+        value = CloudMediaPackManager.loadBitmap(context, path)
     }
     if (bitmap != null) {
         Image(bitmap = bitmap!!, contentDescription = contentDescription, contentScale = contentScale, modifier = modifier)

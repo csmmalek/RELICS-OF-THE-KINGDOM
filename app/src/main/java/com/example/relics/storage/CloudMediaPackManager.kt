@@ -17,10 +17,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Optional owner-provided art and audio. Nothing is fetched until the player requests it. */
 object CloudMediaPackManager {
-    // v2 has a clean archive root (user-media-v1/), matching assetFile() below.
-    private const val VERSION = "v2"
-    private const val SHA256 = "d670e24a558aee9c3c521443028c87cbe4131855c36978041bbb1c9fda9936bd"
-    private const val PACK_URL = "https://raw.githubusercontent.com/csmmalek/RELICS-OF-THE-KINGDOM/feature/cloud-media-pack/cloud-assets/game-media-v2.zip"
+    // Only backgrounds and collection cards are remote; all game UI art is bundled.
+    private const val VERSION = "v4"
+    private const val SHA256 = "96c4e1c0e4d2512d516c84bbb2627de7ff14b9b28f1ee444e32cd165b653d3da"
+    private const val PACK_URL = "https://raw.githubusercontent.com/csmmalek/RELICS-OF-THE-KINGDOM/feature/cloud-media-pack/cloud-assets/game-media-v4.zip"
     data class State(val installed: Boolean = false, val downloading: Boolean = false, val progress: Int = 0, val error: String? = null)
     private val mutableState = MutableStateFlow(State())
     val state: StateFlow<State> = mutableState
@@ -36,10 +36,19 @@ object CloudMediaPackManager {
         return f.takeIf { it.isFile }
     }
 
+    fun isCloudAsset(relativePath: String): Boolean =
+        relativePath.startsWith("cards/") || relativePath in setOf(
+            "hub/bg_castle.jpg", "ui/bg_ambient.webp", "ui/water_bg.webp"
+        )
+
     suspend fun loadBitmap(context: Context, relativePath: String): ImageBitmap? = withContext(Dispatchers.IO) {
         bitmapCache[relativePath]?.let { return@withContext it }
-        val file = assetFile(context, relativePath) ?: return@withContext null
-        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()?.also { bitmapCache[relativePath] = it }
+        val bitmap = if (isCloudAsset(relativePath)) {
+            assetFile(context, relativePath)?.let { BitmapFactory.decodeFile(it.absolutePath) }
+        } else {
+            runCatching { context.assets.open("user-media-v1/$relativePath").use { input -> BitmapFactory.decodeStream(input) } }.getOrNull()
+        }
+        bitmap?.asImageBitmap()?.also { bitmapCache[relativePath] = it }
     }
 
     suspend fun downloadAndInstall(context: Context) = withContext(Dispatchers.IO) {

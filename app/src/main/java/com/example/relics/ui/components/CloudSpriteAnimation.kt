@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.relics.storage.CloudMediaPackManager
 import kotlin.math.roundToInt
 
@@ -53,9 +52,8 @@ fun CloudSpriteAnimation(
         }
     }
     val context = LocalContext.current
-    val pack by CloudMediaPackManager.state.collectAsStateWithLifecycle()
-    val bitmap by produceState<ImageBitmap?>(null, pack.installed, path) {
-        value = if (pack.installed) CloudMediaPackManager.loadBitmap(context, path) else null
+    val bitmap by produceState<ImageBitmap?>(null, path) {
+        value = CloudMediaPackManager.loadBitmap(context, path)
     }
     if (bitmap == null) {
         Image(painter = painterResource(fallbackRes), contentDescription = null, modifier = modifier)

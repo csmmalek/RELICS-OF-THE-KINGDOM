@@ -494,15 +494,14 @@ private fun RoyalStudioKpiCard(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    val mediaInstalled by com.example.relics.storage.CloudMediaPackManager.state.collectAsStateWithLifecycle()
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = if (mediaInstalled.installed) Color.Transparent else RoyalColors.NavyCard,
-        border = BorderStroke(if (mediaInstalled.installed) 0.dp else 1.2.dp, accent.copy(alpha = 0.6f))
+        color = Color.Transparent,
+        border = BorderStroke(0.dp, Color.Transparent)
     ) {
         Box {
-            if (mediaInstalled.installed) CloudMediaArtwork("ice/ice_plate_md.webp", R.drawable.ext_frame_board_gold, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            CloudMediaArtwork("ice/ice_plate_md.webp", R.drawable.ext_frame_board_gold, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(value, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = accent, maxLines = 1)
                 Text(label, style = MaterialTheme.typography.labelSmall, color = RoyalColors.CreamMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -518,7 +517,6 @@ private fun RoyalStudioDashboardTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val mediaInstalled by com.example.relics.storage.CloudMediaPackManager.state.collectAsStateWithLifecycle()
     Surface(
         onClick = onClick,
         modifier = modifier
@@ -526,20 +524,18 @@ private fun RoyalStudioDashboardTile(
             .testTag("studio_tile_${item.id}"),
         shape = RoundedCornerShape(18.dp),
         color = Color.Transparent,
-        border = BorderStroke(if (mediaInstalled.installed) 0.dp else 1.4.dp, RoyalColors.GoldBright.copy(alpha = 0.68f))
+        border = BorderStroke(0.dp, Color.Transparent)
     ) {
         Box(
             modifier = Modifier
                 .background(Brush.horizontalGradient(listOf(RoyalColors.NavySurface, RoyalColors.NavyDeep)))
         ) {
-            if (mediaInstalled.installed) {
-                CloudMediaArtwork(
-                    path = if (item.id == 2) "ui/btn_gold.webp" else "ice/ice_plate_wide.webp",
-                    fallbackRes = R.drawable.ext_frame_board_gold,
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            CloudMediaArtwork(
+                path = if (item.id == 2) "ui/btn_gold.webp" else "ice/ice_plate_wide.webp",
+                fallbackRes = R.drawable.ext_frame_board_gold,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier.fillMaxSize()
+            )
             if (item.isLiveBadge) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -594,17 +590,16 @@ private fun RoyalStudioBottomCrownDock(
     isAr: Boolean,
     onSelect: (Int) -> Unit
 ) {
-    val mediaInstalled by com.example.relics.storage.CloudMediaPackManager.state.collectAsStateWithLifecycle()
     Surface(
-        color = if (mediaInstalled.installed) Color.Transparent else RoyalColors.NavyDeep.copy(alpha = 0.96f),
-        border = BorderStroke(if (mediaInstalled.installed) 0.dp else 1.2.dp, RoyalColors.GoldBright.copy(alpha = 0.52f)),
+        color = Color.Transparent,
+        border = BorderStroke(0.dp, Color.Transparent),
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
         Box {
-            if (mediaInstalled.installed) CloudMediaArtwork("ice/ice_banner.webp", R.drawable.home_bottom_nav_bar, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            CloudMediaArtwork("ice/ice_banner.webp", R.drawable.home_bottom_nav_bar, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
