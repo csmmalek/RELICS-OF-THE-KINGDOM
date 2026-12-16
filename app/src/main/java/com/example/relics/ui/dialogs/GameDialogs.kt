@@ -54,6 +54,8 @@ import com.example.relics.model.OtaSyncPhase
 import com.example.relics.model.PowerUpType
 import com.example.relics.ui.components.PowerUpArtwork
 import com.example.relics.ui.components.RoyalButton
+import com.example.relics.data.CloudBackgrounds
+import com.example.relics.data.AlbumDownloadPhase
 import com.example.relics.ui.components.RoyalButtonTone
 import com.example.relics.ui.components.RoyalCrimsonRibbonHeader
 import com.example.relics.ui.components.RoyalDialogHeader
@@ -482,6 +484,11 @@ fun SettingsDialog(vm: GameViewModel) {
     val authError by vm.authErrorMessage.collectAsStateWithLifecycle()
     val authInfo by vm.authInfoMessage.collectAsStateWithLifecycle()
     val otaState by vm.otaState.collectAsStateWithLifecycle()
+    val resourceBusy by vm.resourceBusy.collectAsStateWithLifecycle()
+    val resourceFailed by vm.resourceFailed.collectAsStateWithLifecycle()
+    val backgroundsCached by vm.backgroundsCached.collectAsStateWithLifecycle()
+    val albumDownload by vm.albumDownloadState.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshResourceStatus() }
 
     Dialog(onDismissRequest = { vm.closeSettings() }) {
         RoyalPanel {
@@ -547,6 +554,59 @@ fun SettingsDialog(vm: GameViewModel) {
                         text = strings.reduceMotionHint,
                         style = MaterialTheme.typography.labelSmall,
                         color = RoyalColors.CreamMuted
+                    )
+                }
+
+                // الموارد السحابية: التنزيل يدوي فقط من هذا الزر
+                val albumReady = albumDownload.phase == AlbumDownloadPhase.READY
+                val allReady = albumReady && backgroundsCached >= CloudBackgrounds.COUNT
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(strings.resourcesTitle, style = MaterialTheme.typography.titleMedium, color = RoyalColors.Cream)
+                    Text(
+                        text = strings.resourcesDesc,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RoyalColors.CreamMuted
+                    )
+                    Text(
+                        text = strings.resourcesStatusFormat.format(
+                            if (albumReady) "${albumDownload.totalFiles} / ${albumDownload.totalFiles}"
+                            else "${albumDownload.completedFiles} / ${albumDownload.totalFiles.coerceAtLeast(115)}",
+                            backgroundsCached.toString(),
+                            CloudBackgrounds.COUNT.toString()
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RoyalColors.Cyan
+                    )
+                    if (resourceBusy) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { albumDownload.progressFraction },
+                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                            color = RoyalColors.Emerald,
+                            trackColor = RoyalColors.NavyDeep
+                        )
+                    }
+                    if (resourceFailed && !resourceBusy) {
+                        Text(
+                            text = strings.resourcesFailed,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RoyalColors.Crimson
+                        )
+                    }
+                    RoyalButton(
+                        text = when {
+                            resourceBusy -> strings.resourcesDownloading
+                            allReady -> strings.resourcesDone
+                            else -> strings.resourcesDownload
+                        },
+                        onClick = { vm.startResourceDownload() },
+                        enabled = !resourceBusy && !allReady,
+                        tone = RoyalButtonTone.GOLD,
+                        icon = Icons.Filled.CloudSync,
+                        testTag = "settings_download_resources_button",
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
