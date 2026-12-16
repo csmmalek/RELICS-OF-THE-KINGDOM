@@ -401,6 +401,13 @@ interface GameStrings {
     val albumDownloadGateTitle: String
     val albumDownloadGateDesc: String
     val albumDownloadRetry: String
+    val resourcesTitle: String
+    val resourcesDesc: String
+    val resourcesDownload: String
+    val resourcesDownloading: String
+    val resourcesDone: String
+    val resourcesFailed: String
+    val resourcesStatusFormat: String
     val albumSetsTab: String
     val albumPacksTab: String
     val albumTradeTab: String
@@ -1039,9 +1046,16 @@ object StringsProvider {
         override val relicsPassGiftAction: (Int) -> String = { price -> "إهداء ($price RS)" }
         override val relicsAlbumTitle = "ألبوم الآثار — إنقاذ الملك"
         override val relicsAlbumSubtitle = "١٢ مجموعة • ٧٢ بطاقة قابلة للجمع والتبديل"
-        override val albumDownloadGateTitle = "تنزيل حزمة صور الحدث"
-        override val albumDownloadGateDesc = "لضمان جودة الرسومات وفتح الألبوم، يتم تنزيل جميع ملفات الحدث (١١٥ ملفاً) والتحقق منها تلقائياً."
-        override val albumDownloadRetry = "إعادة المحاولة"
+        override val albumDownloadGateTitle = "موارد الألبوم غير محمّلة"
+        override val albumDownloadGateDesc = "صور الألبوم لا تأتي مع التطبيق. افتح الإعدادات واضغط «تنزيل الموارد» مرة واحدة، ثم يعمل الألبوم."
+        override val albumDownloadRetry = "فتح الإعدادات"
+        override val resourcesTitle = "الموارد السحابية"
+        override val resourcesDesc = "صور بطاقات الألبوم وخلفيات المراحل لا تأتي مع التطبيق ولا تُنزَّل تلقائياً. نزّلها من هنا مرة واحدة (حوالي ١٠٠ ميغابايت، يُفضّل واي فاي)."
+        override val resourcesDownload = "تنزيل الموارد"
+        override val resourcesDownloading = "جارٍ التنزيل…"
+        override val resourcesDone = "كل الموارد محمّلة"
+        override val resourcesFailed = "تعذّر إكمال التنزيل. تحقق من الاتصال وأعد المحاولة."
+        override val resourcesStatusFormat = "صور الألبوم: %1\$s • الخلفيات: %2\$s / %3\$s"
         override val albumSetsTab = "المجموعات (١٢)"
         override val albumPacksTab = "الحزم (٤)"
         override val albumTradeTab = "التبادل بالتحالف"
@@ -1591,9 +1605,16 @@ object StringsProvider {
         override val relicsPassGiftAction: (Int) -> String = { price -> "Gift ($price RS)" }
         override val relicsAlbumTitle = "Relics Album — Save the King"
         override val relicsAlbumSubtitle = "12 Sets • 72 Collectible Cards"
-        override val albumDownloadGateTitle = "Downloading Event Artwork Pack"
-        override val albumDownloadGateDesc = "All 115 event illustrations, frames, and packs are downloaded and verified automatically before entering."
-        override val albumDownloadRetry = "Retry Download"
+        override val albumDownloadGateTitle = "Album resources not downloaded"
+        override val albumDownloadGateDesc = "Album artwork is not bundled with the app. Open Settings and tap \"Download resources\" once, then the Album will work."
+        override val albumDownloadRetry = "Open Settings"
+        override val resourcesTitle = "Cloud resources"
+        override val resourcesDesc = "Album card art and level backgrounds are not bundled and never download automatically. Download them here once (about 100 MB, Wi-Fi recommended)."
+        override val resourcesDownload = "Download resources"
+        override val resourcesDownloading = "Downloading…"
+        override val resourcesDone = "All resources downloaded"
+        override val resourcesFailed = "Download did not finish. Check your connection and try again."
+        override val resourcesStatusFormat = "Album art: %1\$s • Backgrounds: %2\$s / %3\$s"
         override val albumSetsTab = "Sets (12)"
         override val albumPacksTab = "Packs (4)"
         override val albumTradeTab = "Alliance Trading"

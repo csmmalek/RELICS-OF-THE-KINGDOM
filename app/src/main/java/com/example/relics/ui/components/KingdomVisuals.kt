@@ -103,7 +103,7 @@ fun RoyalAnimatedBackground(
         if (cloudBgIndex != null) {
             val ctx = LocalContext.current
             val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, cloudBgIndex) {
-                value = CloudBackgrounds.load(ctx, cloudBgIndex)?.asImageBitmap()
+                value = CloudBackgrounds.loadCached(ctx, cloudBgIndex)?.asImageBitmap()
             }
             Crossfade(targetState = bmp, animationSpec = androidx.compose.animation.core.tween(700), label = "cloudBg") { img ->
                 if (img != null) {

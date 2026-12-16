@@ -99,6 +99,25 @@ class AlbumAssetLoader(context: Context) {
         }
     }
 
+    /** يتحقق من الجهاز فقط (دون إنترنت): إن كانت الحزمة محمّلة سابقاً تصير الحالة READY. */
+    fun refreshReadyState() {
+        if (_state.value.phase == AlbumDownloadPhase.DOWNLOADING) return
+        val ready = runCatching { isEventPackageReady() }.getOrDefault(false)
+        if (ready) {
+            val manifest = loadManifest()
+            val total = manifest.assets.sumOf { it.bytes }
+            _state.value = AlbumDownloadState(
+                phase = AlbumDownloadPhase.READY,
+                totalFiles = manifest.assets.size,
+                completedFiles = manifest.assets.size,
+                totalBytes = total,
+                downloadedBytes = total
+            )
+        } else if (_state.value.phase == AlbumDownloadPhase.READY) {
+            _state.value = AlbumDownloadState()
+        }
+    }
+
     suspend fun ensureEventAssetsDownloaded(remoteBaseUrl: String? = CLOUD_BASE_URL): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {

@@ -200,13 +200,6 @@ fun GameplayScreen(vm: GameViewModel) {
         feverGlowAlpha = if (state.feverActive) 0.8f else 0.45f
     }
 
-    val bgContext = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(level.number) {
-        // تنزيل مسبق للخلفية التالية قبل الوصول لها بـ 3 مراحل
-        com.example.relics.data.CloudBackgrounds.prefetch(
-            bgContext, com.example.relics.data.CloudBackgrounds.indexForLevel(level.number + 3)
-        )
-    }
     val goalPositions = remember(level.number) { mutableStateMapOf<String, Offset>() }
     val flyingGoals = remember(level.number) { mutableStateListOf<FlyingGoalToken>() }
     val pulsedGoalKeys = remember(level.number) { mutableStateMapOf<String, Long>() }

@@ -44,7 +44,7 @@ import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -105,7 +105,7 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
     BackHandler { vm.navigateToMainMenuDirect() }
 
     LaunchedEffect(Unit) {
-        vm.startAlbumAssetDownload()
+        vm.refreshResourceStatus()
     }
 
     val profile by vm.profile.collectAsStateWithLifecycle()
@@ -242,18 +242,20 @@ fun RelicsAlbumScreen(vm: GameViewModel) {
                                 )
                                 if (downloadState.phase == AlbumDownloadPhase.DOWNLOADING) {
                                     CircularProgressIndicator(color = RoyalColors.GoldBright, modifier = Modifier.size(30.dp))
-                                } else if (downloadState.phase == AlbumDownloadPhase.FAILED) {
-                                    Text(
-                                        text = downloadState.errorMessage.orEmpty(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = RoyalColors.Crimson
-                                    )
+                                } else {
+                                    if (downloadState.phase == AlbumDownloadPhase.FAILED) {
+                                        Text(
+                                            text = downloadState.errorMessage.orEmpty(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = RoyalColors.Crimson
+                                        )
+                                    }
                                     RoyalButton(
                                         text = strings.albumDownloadRetry,
-                                        onClick = { vm.startAlbumAssetDownload() },
+                                        onClick = { vm.openSettings() },
                                         tone = RoyalButtonTone.GOLD,
-                                        icon = Icons.Filled.Refresh,
-                                        testTag = "album_download_retry_button"
+                                        icon = Icons.Filled.Settings,
+                                        testTag = "album_open_settings_button"
                                     )
                                 }
                             }

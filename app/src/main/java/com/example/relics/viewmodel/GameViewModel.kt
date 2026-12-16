@@ -11,6 +11,7 @@ import com.example.relics.audio.HapticsManager
 import com.example.relics.audio.SoundEffect
 import com.example.relics.audio.SoundEngine
 import com.example.relics.data.AlbumAssetLoader
+import com.example.relics.data.CloudBackgrounds
 import com.example.relics.data.AlbumDownloadState
 import com.example.relics.data.AvatarCatalog
 import com.example.relics.data.AvatarFrameCatalog
@@ -106,6 +107,7 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1446,13 +1448,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         soundEngine.playSfx(SoundEffect.PANEL_OPEN)
         haptics.trigger(HapticKind.TAP)
         _route.value = ScreenRoute.RELICS_ALBUM
-        startAlbumAssetDownload()
+        refreshResourceStatus()
     }
 
-    fun startAlbumAssetDownload() {
+    // ---- الموارد السحابية: لا تنزيل تلقائي. التنزيل فقط بزر الإعدادات ----
+    private val _resourceBusy = MutableStateFlow(false)
+    val resourceBusy: StateFlow<Boolean> = _resourceBusy.asStateFlow()
+    private val _resourceFailed = MutableStateFlow(false)
+    val resourceFailed: StateFlow<Boolean> = _resourceFailed.asStateFlow()
+    private val _backgroundsCached = MutableStateFlow(0)
+    val backgroundsCached: StateFlow<Int> = _backgroundsCached.asStateFlow()
+
+    /** يقرأ حالة الموارد من الجهاز فقط، دون أي اتصال بالإنترنت. */
+    fun refreshResourceStatus() {
+        viewModelScope.launch(Dispatchers.IO) {
+            albumAssetLoader.refreshReadyState()
+            _backgroundsCached.value = CloudBackgrounds.cachedCount(getApplication())
+        }
+    }
+
+    /** يُستدعى فقط من زر «تنزيل الموارد» في الإعدادات: صور الألبوم ثم خلفيات المراحل. */
+    fun startResourceDownload() {
         if (albumDownloadJob?.isActive == true) return
         albumDownloadJob = viewModelScope.launch {
-            albumAssetLoader.ensureEventAssetsDownloaded()
+            _resourceBusy.value = true
+            _resourceFailed.value = false
+            val albumOk = albumAssetLoader.ensureEventAssetsDownloaded()
+            val bgOk = CloudBackgrounds.downloadAll(getApplication()) { _backgroundsCached.value = it }
+            _resourceFailed.value = !(albumOk && bgOk)
+            _resourceBusy.value = false
         }
     }
 

@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * خلفيات اللعب السحابية: لا تُضمَّن في الـ APK، تُنزَّل عند الوصول للمرحلة وتُخزَّن محلياً.
+ * خلفيات اللعب السحابية: لا تُضمَّن في الـ APK ولا تُنزَّل تلقائياً. تُنزَّل فقط بزر «تنزيل الموارد» في الإعدادات.
  * الصورة تتغير كل [LEVELS_PER_BG] مرحلة. عند فشل التنزيل تبقى الخلفية المضمّنة الاحتياطية.
  */
 object CloudBackgrounds {
@@ -31,32 +31,51 @@ object CloudBackgrounds {
         })
     } catch (_: Throwable) { null }
 
-    /** يعيد الصورة من الكاش أو ينزّلها؛ null إن تعذر (بلا إنترنت). */
-    suspend fun load(context: Context, index: Int): Bitmap? = withContext(Dispatchers.IO) {
+    private fun isCached(file: File) = file.exists() && file.length() > 10_000
+
+    /** عدد الخلفيات المحمّلة على الجهاز. */
+    fun cachedCount(context: Context): Int {
+        val app = context.applicationContext
+        return (1..COUNT).count { isCached(fileFor(app, it)) }
+    }
+
+    /** يقرأ الخلفية من الجهاز فقط. لا يتصل بالإنترنت أبداً؛ null إن لم تكن محمّلة. */
+    suspend fun loadCached(context: Context, index: Int): Bitmap? = withContext(Dispatchers.IO) {
         val file = fileFor(context.applicationContext, index)
-        if (file.exists() && file.length() > 10_000) {
-            decode(file)?.let { return@withContext it }
-            file.delete()
-        }
+        if (!isCached(file)) return@withContext null
+        decode(file) ?: run { file.delete(); null }
+    }
+
+    private fun download(context: Context, index: Int): Boolean {
+        val file = fileFor(context.applicationContext, index)
         val tmp = File(file.parentFile, file.name + ".part")
-        try {
+        return try {
             val conn = (URL("%sbg_%02d.jpg".format(BASE_URL, index)).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8000; readTimeout = 15000
             }
-            if (conn.responseCode != 200) { conn.disconnect(); return@withContext null }
-            conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
-            conn.disconnect()
-            if (tmp.length() < 10_000) { tmp.delete(); return@withContext null }
+            try {
+                if (conn.responseCode != 200) return false
+                conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+            } finally {
+                conn.disconnect()
+            }
+            if (tmp.length() < 10_000) { tmp.delete(); return false }
             tmp.renameTo(file)
-            decode(file)
         } catch (_: Throwable) {
-            tmp.delete(); null
+            tmp.delete(); false
         }
     }
 
-    /** تنزيل مسبق بدون فك الترميز. */
-    suspend fun prefetch(context: Context, index: Int) {
-        val file = fileFor(context.applicationContext, index)
-        if (!file.exists()) load(context, index)?.recycle()
+    /**
+     * ينزّل كل الخلفيات الناقصة. يُستدعى فقط من زر «تنزيل الموارد» في الإعدادات.
+     * [onProgress] يُستدعى بعدد الخلفيات المحمّلة بعد كل خلفية. يعيد true إن اكتملت كلها.
+     */
+    suspend fun downloadAll(context: Context, onProgress: (Int) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        var allOk = true
+        for (i in 1..COUNT) {
+            if (!isCached(fileFor(context.applicationContext, i)) && !download(context, i)) allOk = false
+            onProgress(cachedCount(context))
+        }
+        allOk
     }
 }
